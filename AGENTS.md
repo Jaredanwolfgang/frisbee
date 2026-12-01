@@ -3,6 +3,21 @@
 This checkout is the source of truth for the shared site at https://jaredan.site/frisbee/.
 The GitHub repository is `git@github.com:Jaredanwolfgang/frisbee.git` and its default branch is `main`.
 
+## Project map
+
+- `dist/` contains the maintained front-end source, not a disposable build directory. `index.html` loads the plain JavaScript and CSS files in order; keep that order and `scripts/prepare-assets.py` in mind when adding or renaming assets. Deployment creates versioned copies and a bundle under `dist/assets/` on the server.
+- Tactics and Drill: `dist/app.js`, `catalog.js`, `roster.js`, `playback.js`, `drill-preview.js`, `drill-journal.js`, and `ai-ui.js`. Mobile interaction and startup helpers include `mobile-ui.js`, `mobile-viewport.js`, `tap.js`, `hold-gesture.js`, and `startup.js`.
+- WFDF and AI reference material: `dist/rules-search.js`, `dist/wfdf/` (rules index, visuals, and source notice), and `dist/knowledge/` (tactics terminology). `server/ai.py` handles retrieval, model requests, and tactic-plan validation.
+- Team center, training, matches, and discussions: `dist/team-hub.js`, `stats.js`, `team-metrics.js`, `team-messages.js`, `discussion.js`, `discussion-text.js`, and `bili-video.js`. Shared lightweight Markdown is in `lite-markdown.js`, `markdown-editor.js`, and `markdown.css`; presentation styles include `styles.css`, `team.css`, and `typography.css`.
+- `server/app.py` is the Python HTTP API and tactic store; `server/stats.py` manages team, training, match, and discussion data; `server/team.py` handles member credentials and avatars; `server/video.py` handles video links. `server/seed.json` is initial example data, not the live database.
+- `tests/` contains Python unit and API tests; `scripts/verify-*.cjs` contains targeted JavaScript checks. `scripts/dev.py` runs the local full-stack preview; `scripts/` also contains rule import, asset preparation, deployment, and maintenance tools.
+- `.github/workflows/check.yml` defines the GitHub Actions checks. `compose.yaml`, `Dockerfile.api`, and `nginx.conf` define the production services and routing; `.env.example` documents configuration without real credentials. Runtime `data/`, `.env`, and backups are private and must not enter Git.
+
+## Local development
+
+- Install Python dependencies from `requirements.txt` in a virtual environment; Node.js is needed for JavaScript verification. Run `npm run dev` for the preview at `http://127.0.0.1:4175/frisbee/`. It uses `data/dev.sqlite3` by default; set `FRISBEE_PREVIEW_DB` for an isolated database. Never point a preview or test at production data.
+- Consult `README.md` for detailed feature and test notes, but follow this file's collaboration and deployment rules if an older README command conflicts with them. In particular, do not follow the old direct-to-`main` update example.
+
 ## Collaboration and review
 
 - Before starting, inspect the working tree and fetch the latest `origin/main`. Preserve unrelated local changes.
