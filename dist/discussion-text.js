@@ -27,6 +27,20 @@ const DiscussionText=(()=>{
   }
   return next.sort((a,b)=>a.start-b.start);
  }
- return{cp,clean,rebase,replace,insert,trim,draft,typedTimes};
+ // Textarea carets count UTF-16 units. Persisted anchors count code points.
+ function mentionToken(input,mentions){
+  const pos=input.selectionStart??input.value.length;
+  if((input.selectionEnd??pos)!==pos)return null;
+  const token=input.value.slice(0,pos).match(/[@＠]([^\s@＠]{0,48})$/u);
+  if(!token)return null;
+  const start=pos-token[0].length,point=cp(input.value.slice(0,start)).length;
+  return mentions.some(m=>m.start<=point&&point<m.end)?null:{start,end:pos,query:token[1]};
+ }
+ function mentionChoices(players,self,query,audience){
+  const q=query.normalize('NFKC').trim().toLowerCase().replace(/^#/,'');
+  return players.filter(p=>p.id!==self&&(!audience||audience.includes(p.id))&&
+   (!q||(p.name+' '+p.number).normalize('NFKC').toLowerCase().includes(q)));
+ }
+ return{cp,clean,rebase,replace,insert,trim,draft,typedTimes,mentionToken,mentionChoices};
 })();
 if(typeof module!=='undefined')module.exports=DiscussionText;

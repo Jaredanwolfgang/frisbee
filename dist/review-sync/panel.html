@@ -7,15 +7,20 @@
  <link rel="stylesheet" href="panel.css">
  <script defer src="reminders.js"></script>
  <script defer src="discussion-text.js"></script>
+ <script defer src="lite-markdown.js"></script>
+ <script defer src="threads.js"></script>
+ <script defer src="composer.js"></script>
  <script defer src="panel.js"></script>
  <script defer src="sidebar.js"></script>
 </head>
 <body>
  <header>
-  <div class="top"><span class="logo">Tiga</span><h1>复盘</h1>
-   <a href="https://jaredan.site/frisbee/#team" target="_blank" rel="noopener noreferrer">盘队中心 ↗</a>
+  <div class="top">
+   <a class="brand" href="https://jaredan.site/frisbee/#team" title="打开盘队中心" target="_blank" rel="noopener noreferrer"><img src="tiga-icon.svg" alt=""><span>Tiga</span></a>
+   <h1>视频复盘</h1>
+   <span id="viewer"></span>
    <button id="refresh" aria-label="刷新评论" title="刷新评论">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
    </button>
   </div>
   <div id="media" hidden>
@@ -25,18 +30,33 @@
  </header>
  <div id="alerts"></div>
  <main>
-  <div id="summary" hidden><h2>时间点评论 <span id="count"></span></h2><span id="viewer"></span></div>
+  <div id="summary" hidden><h2>全部讨论 <span id="count"></span></h2></div>
   <p id="hint" role="status">请在 B 站打开比赛或训练视频。已打开时，请刷新视频页。</p>
-  <div id="timeline" role="list" aria-label="按时间排序的评论"></div>
+  <div id="timeline" role="list" aria-label="全部评论与回复"></div>
  </main>
  <form id="composer" hidden>
   <div class="destination">
    <select id="destination" aria-label="发布到讨论区"></select>
    <button id="tag" type="button" title="重新标记为当前播放时间"></button>
   </div>
+  <div id="replying" hidden><span id="reply-note"></span><button type="button" id="cancel-reply">取消回复</button></div>
+  <div class="visibility" id="visibility" hidden>
+   <div role="group" aria-label="评论可见范围">
+    <button type="button" id="public" aria-pressed="true">公开</button>
+    <button type="button" id="private" aria-pressed="false">私密</button>
+   </div>
+   <small id="audience" role="status"></small>
+  </div>
   <div class="compose">
-   <textarea id="draft" rows="1" maxlength="800" aria-label="公开评论" placeholder="写下公开评论…" required></textarea>
-   <button id="send" type="submit">公开发送</button>
+   <div class="editor">
+    <div id="mirror" aria-hidden="true" hidden></div>
+    <textarea id="draft" rows="1" maxlength="800" aria-label="写评论" placeholder="写下你的观察或心得…" aria-autocomplete="list" aria-controls="people" required></textarea>
+   </div>
+   <button type="button" id="mention" aria-label="提及队友" title="提及队友" aria-expanded="false" aria-controls="people">@</button>
+   <button id="send" type="submit" aria-label="公开发送" title="公开发送">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 7.5 16.5M21 3l-6 18-4.5-7.5L3 9z"/></svg>
+   </button>
+   <div id="people" role="listbox" aria-label="选择队友" hidden></div>
   </div>
   <div id="feedback" role="status"></div>
  </form>

@@ -22,7 +22,7 @@ const VideoReview=(()=>{
   const version=document.documentElement.dataset.assetsVersion;
   if(version){
    const link=document.createElement('a');link.href='assets/'+version+'/tiga-review-sync.zip';
-   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展 2.0';install.append(link);
+   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展 2.1';install.append(link);
    install.append('，解压后打开 chrome://extensions，开启开发者模式，点击「加载已解压的扩展程序」选择解压后的目录，再刷新本页。点击「原站画质」可打开 B 站和置顶评论浮窗，观看时请保留本页。');
   }else install.textContent='开发预览请解压打包后的扩展，扩展仅连接正式站。';
   function showHelp(open){
@@ -40,7 +40,7 @@ const VideoReview=(()=>{
   const file=help.querySelector('input'),note=help.querySelector('.review-help-status');
   let focus=false,collapsed=false,thread=false,native=false,disposed=false;
   let source='',picking='',meta=null,page=1,seconds=null,player=null,objectURL='',drag=null;
-  let share=46,clock=null,frameHeight=0,frameDuration=null,sentTimer=null;
+  let companionReady=false,share=46,clock=null,frameHeight=0,frameDuration=null,sentTimer=null;
   const cues=ReviewReminders.mount(host,BiliVideo.formatTime,id=>{thread=true;layout();openComment(id);});
   // Accept timing and resolution only from the current player, including older time-only companions.
   function progress(event){
@@ -51,6 +51,7 @@ const VideoReview=(()=>{
    const h=event.data.height;
    const height=Number.isInteger(h)&&h>0&&h<=16384?h:0;
    const first=clock==null,changed=first||Math.floor(clock)!==Math.floor(t)||frameHeight!==height;
+   companionReady=event.data.discussions===true;
    clock=t;frameHeight=height;frameDuration=event.data.duration;
    if(first){caption();showHelp(false);}
    else if(changed)updateTime();
@@ -161,10 +162,10 @@ const VideoReview=(()=>{
   function caption(){
    updateTime();
    choose.innerHTML=localIcon+(player?'切回 B 站':'打开本地高清原片');
-   install.hidden=!!player||duration()!==null;
+   install.hidden=!!player||companionReady;
    retry.hidden=!!player;
    note.textContent=player?'本地视频仅在本机播放，请使用与当前分 P 对应的原片。':
-    clock!=null?'全屏复盘会按播放进度提醒。安装 2.0 扩展后，点「原站画质」可打开 B 站和置顶评论浮窗。':
+    clock!=null?'全屏复盘会按播放进度提醒。安装 2.1 扩展后，点「原站画质」可打开 B 站和置顶评论浮窗。':
     '尚未收到 B 站的播放进度。请先播放视频，仍未同步时请检查 Chrome 扩展。未同步时无法自动弹出时间点评论。';
   }
   function seek(t){
