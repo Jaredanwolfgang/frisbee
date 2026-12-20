@@ -44,6 +44,18 @@ const StatsUI=(()=>{
  const pad=n=>String(n).padStart(2,'0');
  const clock=ms=>{const d=new Date(ms||Date.now());return pad(d.getHours())+':'+pad(d.getMinutes());};
  const gameRoster=game=>data.players.concat(game?.guests||[]);
+ const hasLines=g=>!!(g?.lines?.offense?.length||g?.lines?.defense?.length);
+ const lineName=side=>side==='offense'?'O-Line':'D-Line';
+ let pointDrafts=null;
+ function switchPointStart(side){
+  if(side===pointStart)return;
+  pointStart=side;
+  if(!splitPoint(currentGame())){
+   if(pointDrafts)pointSel=pointDrafts[side];
+   clearChipSearch();showAllPlayers=false;$('#stats-chips').scrollTop=0;
+  }
+  renderGame();
+ }
  function matchBadge(player){
   const jersey=player.number==null?'':'#'+player.number;
   return player.guest?('外援 '+jersey).trim():jersey;
@@ -127,15 +139,20 @@ const StatsUI=(()=>{
  function renderChips(editable){
   const box=$('#stats-chips'),scroll=box.scrollTop,g=currentGame(),line=g?pointState(g).point?.line:null,internal=splitPoint(g),all=$('#stats-show-all');
   const roster=gameRoster(g);
-  all.hidden=internal||pointMode||!line?.length;all.setAttribute('aria-pressed',String(showAllPlayers));all.textContent=showAllPlayers?'仅本分阵容':'全部 '+roster.length+' 人';
+  // Pools only narrow the picker. Confirmed points and supplements keep their actual players.
+  const pool=pointMode&&!internal?g.lines?.[pointStart]:null;
+  const filter=pointMode?pool:line;
+  all.hidden=internal||!filter?.length;
+  all.setAttribute('aria-pressed',String(showAllPlayers));
+  all.textContent=pointMode?(showAllPlayers?'返回 '+lineName(pointStart):'全部队员'):(showAllPlayers?'仅本分阵容':'全部 '+roster.length+' 人');
   if(!roster.length){box.innerHTML='<p class="stats-empty">名单为空，先在「管理队员」里添加队员。</p>';return;}
-  $('#stats-chip-search').placeholder=!pointMode&&line?.length&&!showAllPlayers?'搜索本分队员':'搜索盘名或号码';
-  const players=roster.filter(p=>(pointMode||showAllPlayers||!line?.length||line.includes(p.id))&&(!chipQuery||(p.name+' '+(p.number??'')).toLowerCase().includes(chipQuery)));
+  $('#stats-chip-search').placeholder=filter?.length&&!showAllPlayers?(pointMode?'搜索 '+lineName(pointStart):'搜索本分队员'):'搜索盘名或号码';
+  const players=roster.filter(p=>(showAllPlayers||!filter?.length||filter.includes(p.id)||(pointMode&&pointSel.has(p.id)))&&(!chipQuery||(p.name+' '+(p.number??'')).toLowerCase().includes(chipQuery)));
   box.innerHTML=players.map(p=>{
    const role=pointMode?(pointSel.has(p.id)?'line':''):(p.id===sel.thrower?'thrower':p.id===sel.receiver?'receiver':'');
    const side=internal?(pointMode?(pointSides.a.has(p.id)?'a':pointSides.b.has(p.id)?'b':null):TeamMetrics.sideOf(pointState(g).point,p.id)):null;
-   const badge=(side?side.toUpperCase()+'队'+(!pointMode&&role?'·':''):'')+(pointMode?(internal?'':role==='line'?'场上':''):role==='thrower'?(sel.receiver!=null?'传盘':'持盘'):role==='receiver'?'接盘':role==='line'?'场上':'');
-   return '<button type="button" class="stats-chip'+(side?' side-'+side:'')+(role?' is-'+role:'')+'" data-stats-chip="'+p.id+'" aria-label="'+matchBadge(p)+' '+esc(p.name)+(badge?'，'+badge:'')+'" title="'+esc(p.name)+'" aria-pressed="'+(!!role)+'"'+(editable&&(!internal||pointMode||(pointState(g).open&&!!pointState(g).point?.sides))?'':' disabled')+'><span class="stats-number">'+matchBadge(p)+'</span><span class="stats-chip-name">'+esc(p.name)+'</span>'+genderMark(p)+(badge?'<i>'+badge+'</i>':'')+'</button>';
+   const badge=(side?side.toUpperCase()+'队'+(!pointMode&&role?'·':''):'')+(pointMode?(internal?'':role==='line'?'已选':''):role==='thrower'?(sel.receiver!=null?'传盘':'持盘'):role==='receiver'?'接盘':role==='line'?'场上':'');
+   return '<button type="button" class="stats-chip'+(p.guest?' is-guest':'')+(side?' side-'+side:'')+(role?' is-'+role:'')+'" data-stats-chip="'+p.id+'" aria-label="'+matchBadge(p)+' '+esc(p.name)+(badge?'，'+badge:'')+'" title="'+esc(p.name)+'" aria-pressed="'+(!!role)+'"'+(editable&&(!internal||pointMode||(pointState(g).open&&!!pointState(g).point?.sides))?'':' disabled')+'><span class="stats-number">'+matchBadge(p)+'</span><span class="stats-chip-name">'+esc(p.name)+'</span>'+genderMark(p)+(badge?'<i>'+badge+'</i>':'')+'</button>';
   }).join('')||'<p class="stats-empty">没有匹配的队员，试试盘名或号码。</p>';
   box.scrollTop=scroll;
  }
@@ -154,13 +171,19 @@ const StatsUI=(()=>{
   $('.stats-point-actions').hidden=!pointMode;
   if(pointMode){
    $$('[data-pick-side]').forEach(button=>{const side=button.dataset.pickSide,ids=[...pointSides[side]];button.disabled=!editable;button.setAttribute('aria-pressed',String(pointSide===side));button.setAttribute('aria-label','调整'+sideName(side)+'阵容，已选 '+ids.length+' 人');button.innerHTML='<strong>'+sideName(side)+' <small>'+ids.length+'/7</small></strong><span>'+esc(ids.map(id=>data.players.find(p=>p.id===id)?.name||'').join('、')||'点选下方队员')+'</span>';});
-   $('#point-offense').textContent=internal?'A 攻 · B 防':'进攻开';$('#point-defense').textContent=internal?'B 攻 · A 防':'防守开';$('#point-offense').disabled=$('#point-defense').disabled=!editable;
+   $('#point-offense').textContent=internal?'A 攻 · B 防':g.lines?.offense?.length?'进攻开 · O-Line':'进攻开';
+   $('#point-defense').textContent=internal?'B 攻 · A 防':g.lines?.defense?.length?'防守开 · D-Line':'防守开';
+   $('#point-offense').disabled=$('#point-defense').disabled=!editable;
    $('#point-offense').setAttribute('aria-pressed',String(pointStart==='offense'));
    $('#point-defense').setAttribute('aria-pressed',String(pointStart==='defense'));
    $('#point-setup-note').textContent=internal?'正在选 '+sideName(pointSide)+'：点队员加入或移除，可直接换队。':'点选本分上场队员（已选 '+pointSel.size+' 人）'+(state.point?' · 上一分'+(state.point.start==='defense'?'防守':'进攻')+'开':'');
    if(editingPoint){
     const count=internal?sideName(pointSide)+'已选 '+pointSides[pointSide].size+' 人':'已选 '+pointSel.size+' 人';
     $('#point-setup-note').textContent='修改第 '+pointOrdinal(g,editingPoint.seq)+' 分阵容 · '+count;
+   }
+   if(!internal&&hasLines(g)){
+    const pool=g.lines[pointStart],scope=pool.length&&!showAllPlayers?lineName(pointStart)+' '+pool.length+' 人':'全部队员';
+    $('#point-setup-note').textContent=(editingPoint?'修改第 '+pointOrdinal(g,editingPoint.seq)+' 分 · ':'')+scope+' · 已选 '+pointSel.size+' 人';
    }
    $('#point-confirm').disabled=!editable||(internal?(!pointSides.a.size||!pointSides.b.size):!pointSel.size);$('#point-confirm').textContent=editingPoint?'保存阵容':internal?'开始这一分':'确认上场';
   }
@@ -591,6 +614,9 @@ const StatsUI=(()=>{
    if(!isScrimmage(g)||lastEvent.side==='a')pointStart='defense';
    else if(lastEvent.side==='b')pointStart='offense';
   }
+  pointDrafts=!point&&!isScrimmage(g)&&hasLines(g)?{offense:new Set(),defense:new Set()}:null;
+  if(pointDrafts)pointSel=pointDrafts[pointStart];
+  showAllPlayers=false;$('#stats-chips').scrollTop=0;
   sel={thrower:null,receiver:null};
   renderGame();
   if(pointReturnScroll){body.scrollTop=0;window.scrollTo(0,0);}
@@ -666,6 +692,122 @@ const StatsUI=(()=>{
   $('#stats-players-dialog').showModal();focusStatsForm('#stats-players-dialog','#stats-player-name');
  }
  function syncGenderButtons(){$$('.stats-gender-group [data-gender]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gender===formGender)));}
+ // Guest keys stay local until the server creates both the match and its guests.
+ let lineDraft=null;
+ const lineSides=['offense','defense'];
+ function resetLineForm(game=null){
+  const available=!scrimmageTrainingId&&(!game||game.status==='live');
+  const lines=game?.lines||{offense:[],defense:[]};
+  lineDraft=available?{
+   roster:gameRoster(game),original:lines,next:0,guests:[],
+   offense:new Set(lines.offense),defense:new Set(lines.defense)
+  }:null;
+  $('#line-search').value='';
+  guestEntry(false);
+  gameStep(false);
+ }
+ function gameStep(grouping){
+  const creating=!!lineDraft&&!editingGameId,form=$('#stats-new-game-form');
+  form.classList.toggle('picking-lines',grouping);
+  $('#game-info-fields').hidden=grouping;
+  $('#game-line-fields').hidden=!grouping;
+  $('#game-form-step').hidden=!creating;
+  $('#game-form-step').textContent=grouping?'2 / 2':'1 / 2';
+  $('#game-form-previous').hidden=!grouping;
+  $('#game-form-back').textContent=grouping?'← 上一步':'← 返回';
+  $('#game-edit-lines').hidden=!editingGameId||!lineDraft;
+  if(lineDraft){
+   $('#stats-new-game-title').textContent=grouping?'赛前分组':creating?'新建比赛':'修改比赛信息';
+   $('#stats-new-game-submit').textContent=creating?(grouping?'开始记录':'下一步 · 赛前分组'):'保存';
+   $('#game-edit-lines').textContent='调整分组 · O-Line '+lineDraft.offense.size+' / D-Line '+lineDraft.defense.size;
+  }
+  if(grouping)renderLineRoster();
+  if($('#stats-new-game-dialog').open)$('#stats-new-game-title').focus({preventScroll:true});
+ }
+ function lineError(message=''){
+  $('#line-error').textContent=message;
+  $('#line-error').hidden=!message;
+ }
+ function guestEntry(open){
+  $('#line-guest-fields').hidden=!open;
+  $('#line-guest-toggle').setAttribute('aria-expanded',String(open));
+  $('#line-guest-toggle').textContent=open?'取消添加':'＋ 临时队员';
+  lineError();
+  if(open)$('#line-guest-name').focus();
+  else{$('#line-guest-name').value='';$('#line-guest-number').value='';}
+ }
+ function addDraftGuest(){
+  const name=$('#line-guest-name').value.trim(),number=$('#line-guest-number').value.trim();
+  if(!name){lineError('请填写临时队员的盘名。');$('#line-guest-name').focus();return false;}
+  if(number&&!/^\d{1,2}$/.test(number)){lineError('号码可留空，或填写 0–99。');$('#line-guest-number').focus();return false;}
+  const jersey=number?Number(number):null;
+  if(lineDraft.roster.concat(lineDraft.guests).some(p=>p.guest&&p.name===name&&p.number===jersey)){
+   lineError('本场已有相同盘名和号码的临时队员。');return false;
+  }
+  lineDraft.guests.unshift({id:'new-'+(++lineDraft.next),name,number:jersey,guest:true});
+  guestEntry(false);$('#line-search').value='';
+  renderLineRoster();$('#line-roster').scrollTop=0;
+  return true;
+ }
+ function updateLineCounts(){
+  $('#line-count-o').textContent=lineDraft.offense.size;
+  $('#line-count-d').textContent=lineDraft.defense.size;
+ }
+ function renderLineRoster(){
+  const query=$('#line-search').value.trim().toLowerCase().replace(/^#/,'');
+  const rows=lineDraft.guests.concat(lineDraft.roster).filter(p=>(p.name+' '+(p.number??'')).toLowerCase().includes(query));
+  $('#line-roster').innerHTML=rows.map(p=>{
+   const label=esc(matchBadge(p)+' '+p.name);
+   const remove=typeof p.id==='string'?'<button type="button" class="line-remove" data-line-remove="'+p.id+'" aria-label="移除临时队员 '+label+'">×</button>':'';
+   const person='<div class="line-person"><small>'+matchBadge(p)+'</small><strong>'+esc(p.name)+'</strong>'+remove+'</div>';
+   const choices=lineSides.map(side=>'<button type="button" data-line-side="'+side+'" data-line-member="'+p.id+'" aria-label="'+label+' '+lineName(side)+'" aria-pressed="'+lineDraft[side].has(p.id)+'"><span aria-hidden="true">✓</span></button>').join('');
+   return '<div class="line-row">'+person+choices+'</div>';
+  }).join('')||'<p class="stats-empty">'+(query?'没有匹配的队员':'暂无队员，可添加本场临时队员。')+'</p>';
+  updateLineCounts();
+ }
+ function linePayload(){
+  if(!lineDraft)return {};
+  const existing=side=>[...lineDraft[side]].filter(Number.isInteger).sort((a,b)=>a-b);
+  const lines={offense:existing('offense'),defense:existing('defense')};
+  const newGuests=lineDraft.guests.map(p=>({name:p.name,number:p.number,lines:lineSides.filter(side=>lineDraft[side].has(p.id))}));
+  if(!newGuests.length&&lineSides.every(side=>JSON.stringify(lines[side])===JSON.stringify(lineDraft.original[side])))return {};
+  return {lines,newGuests,expectedLines:editingGameId?lineDraft.original:undefined};
+ }
+ function bindLineForm(){
+  const dialog=$('#stats-new-game-dialog');
+  const back=()=>{
+   if(!$('#game-line-fields').hidden)gameStep(false);
+   else{editingGameId=null;dialog.close();}
+  };
+  $('#game-form-back').onclick=$('#game-form-previous').onclick=back;
+  dialog.addEventListener('cancel',event=>{
+   if(!$('#game-line-fields').hidden){event.preventDefault();back();}
+  });
+  $('#game-edit-lines').onclick=()=>{
+   if($('#stats-new-game-form').reportValidity?.()!==false)gameStep(true);
+  };
+  $('#line-guest-toggle').onclick=()=>guestEntry($('#line-guest-fields').hidden);
+  $('#line-guest-add').onclick=addDraftGuest;
+  $('#line-search').oninput=()=>{renderLineRoster();$('#line-roster').scrollTop=0;};
+  $('#game-line-fields').onkeydown=event=>{
+   if(event.key!=='Enter'||event.isComposing||event.target.tagName!=='INPUT')return;
+   event.preventDefault();
+   if(event.target.id==='line-search')event.target.blur();else addDraftGuest();
+  };
+  $('#line-roster').onclick=event=>{
+   const button=event.target.closest('button');
+   if(!button||!lineDraft)return;
+   const {lineSide, lineMember, lineRemove}=button.dataset;
+   if(lineRemove){
+    lineDraft.guests=lineDraft.guests.filter(p=>p.id!==lineRemove);
+    for(const side of lineSides)lineDraft[side].delete(lineRemove);
+    renderLineRoster();return;
+   }
+   const id=lineMember.startsWith('new-')?lineMember:Number(lineMember),pool=lineDraft[lineSide];
+   if(pool.has(id))pool.delete(id);else pool.add(id);
+   button.setAttribute('aria-pressed',String(pool.has(id)));updateLineCounts();
+  };
+ }
  function openGameInfo(){
   const g=currentGame();
   editingGameId=g?g.id:null;
@@ -676,6 +818,7 @@ const StatsUI=(()=>{
   $('#stats-new-game-note').textContent=internal?'队内 A / B 两队对抗，每一分可重新选上场阵容。':'设置实际比赛日期，修改名称、对手和录像链接。';
   $('#stats-new-game-submit').textContent='保存';
   $('#stats-game-date').value=g.heldOn||'';$('#stats-game-name').value=g.name;$('#stats-game-opponent').value=g.opponent;$('#stats-game-video').value=g.video||'';
+  resetLineForm(g);
   $('#stats-new-game-dialog').showModal();focusStatsForm('#stats-new-game-dialog',internal?'#stats-game-name':'#stats-game-opponent');
  }
 
@@ -719,15 +862,15 @@ const StatsUI=(()=>{
    }
   };
   $('#stats-chip-search').oninput=event=>{chipQuery=event.target.value.trim().toLowerCase();const g=currentGame();renderChips(!!g&&canEdit()&&g.status==='live'&&!busy);};
-  $('#stats-show-all').onclick=()=>{showAllPlayers=!showAllPlayers;chipQuery='';$('#stats-chip-search').value='';renderGame();};
+  $('#stats-show-all').onclick=()=>{showAllPlayers=!showAllPlayers;clearChipSearch();$('#stats-chips').scrollTop=0;renderGame();};
   $$('[data-stats-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.statsClose).close());
   $('#stats-unlock').onclick=()=>deps.requestEdit();
   $('#stats-players-btn').onclick=()=>deps.requestEdit(openPlayers);
   $('#stats-new-game').onclick=()=>deps.requestEdit(()=>{
    editingGameId=null;scrimmageTrainingId=null;$('#stats-video-field').hidden=true;$('#stats-opponent-field').hidden=false;$('#stats-game-opponent').disabled=false;
-   $('#stats-new-game-title').textContent='新建比赛';$('#stats-new-game-note').textContent='创建后进入实时记录；可以随时结束，结束后计入场均。';
-   $('#stats-new-game-submit').textContent='开始记录';
+   $('#stats-new-game-note').textContent='下一步可设置 O-Line、D-Line 和本场临时队员。';
    $('#stats-new-game-form').reset();
+   resetLineForm();
    $('#stats-new-game-dialog').showModal();focusStatsForm('#stats-new-game-dialog','#stats-game-name');
   });
   $$('.stats-gender-group [data-gender]').forEach(b=>b.onclick=()=>{formGender=b.dataset.gender;syncGenderButtons();});
@@ -752,28 +895,38 @@ const StatsUI=(()=>{
    deps.toast((wasEditing?'已修改 ':'已添加 ')+'#'+res.player.number+' '+res.player.name);
    focusStatsForm('#stats-players-dialog','#stats-player-name');
   };
+  bindLineForm();
   $('#stats-new-game-form').onsubmit=async e=>{
    e.preventDefault();
+   if(busy)return;
    const heldOn=$('#stats-game-date').value;
    if(!heldOn){deps.toast('请选择实际比赛日期。');return;}
+   if(!editingGameId&&lineDraft&&$('#game-line-fields').hidden){gameStep(true);return;}
+   if(lineDraft&&!$('#line-guest-fields').hidden&&($('#line-guest-name').value||$('#line-guest-number').value)){
+    if($('#game-line-fields').hidden)gameStep(true);
+    if(!addDraftGuest())return;
+   }
+   lineError();
+   const showFormError=err=>{if(!$('#game-line-fields').hidden)lineError(err.message);};
+   const pools=linePayload();
    const fallback=heldOn+' '+(scrimmageTrainingId?'训练赛':'比赛');
    const name=$('#stats-game-name').value.trim()||fallback,opponent=scrimmageTrainingId?'':$('#stats-game-opponent').value.trim();
    let video=BiliVideo.extractURL($('#stats-game-video').value);
    if(video&&!/^https?:\/\//i.test(video))video='https://'+video;
    if(editingGameId){
     const id=editingGameId;
-    const res=await mutate('stats/games/'+id,{method:'PUT',body:JSON.stringify({name,opponent,video,heldOn})},r=>{
+    const res=await mutate('stats/games/'+id,{method:'PUT',body:JSON.stringify({name,opponent,video,heldOn,...pools})},r=>{
      const g=findGameContainer(id);if(g){Object.assign(g,r.game,{comments:g.comments});}
-    });
+    },false,showFormError);
     if(!res)return;
     editingGameId=null;scrimmageTrainingId=null;$('#stats-new-game-dialog').close();
     deps.toast('比赛信息已更新。');
     return;
    }
-   const res=await mutate('stats/games',{method:'POST',body:JSON.stringify({name,opponent,video,heldOn,trainingId:scrimmageTrainingId||undefined})},r=>{
+   const res=await mutate('stats/games',{method:'POST',body:JSON.stringify({name,opponent,video,heldOn,trainingId:scrimmageTrainingId||undefined,...pools})},r=>{
     const t=scrimmageTrainingId&&data.trainings.find(t=>t.id===scrimmageTrainingId);
     if(t)t.games.unshift(r.game);else data.games.unshift(r.game);
-   });
+   },false,showFormError);
    if(!res)return;
    const created=scrimmageTrainingId;
    scrimmageTrainingId=null;$('#stats-new-game-dialog').close();
@@ -851,11 +1004,11 @@ const StatsUI=(()=>{
    const point=currentGame()?.events.find(e=>e.kind==='point'&&e.seq===Number(button.dataset.editLine));
    if(point)beginPoint(point);
   };
-  $('#point-offense').onclick=()=>{pointStart='offense';renderGame();};
-  $('#point-defense').onclick=()=>{pointStart='defense';renderGame();};
+  $('#point-offense').onclick=()=>switchPointStart('offense');
+  $('#point-defense').onclick=()=>switchPointStart('defense');
   $$('[data-pick-side]').forEach(button=>button.onclick=()=>{if(busy||!canEdit())return;pointSide=button.dataset.pickSide;renderGame();});
   $('#point-confirm').onclick=confirmPoint;
-  $('#point-cancel').onclick=cancelPoint;
+  $('#point-cancel').onclick=()=>{showAllPlayers=false;cancelPoint();};
   $('#rec-pass').onclick=()=>record('pass');
   $('#rec-goal').onclick=()=>record('goal');
   $('#rec-opponent-goal').onclick=()=>{
@@ -896,6 +1049,7 @@ const StatsUI=(()=>{
    $('#stats-new-game-title').textContent='添加训练赛';$('#stats-new-game-note').textContent='A、B 两队队内对抗，下一步选择上场队员与进攻方。';
    $('#stats-new-game-submit').textContent='开始记录';
    $('#stats-new-game-form').reset();$('#stats-game-date').value=t.heldOn||'';
+   resetLineForm();
    $('#stats-new-game-dialog').showModal();focusStatsForm('#stats-new-game-dialog','#stats-game-name');
   };
   $('#training-delete').onclick=async()=>{

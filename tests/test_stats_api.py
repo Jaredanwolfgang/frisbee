@@ -90,6 +90,56 @@ class StatsAPITest(unittest.TestCase):
         self.assertEqual(self.request('GET', '/api/stats/players')[0], 404)
         self.assertEqual(self.request('GET', '/api/stats?revision=abc', auth=False)[0], 400)
 
+    def test_match_line_pools_guests_and_substitutions(self):
+        a, b, extra = self.player('一号',1), self.player('二号',2), self.player('机动',3)
+        body = {'name':'交流赛', 'lines':{'offense':[a], 'defense':[a,b]},
+                'newGuests':[{'name':'小花','number':9,'lines':['offense']},
+                             {'name':'小鹿','lines':['offense','defense']}, {'name':'替补'}]}
+        code, result = self.request('POST','/api/stats/games',body)
+        self.assertEqual(code,200,result)
+        game = result['game']
+        one, two, bench = [p['id'] for p in game['guests']]
+        self.assertLess(max(one,two,bench),0)
+        self.assertEqual(game['lines'],{'offense':sorted([a,one,two]), 'defense':sorted([a,b,two])})
+        self.assertEqual(game['events'],[])
+        base = '/api/stats/games/'+game['id']
+        # An unassigned teammate and an unassigned guest may supplement either pool.
+        point = {'kind':'point','start':'offense','line':[a,one,extra,bench]}
+        self.assertEqual(self.request('POST',base+'/events',point)[0],200)
+        self.assertEqual(self.request('PUT',base,{'name':'改名'})[1]['game']['lines'],game['lines'])
+        update = {'lines':{'offense':[b], 'defense':[one]}, 'expectedLines':game['lines']}
+        self.assertEqual(self.request('PUT',base,update,auth=False)[0],401)
+        self.assertEqual(self.request('PUT',base,update)[0],200)
+        self.assertEqual(self.request('PUT',base,update)[0],409)
+        saved = API.STATS_MODULE.StatsStore(self.path).snapshot()
+        self.assertEqual(saved['games'][0]['events'][0]['line'],point['line'])
+        self.assertEqual(saved['games'][0]['lines'],update['lines'])
+        self.assertEqual(len(saved['players']),3)
+        self.assertEqual(self.request('DELETE',f'/api/stats/players/{b}')[0],200)
+        self.assertEqual(self.stats.snapshot()['games'][0]['lines']['offense'],[])
+        self.request('POST',base+'/status',{'status':'finished'})
+        self.assertEqual(self.request('PUT',base,update)[0],409)
+
+    def test_match_line_pools_are_atomic_and_game_scoped(self):
+        a = self.player('队员',5)
+        first = '/api/stats/games/'+self.game()
+        foreign = self.request('POST',first+'/guests',{'name':'外援'})[1]['guest']['id']
+        tid = self.request('POST','/api/stats/trainings',{'name':'队内训练'})[1]['training']['id']
+        empty = {'offense':[], 'defense':[]}
+        before = self.stats.snapshot()
+        for invalid in ({'lines':{'offense':[v],'defense':[]}} for v in (foreign,0,True,999,[])):
+            self.assertEqual(self.request('POST','/api/stats/games',{'name':'无效',**invalid})[0],400)
+        for invalid in ({'lines':{'offense':[a,a],'defense':[]}}, {'lines':None},
+                        {'newGuests':[{'name':'外援'},{'name':'外援'}]},
+                        {'newGuests':[{'name':'临时'},{'name':'','number':99}]},
+                        {'trainingId':tid,'lines':empty}, {'trainingId':tid,'newGuests':[{'name':'外援'}]}):
+            self.assertEqual(self.request('POST','/api/stats/games',{'name':'无效',**invalid})[0],400)
+        self.assertEqual(self.request('PUT', first, {'name':'不应生效','newGuests':[{'name':'临时','lines':['bad']}]})[0],400)
+        after = self.stats.snapshot()
+        self.assertEqual(after['revision'],before['revision'])
+        self.assertEqual(after['games'],before['games'])
+        self.assertEqual(after['games'][0]['lines'],empty)
+
     def test_match_guests_record_events_without_joining_the_team(self):
         member = self.player('本队控盘手',7)
         game, other = self.game(), self.game('另一场')
