@@ -692,7 +692,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 @media (min-width:940px) and (hover:hover) and (pointer:fine){
  .team-profile-shell :is(.stats-form-header,.stats-form-fields),#drill-picker-dialog .drill-picker-header,
  #drill-picker-list{padding-inline:var(--dialog-padding)}
- #stats-panel{--back-width:82px;--title-min:244px;--nav-lead:calc(var(--back-width) + var(--page-gap) + var(--title-min))}
+ #stats-panel{--back-width:82px}
  @media (max-width:1120px){
   #stats-panel{--back-width:44px}
   .team-detail .stats-game-head>.icon-btn{padding:0}
@@ -700,16 +700,20 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  }
  .team-detail-open .library{padding-bottom:12px}
  #team-overview:not([hidden]){
-  display:grid;grid-template-columns:minmax(var(--nav-lead),1fr) auto minmax(0,1fr);align-items:center;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
   column-gap:var(--page-gap);grid-template-rows:72px auto
  }
  #team-overview .team-page-heading{display:contents}
- .team-page-heading>div:first-child{min-width:0}
- .team-page-heading .team-eyebrow{display:none}
- #team-overview .team-page-heading h1{font-size:19px!important;margin:0 0 3px}
- #team-overview #stats-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .team-page-heading :is(.team-page-actions,.team-scope){grid-area:1/3;justify-self:end}
+ /* The active tab names the page. Keep the heading and totals for screen readers. */
+ #team-overview .team-page-heading>div:first-child{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+ }
+ .team-page-heading .team-page-actions{grid-area:1/3;justify-self:end}
  #team-overview .team-nav{grid-area:1/2;margin:0;padding:0;border:0;gap:4px}
+ /* Let the scope switch share the filters' row, reserving it on the team view too. */
+ #team-scope{grid-area:2/3;align-self:start;justify-self:end;z-index:1;margin-bottom:var(--page-gap)}
+ #team-dashboard:has(>.team-data-controls){grid-row:2}
+ #team-dashboard .team-data-controls{width:fit-content;gap:var(--page-gap)}
  #team-overview .team-nav button,.team-detail .stats-game-tabs button{width:100px;min-width:0;min-height:44px;padding-inline:6px}
  #team-overview .team-nav button[aria-current=page],.team-detail .stats-game-tabs button[aria-selected=true]{
   border-radius:8px;background:#e7efdd;color:var(--green);font-weight:650
@@ -740,7 +744,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .stats-game-card-side{font-variant-numeric:tabular-nums}
  .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
   /* Mirror the back button's track to center the four tabs independently of the actions. */
-  display:grid;grid-template-columns:var(--back-width) minmax(var(--title-min),1fr) auto minmax(0,1fr) var(--back-width);
+  display:grid;grid-template-columns:var(--back-width) minmax(244px,1fr) auto minmax(0,1fr) var(--back-width);
   grid-template-rows:72px minmax(0,1fr);align-items:center;column-gap:var(--page-gap)
  }
  .stats-game-shell:not(:has(>#stats-guest-form:not([hidden])))>.stats-game-head{display:contents}
