@@ -143,6 +143,8 @@ class StatsStore:
             db.execute("CREATE TABLE IF NOT EXISTS stats_games (id TEXT PRIMARY KEY, name TEXT NOT NULL, opponent TEXT NOT NULL DEFAULT '', video TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'live', created INTEGER NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)")
             db.execute('CREATE TABLE IF NOT EXISTS stats_game_guests (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT NOT NULL, name TEXT NOT NULL, number INTEGER)')
             db.execute('CREATE INDEX IF NOT EXISTS stats_guests_game ON stats_game_guests(game_id)')
+            # Optional match pools are separate from the actual lineup for each point.
+            db.execute('CREATE TABLE IF NOT EXISTS stats_game_lines (game_id TEXT NOT NULL, side TEXT NOT NULL, player_id INTEGER NOT NULL, PRIMARY KEY(game_id,side,player_id))')
             db.execute('CREATE TABLE IF NOT EXISTS stats_events (game_id TEXT NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, from_id INTEGER, to_id INTEGER, line TEXT, start TEXT, created INTEGER NOT NULL, PRIMARY KEY (game_id, seq))')
             db.execute('CREATE TABLE IF NOT EXISTS stats_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT, training_id TEXT, player_id INTEGER NOT NULL, text TEXT NOT NULL, author_name TEXT NOT NULL, author_number INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS stats_trainings (id TEXT PRIMARY KEY, name TEXT NOT NULL, warmup TEXT NOT NULL DEFAULT \'\', attendees TEXT NOT NULL DEFAULT \'[]\', drills TEXT NOT NULL DEFAULT \'[]\', created INTEGER NOT NULL, updated INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0)')
@@ -308,32 +310,81 @@ class StatsStore:
     def guest(row):
         return {'id': -row['id'], 'name': row['name'], 'number': row['number'], 'guest': True}
 
-    def add_game_guest(self, game_id, raw):
+    @staticmethod
+    def insert_guest(db, game_id, raw):
         if not isinstance(raw, dict):
             raise StatsError(400, '请填写临时队员的盘名。')
         name = text(raw.get('name'), 24, '盘名')
         number = raw.get('number')
         if number is not None and (type(number) is not int or not 0 <= number <= 99):
             raise StatsError(400, '号码可留空，填写时需为 0–99 的整数。')
+        existing = db.execute('SELECT * FROM stats_game_guests WHERE game_id=? AND name=? AND number IS ?',
+                              (game_id, name, number)).fetchone()
+        if existing:
+            return existing, False
+        if db.execute('SELECT count(*) FROM stats_game_guests WHERE game_id=?', (game_id,)).fetchone()[0] >= MAX_PLAYERS:
+            raise StatsError(400, f'单场最多添加 {MAX_PLAYERS} 位临时队员。')
+        cursor = db.execute('INSERT INTO stats_game_guests(game_id,name,number) VALUES (?,?,?)', (game_id,name,number))
+        return db.execute('SELECT * FROM stats_game_guests WHERE id=?', (cursor.lastrowid,)).fetchone(), True
+
+    def add_game_guest(self, game_id, raw):
         with self.transaction() as db:
             game = self.live_game(db, game_id)
             if game['training_id'] is not None:
                 raise StatsError(400, '临时队员只可添加到正式比赛。')
-            existing = db.execute('SELECT * FROM stats_game_guests WHERE game_id=? AND name=? AND number IS ?',
-                                  (game_id, name, number)).fetchone()
-            if existing:
-                return {'guest':self.guest(existing), 'revision':self.revision(db)}
-            if db.execute('SELECT count(*) FROM stats_game_guests WHERE game_id=?', (game_id,)).fetchone()[0] >= MAX_PLAYERS:
-                raise StatsError(400, f'单场最多添加 {MAX_PLAYERS} 位临时队员。')
-            cursor = db.execute('INSERT INTO stats_game_guests(game_id,name,number) VALUES (?,?,?)', (game_id,name,number))
-            added = db.execute('SELECT * FROM stats_game_guests WHERE id=?', (cursor.lastrowid,)).fetchone()
+            added, created = self.insert_guest(db, game_id, raw)
+            if not created:
+                return {'guest':self.guest(added), 'revision':self.revision(db)}
             db.execute('UPDATE stats_games SET updated=? WHERE id=?', (self.now(),game_id))
             return {'guest':self.guest(added), 'revision':self.revision(db,True)}
+
+    @staticmethod
+    def game_lines(db, game_id):
+        lines = {'offense': [], 'defense': []}
+        for row in db.execute('SELECT side,player_id FROM stats_game_lines WHERE game_id=? ORDER BY side,player_id', (game_id,)):
+            lines[row['side']].append(row['player_id'])
+        return lines
+
+    def save_game_lines(self, db, game_id, raw):
+        game = self.live_game(db, game_id)
+        if game['training_id'] is not None:
+            raise StatsError(400, '队内训练赛请使用 A、B 队分组。')
+        current = self.game_lines(db, game_id)
+        if 'expectedLines' in raw and raw['expectedLines'] != current:
+            raise StatsError(409, '本场分组已更新，请刷新后重新调整。')
+        lines = raw.get('lines', current)
+        guests = raw.get('newGuests', [])
+        if not isinstance(lines, dict) or set(lines) != POINT_START:
+            raise StatsError(400, '请提供 O-Line 和 D-Line 名单。')
+        if not isinstance(guests, list) or len(guests) > MAX_PLAYERS:
+            raise StatsError(400, '临时队员名单无效。')
+        pools = {}
+        for side, ids in lines.items():
+            if not isinstance(ids, list) or len(ids) > MAX_PLAYERS * 2:
+                raise StatsError(400, '分组队员名单无效。')
+            pools[side] = {match_player_id(pid) for pid in ids}
+            if len(pools[side]) != len(ids):
+                raise StatsError(400, '同一分组内有重复队员。')
+        self.validate_participants(db, game_id, pools['offense'] | pools['defense'])
+        # Resolve new guests only after validating all existing IDs. A guest may play both lines.
+        for guest in guests:
+            row, created = self.insert_guest(db, game_id, guest)
+            if not created:
+                raise StatsError(400, '本场已有相同盘名和号码的临时队员。')
+            sides = guest.get('lines', [])
+            if not isinstance(sides, list) or len(sides) > 2 or any(s not in ('offense','defense') for s in sides):
+                raise StatsError(400, '临时队员分组无效。')
+            for side in sides:
+                pools[side].add(-row['id'])
+        db.execute('DELETE FROM stats_game_lines WHERE game_id=?', (game_id,))
+        db.executemany('INSERT INTO stats_game_lines(game_id,side,player_id) VALUES (?,?,?)',
+                       ((game_id, side, pid) for side, ids in pools.items() for pid in ids))
 
     def game(self, db, row, viewer=None):
         events = db.execute('SELECT * FROM stats_events WHERE game_id=? ORDER BY seq', (row['id'],))
         return {'id': row['id'], 'trainingId': row['training_id'], 'name': row['name'], 'opponent': row['opponent'], 'video': row['video'], 'status': row['status'], 'heldOn': row['held_on'], 'videoMeta':self.video_meta(row),
                 'created': row['created'], 'updated': row['updated'], 'events': [self.event(e) for e in events],
+                'lines': self.game_lines(db, row['id']),
                 'guests': [self.guest(r) for r in db.execute('SELECT * FROM stats_game_guests WHERE game_id=? ORDER BY id',(row['id'],))],
                 'comments': self.comments(db, game_id=row['id'], viewer=viewer)}
 
@@ -422,6 +473,7 @@ class StatsStore:
             for row in db.execute(f"SELECT stats_events.line AS line {active} AND stats_events.kind='point' AND stats_events.line IS NOT NULL"):
                 if id_ in json.loads(row['line'] or '[]'):
                     raise StatsError(409, '这名队员在未删除比赛的上场阵容里，不能删除；可先删除相关比赛，或修改盘名与号码。')
+            db.execute('DELETE FROM stats_game_lines WHERE player_id=?', (id_,))
             db.execute('DELETE FROM stats_players WHERE id=?', (id_,))
             db.execute('DELETE FROM stats_avatars WHERE player_id=?', (id_,))
             return {'deleted': id_, 'revision': self.revision(db, True)}
@@ -450,6 +502,8 @@ class StatsStore:
                 opponent = ''
             id_, stamp = str(uuid.uuid4()), self.now()
             db.execute("INSERT INTO stats_games(id,name,opponent,video,video_meta,held_on,training_id,status,created,updated) VALUES (?,?,?,?,?,?,?,'live',?,?)", (id_, name, opponent, video, json.dumps(meta) if meta else '', held_on, training_id, stamp, stamp))
+            if 'lines' in raw or 'newGuests' in raw:
+                self.save_game_lines(db, id_, raw)
             row = db.execute('SELECT * FROM stats_games WHERE id=?', (id_,)).fetchone()
             return {'game': self.game(db, row), 'revision': self.revision(db, True)}
 
@@ -470,7 +524,8 @@ class StatsStore:
             updates['video_meta'] = json.dumps(meta) if meta else ''
         if 'heldOn' in raw:
             updates['held_on'] = game_date(raw['heldOn'])
-        if not updates:
+        edit_lines = 'lines' in raw or 'newGuests' in raw
+        if not updates and not edit_lines:
             raise StatsError(400, '没有要修改的内容。')
         with self.transaction() as db:
             game = db.execute('SELECT * FROM stats_games WHERE id=? AND deleted=0', (game_id,)).fetchone()
@@ -478,8 +533,11 @@ class StatsStore:
                 raise StatsError(404, '这场比赛不存在或已删除。')
             if game['training_id'] is not None and 'opponent' in updates:
                 updates['opponent'] = ''
+            if edit_lines:
+                self.save_game_lines(db, game_id, raw)
+            updates['updated'] = self.now()
             assignments = ', '.join(key+'=?' for key in updates)
-            db.execute('UPDATE stats_games SET '+assignments+', updated=? WHERE id=?', (*updates.values(), self.now(), game_id))
+            db.execute('UPDATE stats_games SET '+assignments+' WHERE id=?', (*updates.values(), game_id))
             row = db.execute('SELECT * FROM stats_games WHERE id=?', (game_id,)).fetchone()
             return {'game': self.game(db, row), 'revision': self.revision(db, True)}
 

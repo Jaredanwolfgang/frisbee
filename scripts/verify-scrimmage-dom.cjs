@@ -16,6 +16,15 @@ const formal={...game,id:'formal',name:'联赛',trainingId:null,events:[],guests
 const state={players,games:[formal],trainings:[training],me:null,revision:1};let seq=0;
 const calls=[],toasts=[];
 async function api(path,options){if(!options&&path.includes('/notes'))return{notes:[],total:0,trainingCount:0,nextOffset:null};if(!options)return clone(state);const body=JSON.parse(options.body||'{}');calls.push({path,...options,body});
+ if(path==='stats/games'&&options.method==='POST'){
+  const lines=clone(body.lines),guests=body.newGuests.map(({name,number,lines:roles},i)=>{
+   const id=-10-i;
+   for(const side of roles)lines[side].push(id);
+   return{id,name,number,guest:true};
+  });
+  return{game:{...formal,id:'pools',name:body.name,guests,lines,events:[]},revision:++state.revision};
+ }
+ if(path==='stats/games/pools/events')return{event:{...body,seq:1,at:now},revision:++state.revision};
  if(path==='stats/games/formal/events/2'){
   assert.equal(options.method,'PUT');assert.deepEqual(body.expected,formal.events[1]);
   assert.deepEqual(body.expectedPoint,formal.events[0]);
@@ -119,4 +128,39 @@ const click=s=>{const el=$(s);assert(el,'missing '+s);assert(!el.disabled,'disab
  $('#stats-game-dialog').close();click('#training-game-add');assert($('#stats-opponent-field').hidden,'new scrimmages have no opponent field');
  assert.equal($('#stats-game-date').value,'2026-10-29');
  console.log('PASS: long-name Drill selection and adding, mobile A/B setup, transfer and seven-player cap, per-point offense, score and undo, lineup reuse, same-team recording, two-side logs and formal-match isolation.');
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().then(verifyLinePools).catch(e=>{console.error(e);process.exitCode=1;});
+
+async function verifyLinePools(){
+ $('#stats-new-game-dialog').close();
+ click('#stats-new-game');
+ const submit=()=>$('#stats-new-game-form').onsubmit({preventDefault(){}});
+ const pick=(id,side)=>click('[data-line-member="'+id+'"][data-line-side="'+side+'"]');
+ const chip=id=>'[data-stats-chip="'+id+'"]';
+ $('#stats-game-name').value='交流赛';$('#stats-game-date').value='2026-12-19';
+ const before=calls.length;await submit();
+ assert.equal(calls.length,before,'step one does not create a partial game');
+ assert(!$('#game-line-fields').hidden);
+ pick(1,'offense');pick(2,'defense');pick(2,'offense');
+ click('#line-guest-toggle');$('#line-guest-name').value='外援一';$('#line-guest-number').value='0';
+ click('#line-guest-add');pick('new-1','offense');
+ click('#line-guest-toggle');$('#line-guest-name').value='移除';click('#line-guest-add');
+ pick('new-2','defense');click('[data-line-remove="new-2"]');
+ $('#line-search').value='#16';$('#line-search').oninput();
+ assert.equal(doc.querySelectorAll('.line-row').length,1);
+ click('#game-form-previous');assert.equal($('#stats-game-name').value,'交流赛');
+ await submit();await submit();await tick();
+ const creation=calls.find(c=>c.path==='stats/games'&&c.method==='POST').body;
+ assert.deepEqual(creation.lines,{offense:[1,2],defense:[2]});
+ assert.deepEqual(creation.newGuests,[{name:'外援一',number:0,lines:['offense']}]);
+ assert($(chip(1))&&$(chip(-10))&&!$(chip(3)));
+ click(chip(1));click('#point-defense');
+ assert(!$(chip(1))&&$(chip(2))&&!$(chip(-10)));
+ click('#point-offense');assert.equal($(chip(1)).getAttribute('aria-pressed'),'true');
+ click('#stats-show-all');click(chip(3));click('#stats-show-all');
+ assert.equal($(chip(3)).getAttribute('aria-pressed'),'true','supplements remain visible');
+ click(chip(-10));click('#point-confirm');await tick();
+ assert.deepEqual(calls.find(c=>c.path==='stats/games/pools/events').body.line,[1,3,-10]);
+ click('#rec-edit-point');click('#point-defense');
+ assert.equal($(chip(3)).getAttribute('aria-pressed'),'true','editing an existing point keeps its lineup');
+ console.log('PASS: pregame O/D pools, temporary players, return to step one, cross-line picks and per-point edits.');
+}

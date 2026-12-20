@@ -542,3 +542,67 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 .stats-point-group em.opponent-result{background:#f3e9e2;color:#804c32}
 #rec-opponent-goal{color:#804c32;border-color:#dccac0}
 .stats-undo-row:has(#rec-opponent-goal:not([hidden])){flex-wrap:wrap}
+
+/* Pre-game pools. The roster scrolls between the controls and the fixed actions. */
+#game-form-step{margin-left:auto;padding:4px 10px;border-radius:20px;color:#486743;background:#edf3e8;font-size:13px;font-variant-numeric:tabular-nums}
+#game-edit-lines{min-height:44px}
+#game-line-fields{--line-column:90px;display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:10px}
+#game-line-fields>.muted{font-size:13px;line-height:1.6}
+.line-tools,#line-guest-fields{display:flex;gap:8px;align-items:center}
+#game-line-fields input{flex:1;width:0;min-width:0;min-height:44px;padding-inline:10px}
+#game-line-fields .quiet-btn{white-space:nowrap;min-height:44px;padding:7px 12px;color:#315e3f}
+#line-guest-fields #line-guest-number{flex:0 1 119px}
+#line-error{color:#994b30;font-size:13px;margin:0}
+.line-columns,.line-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,var(--line-column));align-items:center;gap:8px}
+.line-columns{font-size:13px;font-weight:600;padding:4px 0 0;color:#667665}
+.line-columns span:not(:first-child){text-align:center;white-space:nowrap}
+.line-columns span:nth-child(2){color:#285e45}
+.line-columns span:last-child{color:#405e86}
+#line-roster{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;border-block:1px solid var(--line)}
+.line-row{min-height:54px;padding:4px 0}
+.line-row+.line-row{border-top:1px solid #edf1eb}
+.line-person{display:flex;align-items:center;gap:8px;min-width:0}
+.line-person strong{font-size:14px;font-weight:550;overflow-wrap:anywhere;line-height:1.35}
+.line-person small{font-size:12px;color:#718365;min-width:30px;flex:none}
+.line-person .line-remove{flex:none;width:34px;min-height:42px;border:0;background:none;color:#975136;font-size:20px;padding:0}
+.line-row [data-line-side]{display:grid;place-items:center;min-height:44px;padding:0;border:0;background:transparent;border-radius:8px}
+.line-row [data-line-side] span{display:grid;place-items:center;width:100%;height:36px;border:1px solid #dce5d9;border-radius:8px;color:transparent;background:#fafbf9;font-size:0}
+.line-row [data-line-side] span::before{content:'';width:14px;height:14px;border:1px solid #adbdab;border-radius:4px}
+.line-row [aria-pressed=true] span{color:white;background:#315e42;border-color:#315e42;font-size:18px}
+.line-row [aria-pressed=true] span::before{display:none}
+.line-row [data-line-side=defense][aria-pressed=true] span{background:#486588;border-color:#486588}
+@media(hover:hover){.line-row:hover{background:#f6f9f4}.line-row [data-line-side]:hover span{border-color:#859f7c}}
+#stats-point-setup .stats-point-start button{flex:1}
+@media(min-width:601px){
+ #stats-new-game-form{width:min(540px,92vw)}
+ #stats-new-game-form.picking-lines{display:flex;flex-direction:column;height:min(740px,90dvh)}
+ #stats-new-game-form .stats-form-footer button{min-height:42px}
+ #stats-new-game-form.picking-lines #stats-new-game-cancel{margin-right:auto}
+}
+@media(max-width:600px){
+ #game-line-fields{--line-column:clamp(66px,19vw,82px);padding:14px 14px 0}
+ #game-line-fields input{font-size:16px!important}
+ #game-line-fields .quiet-btn{padding-inline:8px}
+ .line-columns,.line-row{gap:5px}
+ .line-columns{font-size:12px}
+ .line-person{gap:4px}
+ .line-person small{min-width:24px}
+ #line-guest-fields #line-guest-number{flex-basis:108px}
+ #stats-recorder:has(#stats-point-setup:not([hidden])) :is(.stats-point-bar,.stats-hint){display:none}
+ body:has(#stats-point-setup:not([hidden])) .toast{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+ #stats-point-setup .stats-point-start button{padding-inline:4px;white-space:nowrap}
+ #stats-show-all{white-space:nowrap}
+ #stats-chips .is-guest{flex-direction:column;gap:0}
+ #stats-chips .is-guest .stats-chip-name{max-width:100%}
+ html.keyboard-open #game-line-fields{overflow:auto;gap:6px;padding-top:8px}
+ html.keyboard-open #game-line-fields>.muted{display:none}
+ html.keyboard-open #line-roster{flex:none;overflow:visible}
+}
+@media(max-width:600px) and (max-height:650px){
+ #stats-recorder:has(#stats-point-setup:not([hidden])) .stats-score-row{display:none}
+}
+@media(max-height:540px){
+ #game-line-fields{overflow:auto;padding-top:8px;gap:5px}
+ #game-line-fields>.muted{display:none}
+ #line-roster{flex:none;overflow:visible}
+}
