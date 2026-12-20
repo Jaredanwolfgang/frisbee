@@ -70,49 +70,53 @@ const VideoReview=(()=>{
   const $=s=>host.querySelector(s),media=$('.discussion-media');
   const controls=document.createElement('div');
   controls.className='review-controls';
-  controls.innerHTML='<span class="review-caption"></span><span class="review-sent" role="status"></span><button type="button" data-review="panel"></button><button type="button" data-review="full"></button>';
+  controls.innerHTML='<button type="button" data-review="help" aria-expanded="false"></button><span class="review-sent" role="status"></span><button type="button" data-review="panel"></button><button type="button" data-review="full"></button>';
+  const info=controls.querySelector('[data-review=help]');
   const stage=document.createElement('div');stage.className='review-local';stage.hidden=true;
-  const sources=document.createElement('div');sources.className='review-sources';
-  sources.innerHTML='<button type="button" data-review="local"></button><input type="file" accept="video/*" hidden><span role="status"></span><button type="button" data-review="help" aria-expanded="false">同步提醒</button>';
   const help=document.createElement('div');help.className='review-help';help.hidden=true;
+  help.id=host.id+'-review-help';info.setAttribute('aria-controls',help.id);
+  help.innerHTML='<div class="review-help-status"></div><div class="review-install"></div><div class="review-sources"><a class="review-original" target="_blank" rel="noopener noreferrer">原站画质 ↗</a><button type="button" data-review="local"></button><input type="file" accept="video/*" hidden><button type="button" data-review="retry">重新加载</button></div>';
+  const install=help.querySelector('.review-install'),retry=help.querySelector('[data-review=retry]'),original=help.querySelector('.review-original');
   const version=document.documentElement.dataset.assetsVersion;
-  help.innerHTML='播放同一分 P 的本地原片，全屏时会自动提示标记评论，视频仅在本机播放。<br>用 B 站播放时，可在电脑 Chrome 安装 Tiga 进度同步扩展。它只将播放器时间传给本站。<br>';
   if(version){
    const link=document.createElement('a');link.href='assets/'+version+'/tiga-review-sync.zip';
-   link.download='tiga-review-sync.zip';link.textContent='下载扩展';help.append(link);
-   help.append('并解压，在 chrome://extensions 开启开发者模式，选择「加载已解压的扩展程序」，选中解压后的文件夹，再刷新本页。');
-  }else help.append('开发预览使用 dist/review-sync 目录，扩展仅连接正式站。');
-  const info=sources.querySelector('[data-review=help]');
+   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展';install.append(link);
+   install.append('，解压后打开 chrome://extensions，开启开发者模式，点击「加载已解压的扩展程序」选择解压后的目录，再刷新本页。');
+  }else install.textContent='开发预览使用 dist/review-sync 目录，扩展仅连接正式站。';
   function showHelp(open){
    help.hidden=!open;
    info.setAttribute('aria-expanded',String(open));
-   info.textContent=open?'收起说明':'同步提醒';
   }
-  info.onclick=()=>showHelp(help.hidden);
+  info.onclick=()=>{if(collapsed&&!focus){collapsed=false;layout();}showHelp(help.hidden);};
+  retry.onclick=()=>{showHelp(false);$('.discussion-video-controls button')?.click();};
   const divider=document.createElement('div');divider.className='review-divider';divider.tabIndex=0;
   divider.setAttribute('role','separator');divider.setAttribute('aria-orientation','vertical');
   divider.setAttribute('aria-label','调整视频和评论宽度');divider.title='拖动调整宽度，双击恢复默认';
   divider.setAttribute('aria-valuemin','30');divider.setAttribute('aria-valuemax','70');
-  media.prepend(controls);media.append(stage,sources,help);media.after(divider);
+  media.prepend(controls,help);media.append(stage);media.after(divider);
   const full=$('[data-review=full]'),toggle=$('[data-review=panel]'),choose=$('[data-review=local]');
-  const file=sources.querySelector('input'),note=sources.querySelector('span');
+  const file=help.querySelector('input'),note=help.querySelector('.review-help-status');
   let focus=false,collapsed=false,thread=false,native=false,disposed=false;
-  let source='',picking='',page=1,seconds=null,player=null,objectURL='',drag=null;
-  let share=46,clock=null,sentTimer=null;
+  let source='',picking='',meta=null,page=1,seconds=null,player=null,objectURL='',drag=null;
+  let share=46,clock=null,frameHeight=0,sentTimer=null;
   const cues=reminders(host,id=>{thread=true;layout();openComment(id);});
-  // The optional desktop companion reports only the active iframe's media clock.
+  // Accept timing and resolution only from the current player, including older time-only companions.
   function progress(event){
    if(player||event.origin!=='https://player.bilibili.com'||event.data?.type!=='tiga:clock'
     ||!event.source||event.source!==$('iframe')?.contentWindow)return;
    const t=event.data.seconds;
    if(!Number.isFinite(t)||t<0||t>86400)return;
-   const first=clock==null;clock=t;
-   if(first)caption();
+   const h=event.data.height;
+   const height=Number.isInteger(h)&&h>0&&h<=16384?h:0;
+   const first=clock==null,changed=first||Math.floor(clock)!==Math.floor(t)||frameHeight!==height;
+   clock=t;frameHeight=height;
+   if(first){caption();showHelp(false);}
+   else if(changed)updateTime();
    if(focus)cues.tick(t,event.data.seek===true);
   }
   window.addEventListener?.('message',progress);
   function frameChanged(){
-   clock=null;cues.reset();caption();
+   clock=null;frameHeight=0;cues.reset();caption();
   }
   function currentTime(){
    const t=player?(player.readyState?player.currentTime:null):clock;
@@ -153,10 +157,11 @@ const VideoReview=(()=>{
    full.setAttribute('aria-pressed',String(focus));
    toggle.innerHTML=panel+(focus?(thread?'隐藏评论':'查看评论'):(collapsed?'展开视频':'收起视频'));
    toggle.setAttribute('aria-expanded',String(focus?thread:!collapsed));
-   if(focus&&!thread){
-    controls.insertBefore(sources,toggle);
-    media.insertBefore(help,controls.nextSibling);
-   }else if(sources.parentElement!==media)media.append(sources,help);
+   showHelp(false);
+   for(const button of [toggle,full]){
+    button.title=button.textContent;
+    button.setAttribute('aria-label',button.textContent);
+   }
    if(!focus)host.classList.remove('review-fallback');
   }
   function exit(){
@@ -170,6 +175,7 @@ const VideoReview=(()=>{
    else if(native&&!document.fullscreenElement)exit();
   }
   function escape(e){
+   if(e.key==='Escape'&&!help.hidden){showHelp(false);return;}
    if(focus&&e.key==='Escape'&&!document.fullscreenElement&&!e.defaultPrevented)exit();
   }
   document.addEventListener('fullscreenchange',fullscreenChanged);
@@ -193,20 +199,35 @@ const VideoReview=(()=>{
    URL.revokeObjectURL(objectURL);objectURL='';player=null;
    stage.hidden=true;
   }
+  // Only actual media time can enable cues and prefilling; a requested seek is not playback.
+  function updateTime(){
+   const t=currentTime(),stamp=BiliVideo.formatTime(t??seconds??0);
+   const height=player?player.videoHeight:frameHeight;
+   const label=t==null?'未同步':'已同步 '+stamp+(height?' · '+height+'p':'');
+   if(info.textContent!==label){
+    info.textContent=label;
+    info.classList.toggle('is-synced',t!=null);
+   }
+   info.title='P'+page+' · '+(t==null?'尚未收到播放时间，点击查看同步方法':'查看同步和画质详情');
+   original.href=BiliVideo.link(meta,t??seconds??0,page);
+   original.title='在 B 站打开 P'+page+' · '+stamp+'，可选画质由原站提供';
+  }
   function caption(){
-   const time=seconds==null?'':' · '+BiliVideo.formatTime(seconds);
-   $('.review-caption').textContent=(player?'本地原片':'B 站')+' · P'+page+time;
-   choose.innerHTML=localIcon+(player?'切回 B 站':'本地原片');
-   info.hidden=!!player||clock!=null;
-   if(info.hidden)showHelp(false);
-   note.textContent=player?'仅本机播放 · 全屏时间提醒已开启':clock!=null?'进度已同步 · 全屏时间提醒已开启':'全屏时按时间显示评论';
+   updateTime();
+   choose.innerHTML=localIcon+(player?'切回 B 站':'打开本地高清原片');
+   install.hidden=!!player||clock!=null;
+   retry.hidden=!!player;
+   note.textContent=player?'本地视频仅在本机播放，请使用与当前分 P 对应的原片。':
+    clock!=null?'全屏复盘会按播放进度提醒。内嵌画质由 B 站提供，可在原站查看其他画质。':
+    '尚未收到 B 站的播放进度。请先播放视频，仍未同步时请检查 Chrome 扩展。未同步时无法自动弹出时间点评论。';
   }
   function seek(t){
    if(!player)return;
-   if(t>=player.duration){note.textContent='时间点超出原片时长，请核对分 P 或切回 B 站。';return;}
+   if(t>=player.duration){showHelp(true);note.textContent='时间点超出原片时长，请核对分 P 或切回 B 站。';return;}
    player.currentTime=t;
   }
   choose.onclick=()=>{
+   showHelp(false);
    if(player){release();caption();onSource();return;}
    picking=source;file.click();
   };
@@ -218,9 +239,11 @@ const VideoReview=(()=>{
    video.controls=true;video.playsInline=true;video.preload='metadata';
    video.setAttribute('aria-label','当前分 P 的本地原片');
    const advance=jump=>{
-    if(player===video&&focus&&video.readyState&&!video.seeking)cues.tick(video.currentTime,jump);
+    if(player!==video||!video.readyState||video.seeking)return;
+    updateTime();
+    if(focus)cues.tick(video.currentTime,jump);
    };
-   video.ontimeupdate=()=>advance(false);
+   video.ontimeupdate=video.onresize=()=>advance(false);
    video.onplaying=()=>advance(false);
    video.onloadeddata=()=>advance(false);
    video.onseeking=()=>{if(player===video)cues.reset();};
@@ -228,7 +251,7 @@ const VideoReview=(()=>{
    video.onloadedmetadata=()=>{if(player===video&&seconds!=null)seek(seconds);};
    video.onerror=()=>{
     if(player!==video)return;
-    release();caption();onSource();note.textContent='无法播放这个文件，请选择浏览器支持的视频。';
+    release();caption();onSource();showHelp(true);note.textContent='无法播放这个文件，请选择浏览器支持的视频。';
    };
    video.src=objectURL;stage.append(video);stage.hidden=false;caption();onSource();
   };
@@ -236,7 +259,8 @@ const VideoReview=(()=>{
    const key=JSON.stringify([game.id,game.videoMeta.key,game.videoMeta.page,part]);
    cues.index(comments,game,part);
    if(key!==source||page!==part||time!==seconds){
-    if(key!==source)release();
+    if(key!==source){release();clock=null;showHelp(false);}
+    meta=game.videoMeta;
     source=key;page=part;seconds=time;caption();
    }
    host.classList.toggle('review-local-active',!!player);
@@ -244,7 +268,6 @@ const VideoReview=(()=>{
   function showVideo(t){
    if(collapsed&&!focus){collapsed=false;layout();}
    if(player)seek(t);
-   else if(focus&&clock==null)cues.tick(t,true);
   }
   function destroy(){
    disposed=true;exit();release();
@@ -252,7 +275,7 @@ const VideoReview=(()=>{
    clearTimeout(sentTimer);cues.destroy();help.remove();
    document.removeEventListener('fullscreenchange',fullscreenChanged);
    document.removeEventListener('keydown',escape);
-   controls.remove();divider.remove();sources.remove();stage.remove();
+   controls.remove();divider.remove();stage.remove();
    host.classList.remove('has-review','review-sizing','review-collapsed','review-local-active');
    host.style.removeProperty('--video-share');
   }

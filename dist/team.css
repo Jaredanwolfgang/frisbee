@@ -319,7 +319,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .team-detail-open .team-detail{position:fixed;inset:0;background:#fff;overflow:hidden}
 }
 @media(min-width:601px){
- .team-detail-open .workspace{width:min(1392px,100%)}
+ .team-detail-open .workspace{width:min(var(--workspace-limit,1392px),100%)}
  .team-detail-open .topbar{border-bottom:1px solid var(--line);flex:none}
  .team-detail .stats-game-shell{max-height:none}
  .team-detail .stats-game-head,.team-detail .team-messages-shell>.stats-form-header{
@@ -688,19 +688,107 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  #line-roster{flex:none;overflow:visible}
 }
 
+/* Align the team tabs across pages, keeping room for titles on small laptops. */
+@media (min-width:940px) and (hover:hover) and (pointer:fine){
+ .team-profile-shell :is(.stats-form-header,.stats-form-fields),#drill-picker-dialog .drill-picker-header,
+ #drill-picker-list{padding-inline:var(--dialog-padding)}
+ #stats-panel{--back-width:82px}
+ @media (max-width:1120px){
+  #stats-panel{--back-width:44px}
+  .team-detail .stats-game-head>.icon-btn{padding:0}
+  .team-detail .stats-game-head>.icon-btn span{display:none}
+ }
+ .team-detail-open .library{padding-bottom:12px}
+ #team-overview:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  column-gap:var(--page-gap);grid-template-rows:72px auto
+ }
+ #team-overview .team-page-heading{display:contents}
+ /* The active tab names the page. Keep the heading and totals for screen readers. */
+ #team-overview .team-page-heading>div:first-child{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+ }
+ .team-page-heading .team-page-actions{grid-area:1/3;justify-self:end}
+ #team-overview .team-nav{grid-area:1/2;margin:0;padding:0;border:0;gap:4px}
+ /* Let the scope switch share the filters' row, reserving it on the team view too. */
+ #team-scope{grid-area:2/3;align-self:start;justify-self:end;z-index:1;margin-bottom:var(--page-gap)}
+ #team-dashboard:has(>.team-data-controls){grid-row:2}
+ #team-dashboard .team-data-controls{width:fit-content;gap:var(--page-gap)}
+ #team-overview .team-nav button,.team-detail .stats-game-tabs button{width:100px;min-width:0;min-height:44px;padding-inline:6px}
+ #team-overview .team-nav button[aria-current=page],.team-detail .stats-game-tabs button[aria-selected=true]{
+  border-radius:8px;background:#e7efdd;color:var(--green);font-weight:650
+ }
+ #team-overview [data-team-pane]{grid-column:1/-1;min-width:0}
+ .team-detail .team-messages-shell>.stats-form-header{height:72px;padding:0;gap:var(--page-gap)}
+ .team-detail #team-notifications-title{font-size:19px!important}
+ .team-detail .team-messages-feed{padding-inline:var(--panel-padding)}
+ .team-message p{max-inline-size:64em}
+ .team-metrics,.team-dashboard-grid{gap:var(--page-gap)}
+ .team-dashboard-grid{align-items:stretch}
+ .team-dashboard-grid .team-card:has(>.team-empty){display:flex;flex-direction:column}
+ .team-dashboard-grid .team-card>.team-empty{margin-block:auto;text-align:center}
+ #team-dashboard>:is(.team-metrics,.team-more-metrics,.team-data-controls,.team-admin-note),.team-card{margin-bottom:var(--page-gap)}
+ .team-card,#team-dashboard>.team-metrics .team-metric,#team-roster-pane>.stats-section{padding:var(--panel-padding)}
+ .team-player-card,#team-roster-pane>.stats-section,.team-more-metrics{border-radius:12px}
+ #team-roster-grid{
+  --roster-columns:3;gap:var(--page-gap);
+  grid-auto-columns:calc((100% + var(--page-gap)) / var(--roster-columns) - var(--page-gap))
+ }
+ @media (min-width:1360px){#team-roster-grid{--roster-columns:4}}
+ :is(#stats-games,#trainings-list,#training-games){
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,410px),1fr));gap:var(--page-gap)
+ }
+ .stats-games .stats-game-card{padding:16px var(--panel-padding);gap:12px;min-width:0}
+ .stats-game-card-main{min-width:0}
+ .stats-game-card-main strong{line-height:1.45}
+ .stats-game-card-side{font-variant-numeric:tabular-nums}
+ .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
+  /* Mirror the back button's track to center the four tabs independently of the actions. */
+  display:grid;grid-template-columns:var(--back-width) minmax(244px,1fr) auto minmax(0,1fr) var(--back-width);
+  grid-template-rows:72px minmax(0,1fr);align-items:center;column-gap:var(--page-gap)
+ }
+ .stats-game-shell:not(:has(>#stats-guest-form:not([hidden])))>.stats-game-head{display:contents}
+ .team-detail .stats-game-heading h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px!important}
+ .team-detail .stats-game-heading span{word-break:keep-all;text-wrap:balance;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .team-detail .stats-game-head-actions{grid-area:1/4/2/-1;justify-self:end;gap:8px}
+ .team-detail .stats-game-tabs{grid-area:1/3;align-self:stretch;align-items:center;gap:4px;border:0}
+ .team-detail .stats-game-tabs button,.team-detail .stats-game-tabs button:hover{border-bottom:0;border-radius:8px}
+ .team-detail .stats-game-tabs .has-unread::after{top:-3px;right:-1px}
+ /* The discussion tab is also the video shortcut. */
+ .team-detail #stats-game-video-link{display:none}
+ #stats-game-page:has(#stats-game-video-link:not([hidden])) #stats-tab-comments::before{
+  content:"";display:inline-block;width:8px;height:10px;margin-right:6px;background:currentColor;
+  clip-path:polygon(0 0,100% 50%,0 100%)
+ }
+ #stats-panel .team-detail .stats-game-shell>.stats-game-body{
+  grid-column:1/-1;align-self:stretch;min-width:0;min-height:0;padding:0
+ }
+ .team-detail .stats-game-body .stats-section:not(#training-pane-comments,#stats-pane-comments),
+ .team-detail .stats-recorder{padding:var(--panel-padding)}
+ .team-detail .stats-section-head{align-items:center;margin-bottom:14px}
+ #training-pane-plan{grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:var(--page-gap)}
+ .team-detail #training-drills{gap:10px}
+ #training-attendance-chips,#stats-chips{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));align-content:start
+ }
+ :is(#training-attendance-chips,#stats-chips) .stats-chip{
+  justify-content:flex-start;min-width:0;border-radius:9px;padding-inline:12px
+ }
+ :is(#training-attendance-chips,#stats-chips) .stats-chip-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ :is(#training-attendance-chips,#stats-chips) :is(i,.stats-g,.stats-number){flex:none}
+ #training-games>.stats-empty{grid-column:1/-1}
+ :is(#training-attendance-chips,#stats-chips) .stats-empty{grid-column:1/-1}
+ .team-detail .stats-recorder{column-gap:var(--page-gap)}
+ .team-detail #stats-boxscore :is(th,td){padding:12px 14px;font-variant-numeric:tabular-nums}
+ .team-detail #stats-boxscore tbody tr:hover{background:#f6f9f4}
+ #stats-event-log .stats-point-meta{margin-left:8px}
+ #stats-event-log .stats-point-group>summary{gap:12px;padding:10px 14px}
+ #stats-event-log .stats-point-group>summary:hover{background:#eff5ea}
+ .team-detail .discussion-view:not(:has(.discussion-media:not([hidden])))>*{width:min(100%,1080px)}
+}
+
 /* Desktop video review. Leave touch layouts and their keyboard handling intact. */
 @media (min-width:940px) and (hover:hover) and (pointer:fine){
- .team-detail-open .workspace:has(.team-detail:not([hidden]) .has-review){
-  width:min(1800px,100%);min-height:0;padding-inline:clamp(18px,2vw,36px)
- }
- .team-detail-open .workspace:has(.has-review) .topbar{min-height:62px;padding-block:9px}
- .team-detail-open .library:has(.has-review){padding-bottom:12px}
- .team-detail:has(.has-review) .stats-game-head{padding:10px 0 5px;gap:14px}
- .team-detail:has(.has-review) #stats-game-video-link{display:none}
- .team-detail:has(.has-review) .stats-game-heading h2{font-size:19px!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- #stats-panel .team-detail .stats-game-body:has(.has-review){padding:10px 0 0}
- .team-detail:has(.has-review) .stats-game-tabs{gap:8px}
- .team-detail:has(.has-review) .stats-game-tabs button{padding-inline:12px;min-width:86px}
  .team-detail .discussion-view.has-review{
   display:grid;grid-template-columns:clamp(310px,var(--video-share,46%),calc(100% - 400px)) 14px minmax(0,1fr);
   grid-template-rows:minmax(0,1fr) fit-content(70%);background:white
@@ -721,8 +809,17 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .has-review .discussion-video-select label{grid-template-columns:auto minmax(0,1fr);align-items:center;font-size:13px}
  .has-review .discussion-video-select select{min-height:34px;padding-block:4px}
  .review-controls,.review-sources{display:flex;align-items:center;gap:6px;min-width:0}
- .review-controls{padding:9px 0}
- .review-caption{flex:1;color:#5e7567;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-variant-numeric:tabular-nums}
+ .review-controls{padding:9px 0;container-type:inline-size}
+ .review-controls [data-review=help]{border:0;background:none;padding-inline:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .review-controls [data-review=help]::before{content:"";width:7px;height:7px;border-radius:50%;background:#c28a42}
+ .review-controls [data-review=help].is-synced::before{background:#52a777}
+ .review-controls [data-review=help]::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+ .review-controls [data-review=help][aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
+ .review-controls [data-review=panel]{margin-left:auto}
+ @container (max-width:460px){
+  .review-controls button:is([data-review=panel],[data-review=full]){font-size:0;gap:0;padding:6px;width:34px}
+  .review-controls .review-sent{display:none}
+ }
  .review-controls button,.review-sources button{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;flex:none;
   background:white;font:inherit;font-size:13px;line-height:1.3;border:1px solid var(--line);
@@ -733,15 +830,10 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .review-controls [data-review=full]:hover{color:white;background:#17442e}
  .has-review .discussion-player,.review-local{margin:0;border-radius:8px;overflow:hidden;background:#101711}
  .review-local video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
- .has-review .discussion-video-controls{justify-content:flex-start;gap:14px;min-height:38px}
- .has-review .discussion-video-controls a,.has-review .discussion-video-controls button{min-height:38px;color:#486b52;font-size:13px}
- .has-review .discussion-video-controls button{margin-left:auto}
- .has-review .discussion-video-status:empty{display:none}
- .review-sources{padding:10px 0;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;line-height:1.55;color:#697b70}
- .review-sources [data-review=help]{font-size:12px;min-height:28px;padding:3px 7px}
- .review-help{font-size:13px;line-height:1.7;padding:10px 12px;margin:0 0 10px;background:#e9f1e5;color:#354e3c;border-radius:8px}
+ .has-review .discussion-video-controls,.has-review .discussion-video-status:empty{display:none}
+ .review-sources{padding-top:8px;gap:8px;flex-wrap:wrap}
+ .review-help{font-size:13px;line-height:1.7;padding:10px 12px;margin:0 0 10px;background:#e9f1e5;color:#354e3c;border-radius:8px;overflow-wrap:anywhere;max-height:38dvh;overflow:auto}
  .review-help a{color:#1e6042;text-decoration:underline}
- .review-local-active .review-sources{border-top:0}
  .has-review:not(.review-wide) .discussion-player{padding-bottom:min(56.25%,max(180px,100dvh - 310px))}
  .has-review:not(.review-wide) .review-local video{max-height:max(180px,100dvh - 310px)}
  .review-sent{color:#356546;font-size:13px}
@@ -794,25 +886,14 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .discussion-view.review-wide .discussion-media:not([hidden]){
   grid-column:1;grid-row:1;overflow:hidden;background:#111b16;padding:0 14px
  }
- .review-wide :is(.review-caption,.discussion-video-select label){color:#e2ede5}
+ .review-wide :is(.discussion-video-select label,button[data-review=help]){color:#e2ede5}
+ .review-wide [data-review=help]:hover{background:#24362c}
  .review-wide .discussion-media>[data-d=media],.review-wide .review-local{display:flex;flex-direction:column;flex:1;min-height:0}
  .review-wide.review-local-active [data-d=media]{display:none}
  .review-wide .discussion-player,.review-wide .review-local video{flex:1;min-height:0;height:100%;padding:0;aspect-ratio:auto}
  .review-wide .discussion-player{height:auto}
- .review-wide .discussion-video-controls{display:none}
- .review-wide .review-sources{border:0;padding:0 6px 0 0;color:#cfdfd2}
- .review-wide .review-sources button{color:#e8f1eb;background:#24362c;border-color:#395044}
  .review-wide .discussion-media .discussion-video-status{color:white}
  .team-detail .discussion-view.review-wide :is(.discussion-composer,.discussion-login){
   grid-column:1;grid-row:2;width:min(100%,1040px);margin-inline:auto;border:0
  }
-}
-@media (min-width:1120px) and (hover:hover) and (pointer:fine){
- .team-detail .stats-game-shell:has(.has-review):not(:has(#stats-guest-form:not([hidden]))){
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:18px
- }
- .stats-game-shell:has(.has-review):not(:has(#stats-guest-form:not([hidden])))>.stats-game-head{display:contents}
- .stats-game-shell:has(.has-review):not(:has(#stats-guest-form:not([hidden])))>.stats-game-tabs{grid-area:1/3;border-bottom:0;align-self:stretch;padding-block:10px}
- .stats-game-shell:has(.has-review):not(:has(#stats-guest-form:not([hidden]))) .stats-game-head-actions{grid-area:1/4}
- .stats-game-shell:has(.has-review):not(:has(#stats-guest-form:not([hidden])))>.stats-game-body{grid-column:1/-1;align-self:stretch;min-height:0}
 }

@@ -511,3 +511,28 @@ input::placeholder,textarea::placeholder{color:#7b887e;opacity:1}
  #ai-chat-scroll{padding:12px}
  .coach-scroll{padding:12px 14px}
 }
+
+/* A single desktop frame keeps the logo, page edges and search controls in place. */
+@media (min-width:940px) and (hover:hover) and (pointer:fine){
+ html{
+  scrollbar-gutter:stable;
+  --workspace-limit:1800px;--page-inset:clamp(20px,2vw,36px);--page-gap:clamp(12px,1.2vw,20px);
+  --panel-padding:clamp(16px,1.3vw,20px);--dialog-padding:24px
+ }
+ .workspace{width:min(var(--workspace-limit),100%);padding-inline:var(--page-inset)}
+ .topbar{height:68px;min-height:68px;padding-block:9px;border-bottom:1px solid var(--line)}
+ .library>.search{margin-top:var(--page-gap)}
+ .filterbar,.rule-shortcuts{margin:var(--page-gap) 0}
+ .tabs button,.filter-options select,.rule-shortcuts button{min-height:40px}
+ .list-heading,.rules-results-bar{align-items:center;min-height:32px;margin-bottom:var(--page-gap)}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(288px,1fr));gap:var(--page-gap)}
+ .card-body{padding:var(--panel-padding)}
+ .rule-chapter-grid{grid-template-columns:repeat(auto-fit,minmax(max(360px,30%),1fr));padding-inline:var(--panel-padding)}
+ .rule-section{margin-bottom:var(--page-gap)}
+ .rule-section>header,.rule-rows{padding-inline:var(--panel-padding)}
+ .rule-copy p{max-inline-size:64em;text-wrap:pretty}
+ #ai-chat-dialog{right:calc(max(0px,(100% - var(--workspace-limit)) / 2) + var(--page-inset))}
+ .help-content,.delete-content,.share-content,#auth-form,.stats-new-game-form,
+ .creation-header,.creation-progress,.creation-page:not(.coach-page),.creation-status{padding-inline:var(--dialog-padding)}
+ #create-dialog{border-radius:12px}
+}
