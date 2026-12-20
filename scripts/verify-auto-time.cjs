@@ -10,7 +10,7 @@ Object.defineProperty(window.HTMLSelectElement.prototype,'value',{
 const host=document.getElementById('discussion'),q=selector=>host.querySelector(selector);
 const context={document,URLSearchParams,Intl,Date,console,setTimeout:()=>0,clearTimeout(){}};
 vm.createContext(context);
-for(const name of ['lite-markdown','markdown-editor','bili-video','discussion-text','review-sync/reminders','video-review','discussion']){
+for(const name of ['lite-markdown','markdown-editor','bili-video','discussion-text','review-sync/reminders','video-review','reactions','discussion']){
  vm.runInContext(fs.readFileSync('dist/'+name+'.js','utf8'),context);
 }
 const key='BV1B7411m7LV';

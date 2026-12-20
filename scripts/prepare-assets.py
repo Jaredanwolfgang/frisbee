@@ -43,7 +43,7 @@ def prepare(directory):
         shutil.copyfile(file,copy)
     with zipfile.ZipFile(target/'tiga-review-sync.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('panel.html', panel)
-        for name in ('discussion-text.js','lite-markdown.js','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt'):
+        for name in ('discussion-text.js','lite-markdown.js','reactions.js','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt'):
             archive.writestr(name, (root/name).read_bytes())
         for name in ('manifest.json','clock.js','worker.js','native.js','reminders.js','panel.css','panel.js','sidebar.js','team.js','post.js','threads.js','composer.js'):
             archive.writestr(name, (root/'review-sync'/name).read_bytes())

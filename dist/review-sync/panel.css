@@ -68,6 +68,7 @@ article:focus{outline:0;box-shadow:inset 3px 0 #78a267;background:#eff6ea}
 .stamp:hover{background:#deedd4}
 .stamp:disabled{color:var(--muted);background:#eef0ed;text-decoration:none}
 footer{min-height:25px;justify-content:space-between;overflow-wrap:anywhere;gap:4px}
+footer .reply-action{margin-left:auto}
 footer button,#cancel-reply{color:#537447;padding:4px 6px;flex:none}
 .replies{border-left:2px solid #e0e9da;padding-left:10px;margin:12px 0 0 12px}
 .replies summary{font-size:13px;color:#527349;line-height:26px}

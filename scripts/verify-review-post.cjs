@@ -7,13 +7,13 @@ let receive,send;
 const requests=[];
 const runtime={id:'tiga',getURL:name=>'chrome-extension://tiga/'+name,onMessage:{addListener(fn){receive=fn;}}};
 vm.runInNewContext(file('post.js'),{chrome:{runtime},AbortSignal,async fetch(path,options){
- requests.push([path,options.credentials,JSON.parse(options.body)]);
+ requests.push([path,options.method,options.credentials,JSON.parse(options.body)]);
  return {ok:true,json:async()=>({commentId:33})};
 }});
 const tabs={
  async query(){return [{id:8}];},onUpdated:{addListener(){}},
  async sendMessage(id,message,options){
-  assert.equal(id,8);assert.equal(options.frameId,0);assert.equal(message.type,'tiga-discussion-2.1');
+  assert.equal(id,8);assert.equal(options.frameId,0);assert.equal(message.type,message.reactionId?'tiga-reaction-2.2':'tiga-discussion-2.1');
   return new Promise(resolve=>assert.equal(receive(message,sender,resolve),true));
  }
 };
@@ -33,9 +33,14 @@ vm.runInNewContext(file('sidebar.js'),{
  }
  assert.equal(requests.length,0);
  assert.equal(await send(path,body),33);
- assert.deepEqual(requests,[['https://jaredan.site/frisbee/api/stats/games/sunday/discussion','same-origin',body]]);
+ assert.deepEqual(requests,[['https://jaredan.site/frisbee/api/stats/games/sunday/discussion','POST','same-origin',body]]);
+ const reaction={reaction:'teamwork',expectedPlayer:1,expectedAudience:[1,2]};
+ assert.equal(await send(path,reaction,22),33);
+ assert.deepEqual(requests[1],['https://jaredan.site/frisbee/api/stats/games/sunday/discussion/22/reaction','PUT','same-origin',reaction]);
+ assert.equal(receive({...message,type:'tiga-reaction-2.2'},sender),undefined);
  tabs.sendMessage=async()=>{throw Error('no bridge');};
  await assert.rejects(send(path,body),/刷新/);
- assert.equal(requests.length,1);
+ await assert.rejects(send(path,reaction,22),/刷新/);
+ assert.equal(requests.length,2);
  console.log('PASS: sidebar preserves private audience, reply, mentions, sender and video, never retries via legacy bridge.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

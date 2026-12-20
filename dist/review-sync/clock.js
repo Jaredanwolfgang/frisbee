@@ -7,7 +7,7 @@
   const video=event.target;
   if(!(video instanceof HTMLVideoElement)||!video.isConnected||video.seeking||!video.readyState)return;
   window.parent.postMessage({
-   type:'tiga:clock',discussions:true,seconds:video.currentTime,seek:event.type==='seeked',height:video.videoHeight,
+   type:'tiga:clock',discussions:true,reactions:true,seconds:video.currentTime,seek:event.type==='seeked',height:video.videoHeight,
    duration:Number.isFinite(video.duration)&&video.duration>0?video.duration:null
   },site);
  }

@@ -24,6 +24,7 @@ MAX_EVENTS = 600
 MAX_LINE = 14
 MAX_COMMENT = 800
 MAX_DISCUSSION = 400
+REACTIONS = ('seen', 'agree', 'question', 'teamwork', 'cheer')
 MAX_VIDEO_REFS = 20
 MAX_TRAININGS = 200
 MAX_WARMUP = 2000
@@ -198,6 +199,9 @@ class StatsStore:
                 except sqlite3.OperationalError:
                     pass
             db.execute('CREATE INDEX IF NOT EXISTS stats_comments_context ON stats_comments(training_id,game_id,parent_id)')
+            db.execute("""CREATE TABLE IF NOT EXISTS stats_reactions (
+                comment_id INTEGER NOT NULL, player_id INTEGER NOT NULL, kind TEXT NOT NULL,
+                PRIMARY KEY (comment_id,player_id))""")
             db.execute("INSERT OR IGNORE INTO metadata VALUES ('stats_revision', 1)")
 
     def connect(self):
@@ -301,6 +305,8 @@ class StatsStore:
         rows = db.execute("""
             SELECT c.*, p.name AS p_name, p.number AS p_number, p.avatar_digest AS p_avatar,
                    COALESCE(c.reply_to_id,c.parent_id) AS target_id,
+                   (SELECT json_group_array(json_array(x.kind,x.player_id))
+                      FROM stats_reactions x WHERE x.comment_id=c.id) AS reactions,
                    r.private_audience IS NOT NULL AS private_target
               FROM stats_comments c
               LEFT JOIN stats_players p ON p.id=c.player_id
@@ -316,6 +322,18 @@ class StatsStore:
         # disappears, without rewriting their stored thread or its permissions.
         for row in rows:
             item = visible[row['id']]
+            # Only signed-in teammates can look up names in the roster.
+            counts, members = {}, {}
+            for kind, pid in json.loads(row['reactions']):
+                counts[kind] = counts.get(kind, 0) + 1
+                if viewer:
+                    members.setdefault(kind, []).append(pid)
+                if pid == viewer:
+                    item['myReaction'] = kind
+            if counts:
+                item['reactions'] = counts
+                if viewer:
+                    item['reactionPlayers'] = members
             target = visible.get(row['target_id'])
             if target:
                 item['replyTo'] = {key: target[key] for key in ('id','player','name','number')}
@@ -493,6 +511,7 @@ class StatsStore:
                 if id_ in json.loads(row['line'] or '[]'):
                     raise StatsError(409, '这名队员在未删除比赛的上场阵容里，不能删除；可先删除相关比赛，或修改盘名与号码。')
             db.execute('DELETE FROM stats_game_lines WHERE player_id=?', (id_,))
+            db.execute('DELETE FROM stats_reactions WHERE player_id=?', (id_,))
             db.execute('DELETE FROM stats_players WHERE id=?', (id_,))
             db.execute('DELETE FROM stats_avatars WHERE player_id=?', (id_,))
             return {'deleted': id_, 'revision': self.revision(db, True)}
@@ -597,30 +616,63 @@ class StatsStore:
                 if db.execute('SELECT 1 FROM stats_comments WHERE parent_id=?',(row['id'],)).fetchone():
                     db.execute('UPDATE stats_comments SET deleted=1 WHERE id=?',(row['id'],))
                 else:
+                    db.execute('DELETE FROM stats_reactions WHERE comment_id=?',(row['id'],))
                     db.execute('DELETE FROM stats_comments WHERE id=?',(row['id'],))
             cursor = rows
             if not cursor:
                 raise StatsError(404, '你还没有写过总结。')
             return {'deleted': True, 'revision': self.revision(db, True)}
 
+    @staticmethod
+    def discussion_context(db, player_id, raw, game_id, training_id, comment_id):
+        table, context_id = ('stats_games',game_id) if game_id else ('stats_trainings',training_id)
+        if not db.execute('SELECT 1 FROM '+table+' WHERE id=? AND deleted=0',(context_id,)).fetchone():
+            raise StatsError(404, '这场比赛或训练已不存在。')
+        if game_id and db.execute('SELECT 1 FROM stats_games g JOIN stats_trainings t ON t.id=g.training_id WHERE g.id=? AND t.deleted=1',(game_id,)).fetchone():
+            raise StatsError(404, '这次训练已删除。')
+        author = db.execute('SELECT * FROM stats_players WHERE id=?',(player_id,)).fetchone()
+        if not author: raise StatsError(401, '请重新登录队员身份。')
+        if 'expectedPlayer' in raw and raw['expectedPlayer'] != player_id:
+            raise StatsError(409, '队员身份已切换，请刷新后重新发送。')
+        row = None
+        if comment_id is not None:
+            row = db.execute('SELECT * FROM stats_comments WHERE id=? AND game_id IS ? AND training_id IS ?',(comment_id,game_id,training_id)).fetchone()
+            if not row or (row['private_audience'] and player_id not in json.loads(row['private_audience'])):
+                raise StatsError(404, '这条评论不存在。')
+        return table, context_id, author, row
+
+    def react(self, player_id, raw, comment_id, game_id=None, training_id=None):
+        if not isinstance(raw, dict) or 'reaction' not in raw or (
+                raw['reaction'] is not None and raw['reaction'] not in REACTIONS):
+            raise StatsError(400, '请选择有效的表情。')
+        if type(raw.get('expectedPlayer')) is not int or 'expectedAudience' not in raw:
+            raise StatsError(400, '请刷新讨论后再回应。')
+        with self.transaction() as db:
+            _, _, _, row = self.discussion_context(db, player_id, raw, game_id, training_id, comment_id)
+            if not row or row['deleted']:
+                raise StatsError(404, '这条评论不存在。')
+            if row['player_id'] == player_id:
+                raise StatsError(403, '只能回应其他队友的评论。')
+            audience = json.loads(row['private_audience']) if row['private_audience'] else None
+            if raw['expectedAudience'] != audience:
+                raise StatsError(409, '评论可见范围已变化，请刷新后再回应。')
+            # PUT describes the desired state. Retrying the same request never toggles it.
+            if raw['reaction'] is None:
+                result = db.execute('DELETE FROM stats_reactions WHERE comment_id=? AND player_id=?',
+                                    (comment_id, player_id))
+            else:
+                result = db.execute("""INSERT INTO stats_reactions(comment_id,player_id,kind) VALUES(?,?,?)
+                    ON CONFLICT(comment_id,player_id) DO UPDATE SET kind=excluded.kind
+                    WHERE kind<>excluded.kind""", (comment_id, player_id, raw['reaction']))
+            # Do not change comment timestamps, unread state or notification records.
+            return {'commentId':comment_id, 'revision':self.revision(db, result.rowcount > 0)}
+
     def discussion(self, player_id, raw, game_id=None, training_id=None, comment_id=None, method='POST'):
         if not isinstance(raw, dict):
             raise StatsError(400, '评论格式无效。')
         with self.transaction() as db:
-            table, context_id = ('stats_games',game_id) if game_id else ('stats_trainings',training_id)
-            if not db.execute('SELECT 1 FROM '+table+' WHERE id=? AND deleted=0',(context_id,)).fetchone():
-                raise StatsError(404, '这场比赛或训练已不存在。')
-            if game_id and db.execute('SELECT 1 FROM stats_games g JOIN stats_trainings t ON t.id=g.training_id WHERE g.id=? AND t.deleted=1',(game_id,)).fetchone():
-                raise StatsError(404, '这次训练已删除。')
-            author = db.execute('SELECT * FROM stats_players WHERE id=?',(player_id,)).fetchone()
-            if not author: raise StatsError(401, '请重新登录队员身份。')
-            if 'expectedPlayer' in raw and raw['expectedPlayer'] != player_id:
-                raise StatsError(409, '队员身份已切换，请刷新后重新发送。')
-            row = None
-            if comment_id is not None:
-                row = db.execute('SELECT * FROM stats_comments WHERE id=? AND game_id IS ? AND training_id IS ?',(comment_id,game_id,training_id)).fetchone()
-                if not row or (row['private_audience'] and player_id not in json.loads(row['private_audience'])):
-                    raise StatsError(404, '这条评论不存在。')
+            table, context_id, author, row = self.discussion_context(db, player_id, raw, game_id, training_id, comment_id)
+            if row is not None:
                 if row['player_id'] != player_id: raise StatsError(403, '只能修改自己的评论。')
             if raw.get('restore') is True and row is None:
                 raise StatsError(400, '请选择要恢复的评论。')
@@ -743,6 +795,9 @@ class StatsStore:
                 else:
                     if row['deleted']: raise StatsError(409, '请先恢复这条评论再修改。')
                     db.execute('UPDATE stats_comments SET text=?,updated=?,video_game_id=?,video_key=?,video_second=?,video_page=?,video_refs=? WHERE id=?',(body,stamp,vg,vk,second,page,json.dumps(refs),comment_id))
+                # A reaction made in a private audience must never become public.
+                if row and previous_audience != audience:
+                    db.execute('DELETE FROM stats_reactions WHERE comment_id=?', (comment_id,))
                 db.execute('UPDATE stats_comments SET mentions=?,private_audience=? WHERE id=?',
                            (json.dumps(clean_mentions),json.dumps(audience) if audience else None,comment_id))
                 if row is None: db.execute('UPDATE stats_comments SET reply_to_id=? WHERE id=?',(reply_to,comment_id))

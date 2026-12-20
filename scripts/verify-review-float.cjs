@@ -32,7 +32,7 @@ async function verify(){
    const [worker,video]=ports();players.push(video);return worker;
   }};
  const chrome={runtime,tabs,sidePanel:{setPanelBehavior:opts=>assert(opts.openPanelOnActionClick)}};
- vm.runInNewContext(file('worker.js'),{chrome,URL,fetch:async name=>({ok:true,text:()=>file(name)})});
+ vm.runInNewContext(file('worker.js'),{chrome,URL,fetch:async name=>({ok:true,text:()=>name==='reactions.css'?fs.readFileSync('dist/reactions.css','utf8'):file(name)})});
  runtime.connect=({name='tiga-float',from=sender})=>{
   const [worker,team]=ports();
   runtime.onConnect.fire(Object.assign(worker,{name,sender:from}));return team;
