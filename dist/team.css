@@ -319,7 +319,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .team-detail-open .team-detail{position:fixed;inset:0;background:#fff;overflow:hidden}
 }
 @media(min-width:601px){
- .team-detail-open .workspace{width:min(1392px,100%)}
+ .team-detail-open .workspace{width:min(var(--workspace-limit,1392px),100%)}
  .team-detail-open .topbar{border-bottom:1px solid var(--line);flex:none}
  .team-detail .stats-game-shell{max-height:none}
  .team-detail .stats-game-head,.team-detail .team-messages-shell>.stats-form-header{
@@ -688,47 +688,68 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  #line-roster{flex:none;overflow:visible}
 }
 
-/* Use a single desktop frame for the activity lists and every detail tab.
-   Its dimensions must not depend on the optional player or on login state. */
+/* Align the team tabs across pages, keeping room for titles on small laptops. */
 @media (min-width:940px) and (hover:hover) and (pointer:fine){
- .stats-mode .workspace:has(:is(#training-page,#stats-game-page,#team-overview.activity-list):not([hidden])){
-  width:min(1800px,100%);padding-inline:clamp(18px,2vw,36px);min-height:0;
-  --activity-gap:clamp(12px,1.2vw,20px)
+ .team-profile-shell :is(.stats-form-header,.stats-form-fields),#drill-picker-dialog .drill-picker-header,
+ #drill-picker-list{padding-inline:var(--dialog-padding)}
+ #stats-panel{--back-width:82px;--title-min:244px;--nav-lead:calc(var(--back-width) + var(--page-gap) + var(--title-min))}
+ @media (max-width:1120px){
+  #stats-panel{--back-width:44px}
+  .team-detail .stats-game-head>.icon-btn{padding:0}
+  .team-detail .stats-game-head>.icon-btn span{display:none}
  }
- .stats-mode .workspace:has(:is(#training-page,#stats-game-page,#team-overview.activity-list):not([hidden])) .topbar{
-  height:68px;min-height:68px;padding-block:9px;border-bottom:1px solid var(--line)
+ .team-detail-open .library{padding-bottom:12px}
+ #team-overview:not([hidden]){
+  display:grid;grid-template-columns:minmax(var(--nav-lead),1fr) auto minmax(0,1fr);align-items:center;
+  column-gap:var(--page-gap);grid-template-rows:72px auto
  }
- .team-detail-open .library:has(:is(#training-page,#stats-game-page):not([hidden])){padding-bottom:12px}
- #team-overview.activity-list{
-  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:16px;
-  grid-template-rows:72px auto
+ #team-overview .team-page-heading{display:contents}
+ .team-page-heading>div:first-child{min-width:0}
+ .team-page-heading .team-eyebrow{display:none}
+ #team-overview .team-page-heading h1{font-size:19px!important;margin:0 0 3px}
+ #team-overview #stats-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .team-page-heading :is(.team-page-actions,.team-scope){grid-area:1/3;justify-self:end}
+ #team-overview .team-nav{grid-area:1/2;margin:0;padding:0;border:0;gap:4px}
+ #team-overview .team-nav button,.team-detail .stats-game-tabs button{width:100px;min-width:0;min-height:44px;padding-inline:6px}
+ #team-overview .team-nav button[aria-current=page],.team-detail .stats-game-tabs button[aria-selected=true]{
+  border-radius:8px;background:#e7efdd;color:var(--green);font-weight:650
  }
- .activity-list .team-page-heading{display:contents}
- .activity-list .team-eyebrow{display:none}
- .activity-list .team-page-heading h1{font-size:19px!important;margin:0 0 3px}
- .activity-list .team-page-actions{grid-area:1/3}
- .activity-list .team-nav{grid-area:1/2;margin:0;padding:0;border:0}
- .activity-list [data-team-pane]{grid-column:1/-1;min-width:0}
+ #team-overview [data-team-pane]{grid-column:1/-1;min-width:0}
+ .team-detail .team-messages-shell>.stats-form-header{height:72px;padding:0;gap:var(--page-gap)}
+ .team-detail #team-notifications-title{font-size:19px!important}
+ .team-detail .team-messages-feed{padding-inline:var(--panel-padding)}
+ .team-message p{max-inline-size:64em}
+ .team-metrics,.team-dashboard-grid{gap:var(--page-gap)}
+ .team-dashboard-grid{align-items:stretch}
+ .team-dashboard-grid .team-card:has(>.team-empty){display:flex;flex-direction:column}
+ .team-dashboard-grid .team-card>.team-empty{margin-block:auto;text-align:center}
+ #team-dashboard>:is(.team-metrics,.team-more-metrics,.team-data-controls,.team-admin-note),.team-card{margin-bottom:var(--page-gap)}
+ .team-card,#team-dashboard>.team-metrics .team-metric,#team-roster-pane>.stats-section{padding:var(--panel-padding)}
+ .team-player-card,#team-roster-pane>.stats-section,.team-more-metrics{border-radius:12px}
+ #team-roster-grid{
+  --roster-columns:3;gap:var(--page-gap);
+  grid-auto-columns:calc((100% + var(--page-gap)) / var(--roster-columns) - var(--page-gap))
+ }
+ @media (min-width:1360px){#team-roster-grid{--roster-columns:4}}
  :is(#stats-games,#trainings-list,#training-games){
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,410px),1fr));gap:var(--activity-gap)
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,410px),1fr));gap:var(--page-gap)
  }
- .stats-games .stats-game-card{padding:16px 18px;gap:12px;min-width:0}
+ .stats-games .stats-game-card{padding:16px var(--panel-padding);gap:12px;min-width:0}
  .stats-game-card-main{min-width:0}
  .stats-game-card-main strong{line-height:1.45}
  .stats-game-card-side{font-variant-numeric:tabular-nums}
  .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
-  grid-template-rows:72px minmax(0,1fr);align-items:center;column-gap:var(--activity-gap)
+  /* Mirror the back button's track to center the four tabs independently of the actions. */
+  display:grid;grid-template-columns:var(--back-width) minmax(var(--title-min),1fr) auto minmax(0,1fr) var(--back-width);
+  grid-template-rows:72px minmax(0,1fr);align-items:center;column-gap:var(--page-gap)
  }
  .stats-game-shell:not(:has(>#stats-guest-form:not([hidden])))>.stats-game-head{display:contents}
  .team-detail .stats-game-heading h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px!important}
- .team-detail .stats-game-heading span{line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
- .team-detail .stats-game-head-actions{grid-area:1/4;gap:8px}
+ .team-detail .stats-game-heading span{word-break:keep-all;text-wrap:balance;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .team-detail .stats-game-head-actions{grid-area:1/4/2/-1;justify-self:end;gap:8px}
  .team-detail .stats-game-tabs{grid-area:1/3;align-self:stretch;align-items:center;gap:4px;border:0}
- .team-detail .stats-game-tabs button{padding-inline:6px;width:88px;min-width:0}
- .team-detail .stats-game-tabs button:last-child{width:108px}
+ .team-detail .stats-game-tabs button,.team-detail .stats-game-tabs button:hover{border-bottom:0;border-radius:8px}
  .team-detail .stats-game-tabs .has-unread::after{top:-3px;right:-1px}
- .team-detail .stats-game-tabs button[aria-selected=true]{background:#e9f1e5;border-radius:8px 8px 0 0}
  /* The discussion tab is also the video shortcut. */
  .team-detail #stats-game-video-link{display:none}
  #stats-game-page:has(#stats-game-video-link:not([hidden])) #stats-tab-comments::before{
@@ -739,9 +760,9 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
   grid-column:1/-1;align-self:stretch;min-width:0;min-height:0;padding:0
  }
  .team-detail .stats-game-body .stats-section:not(#training-pane-comments,#stats-pane-comments),
- .team-detail .stats-recorder{padding:var(--activity-gap)}
+ .team-detail .stats-recorder{padding:var(--panel-padding)}
  .team-detail .stats-section-head{align-items:center;margin-bottom:14px}
- #training-pane-plan{grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:var(--activity-gap)}
+ #training-pane-plan{grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:var(--page-gap)}
  .team-detail #training-drills{gap:10px}
  #training-attendance-chips,#stats-chips{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));align-content:start
@@ -753,7 +774,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  :is(#training-attendance-chips,#stats-chips) :is(i,.stats-g,.stats-number){flex:none}
  #training-games>.stats-empty{grid-column:1/-1}
  :is(#training-attendance-chips,#stats-chips) .stats-empty{grid-column:1/-1}
- .team-detail .stats-recorder{column-gap:var(--activity-gap)}
+ .team-detail .stats-recorder{column-gap:var(--page-gap)}
  .team-detail #stats-boxscore :is(th,td){padding:12px 14px;font-variant-numeric:tabular-nums}
  .team-detail #stats-boxscore tbody tr:hover{background:#f6f9f4}
  #stats-event-log .stats-point-meta{margin-left:8px}

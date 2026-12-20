@@ -34,7 +34,6 @@ const TeamHub=(()=>{
     tab.setAttribute('aria-label',labels[kind]+(count?'，'+count+' 条未读消息':''));
    }
    $('#team-scope').hidden=!me||section!=='dashboard';$$('[data-team-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.teamScope===scope)));
-   $('#team-overview').classList.toggle('activity-list',section==='games'||section==='trainings');
    $('#team-page-title').textContent=section==='dashboard'?(me&&scope==='personal'?'我的看板':'全队总览'):labels[section];
    $('#stats-new-game').hidden=!d.canEdit()||section!=='games';$('#stats-players-btn').hidden=!d.canEdit()||section!=='players';$('#trainings-new').hidden=!d.canEdit()||section!=='trainings';$('#team-page-actions').hidden=!d.canEdit()||section==='dashboard';
    const roster=$('#team-roster-grid'),rosterLeft=roster.scrollLeft;roster.dataset.rows=data.players.length>1?'2':'1';roster.innerHTML=data.players.map(p=>{const a=TeamMetrics.attendance(data.trainings,p,today());return '<article class="team-player-card">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><small>#'+p.number+' · '+(p.gender==='female'?'女':p.gender==='male'?'男':'未设置')+'</small><small>训练 '+a.present+'/'+a.total+' · '+(a.rate===null?'暂无出勤率':a.rate+'%')+'</small></div>'+(d.canEdit()?'<span class="team-credential '+(p.loginReady?'':'pending')+'">'+(p.loginReady?'口令已设置':'待设置口令')+'</span>':'')+'</article>';}).join('')||empty('名单为空，管理员可以添加队员。');roster.scrollLeft=rosterLeft;syncRosterHint();
