@@ -32,11 +32,20 @@ class AssetTest(unittest.TestCase):
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))
    with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
-    self.assertEqual(sorted(archive.namelist()),['clock.js','manifest.json'])
+    names=['clock.js','manifest.json','native.js','panel.css','panel.html','panel.js','reminders.js','worker.js']
+    names.extend(['post.js','sidebar.js','team.js'])
+    self.assertEqual(sorted(archive.namelist()),sorted([*names,'discussion-text.js']))
+    self.assertEqual(archive.read('discussion-text.js'),(root/'discussion-text.js').read_bytes())
+    for name in names:
+     self.assertEqual(archive.read(name),(root/'review-sync'/name).read_bytes())
     manifest=json.loads(archive.read('manifest.json'))
     self.assertEqual(manifest['content_scripts'][0]['matches'],['https://player.bilibili.com/player.html*'])
-    self.assertNotIn('permissions',manifest)
-    self.assertEqual(archive.read('clock.js'),(root/'review-sync/clock.js').read_bytes())
+    self.assertEqual(manifest['content_scripts'][1]['matches'],['https://www.bilibili.com/video/*'])
+    self.assertEqual(manifest['content_scripts'][2]['matches'],['https://jaredan.site/frisbee/*'])
+    self.assertEqual(manifest['permissions'],['sidePanel'])
+    self.assertEqual(manifest['host_permissions'],['https://jaredan.site/*'])
+    self.assertEqual(manifest['side_panel']['default_path'],'panel.html')
+    self.assertLess(order.index('review-sync/reminders.js'),order.index('video-review.js'))
    self.assertEqual(assets.prepare(root),first)
    self.assertEqual((root/'index.html').read_text(),html)
    with (root/'app.js').open('a') as f:f.write('\n// revision test\n')

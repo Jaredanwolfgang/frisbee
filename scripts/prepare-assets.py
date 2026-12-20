@@ -26,7 +26,11 @@ def prepare(directory):
         file=(root/name).resolve()
         if not file.is_relative_to(root) or file.suffix!='.js' or not file.is_file():raise ValueError('Invalid entry script')
     files = sorted(p for p in root.rglob('*') if p.is_file() and 'assets' not in p.relative_to(root).parts and not any(part.startswith('.') for part in p.relative_to(root).parts) and p.suffix in {'.js','.css','.svg','.json','.png','.webp','.woff2','.txt'})
+    # The panel HTML is used only inside the extension. Include it in the
+    # release fingerprint as well, so edits to the extension invalidate its ZIP.
+    panel = (root/'review-sync/panel.html').read_bytes()
     digest = hashlib.sha256(Path(__file__).read_bytes())
+    digest.update(panel)
     digest.update(json.dumps(scripts).encode())
     for file in files:
         digest.update(str(file.relative_to(root)).encode())
@@ -38,7 +42,9 @@ def prepare(directory):
         copy.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(file,copy)
     with zipfile.ZipFile(target/'tiga-review-sync.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-        for name in ('manifest.json', 'clock.js'):
+        archive.writestr('panel.html', panel)
+        archive.writestr('discussion-text.js', (root/'discussion-text.js').read_bytes())
+        for name in ('manifest.json','clock.js','worker.js','native.js','reminders.js','panel.css','panel.js','sidebar.js','team.js','post.js'):
             archive.writestr(name, (root/'review-sync'/name).read_bytes())
     bundle = '\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in scripts)
     (target/'bundle.js').write_text(bundle)

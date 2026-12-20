@@ -8,64 +8,6 @@ const VideoReview=(()=>{
  const shrink=svg('M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5');
  const panel=svg('M3 4h18v16H3zM13 4v16');
  const localIcon=svg('M3 5h18v12H3zM8 21h8m-4-4v4');
- // Keep only the markers belonging to this exact game, upload and part.
- function reminders(host,openComment){
-  const shelf=document.createElement('div');
-  shelf.className='review-notices';shelf.setAttribute('role','log');
-  shelf.setAttribute('aria-label','视频时间点评论');host.append(shelf);
-  const live=new Map(),markers=new Map();
-  let last=null;
-  function drop(card){
-   clearTimeout(live.get(card).timer);live.delete(card);card.remove();
-  }
-  function reset(){
-   last=null;
-   for(const card of live.keys())drop(card);
-  }
-  function index(comments,game,page){
-   markers.clear();
-   for(const c of comments){
-    if(c.deleted||(!c.videoRefs?.length&&!c.video))continue;
-    const {refs,text}=DiscussionText.draft(c,BiliVideo.formatTime);
-    for(const r of refs){
-     if(!r.available||r.gameId!==game.id||r.key!==game.videoMeta.key||r.page!==page)continue;
-     if(!markers.has(r.seconds))markers.set(r.seconds,new Map());
-     const body=refs.length===1&&r.end===DiscussionText.cp(text).length
-      ?DiscussionText.cp(text).slice(0,r.start).join('').trim():text;
-     markers.get(r.seconds).set(c.id,{id:c.id,name:c.name,text:body||'查看时间标记',private:!!c.privateAudience});
-    }
-   }
-   // Hide edited or no-longer-visible comments even while their timer is running.
-   for(const [card,{time,item}] of live){
-    const next=markers.get(time)?.get(item.id);
-    if(!next||next.text!==item.text||next.private!==item.private||next.name!==item.name)drop(card);
-   }
-  }
-  function show(time,item){
-   if(live.size>=3)drop(live.keys().next().value);
-   const card=document.createElement('button');
-   card.type='button';card.className='review-notice';
-   card.innerHTML='<strong></strong><time></time><span></span>';
-   card.querySelector('strong').textContent=item.name+(item.private?' · 私密':'');
-   card.querySelector('time').textContent=BiliVideo.formatTime(time);
-   card.querySelector('span').textContent=item.text;
-   card.title='查看原评论';
-   card.onclick=()=>{openComment(item.id);for(const el of live.keys())drop(el);};
-   shelf.append(card);
-   live.set(card,{time,item,timer:setTimeout(()=>drop(card),3000)});
-  }
-  function tick(seconds,jump=false){
-   const t=Math.floor(seconds);
-   if(jump||(last!=null&&(t<last||t-last>2)))reset();
-   if(t===last)return;
-   for(let n=last==null?t:last+1;n<=t;n++){
-    const bucket=markers.get(n);
-    if(bucket)for(const item of bucket.values())show(n,item);
-   }
-   last=t;
-  }
-  return{index,tick,reset,destroy(){reset();shelf.remove();}};
- }
  function mount(host,onSource,openComment){
   const $=s=>host.querySelector(s),media=$('.discussion-media');
   const controls=document.createElement('div');
@@ -80,9 +22,9 @@ const VideoReview=(()=>{
   const version=document.documentElement.dataset.assetsVersion;
   if(version){
    const link=document.createElement('a');link.href='assets/'+version+'/tiga-review-sync.zip';
-   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展';install.append(link);
-   install.append('，解压后打开 chrome://extensions，开启开发者模式，点击「加载已解压的扩展程序」选择解压后的目录，再刷新本页。');
-  }else install.textContent='开发预览使用 dist/review-sync 目录，扩展仅连接正式站。';
+   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展 2.0';install.append(link);
+   install.append('，解压后打开 chrome://extensions，开启开发者模式，点击「加载已解压的扩展程序」选择解压后的目录，再刷新本页。点击「原站画质」可打开 B 站和置顶评论浮窗，观看时请保留本页。');
+  }else install.textContent='开发预览请解压打包后的扩展，扩展仅连接正式站。';
   function showHelp(open){
    help.hidden=!open;
    info.setAttribute('aria-expanded',String(open));
@@ -98,8 +40,8 @@ const VideoReview=(()=>{
   const file=help.querySelector('input'),note=help.querySelector('.review-help-status');
   let focus=false,collapsed=false,thread=false,native=false,disposed=false;
   let source='',picking='',meta=null,page=1,seconds=null,player=null,objectURL='',drag=null;
-  let share=46,clock=null,frameHeight=0,sentTimer=null;
-  const cues=reminders(host,id=>{thread=true;layout();openComment(id);});
+  let share=46,clock=null,frameHeight=0,frameDuration=null,sentTimer=null;
+  const cues=ReviewReminders.mount(host,BiliVideo.formatTime,id=>{thread=true;layout();openComment(id);});
   // Accept timing and resolution only from the current player, including older time-only companions.
   function progress(event){
    if(player||event.origin!=='https://player.bilibili.com'||event.data?.type!=='tiga:clock'
@@ -109,18 +51,22 @@ const VideoReview=(()=>{
    const h=event.data.height;
    const height=Number.isInteger(h)&&h>0&&h<=16384?h:0;
    const first=clock==null,changed=first||Math.floor(clock)!==Math.floor(t)||frameHeight!==height;
-   clock=t;frameHeight=height;
+   clock=t;frameHeight=height;frameDuration=event.data.duration;
    if(first){caption();showHelp(false);}
    else if(changed)updateTime();
    if(focus)cues.tick(t,event.data.seek===true);
   }
   window.addEventListener?.('message',progress);
   function frameChanged(){
-   clock=null;frameHeight=0;cues.reset();caption();
+   clock=null;frameHeight=0;frameDuration=null;cues.reset();caption();
   }
   function currentTime(){
    const t=player?(player.readyState?player.currentTime:null):clock;
    return t==null?null:Math.floor(t);
+  }
+  function duration(){
+   const value=player?player.duration:frameDuration;
+   return Number.isFinite(value)&&value>0?value:null;
   }
   function sent(){
    if(!focus)return;
@@ -193,7 +139,7 @@ const VideoReview=(()=>{
   };
   toggle.onclick=()=>{if(focus)thread=!thread;else collapsed=!collapsed;layout();};
   function release(){
-   cues.reset();
+   cues.reset();frameDuration=null;
    if(!player)return;
    player.pause();player.removeAttribute('src');player.load();player.remove();
    URL.revokeObjectURL(objectURL);objectURL='';player=null;
@@ -215,10 +161,10 @@ const VideoReview=(()=>{
   function caption(){
    updateTime();
    choose.innerHTML=localIcon+(player?'切回 B 站':'打开本地高清原片');
-   install.hidden=!!player||clock!=null;
+   install.hidden=!!player||duration()!==null;
    retry.hidden=!!player;
    note.textContent=player?'本地视频仅在本机播放，请使用与当前分 P 对应的原片。':
-    clock!=null?'全屏复盘会按播放进度提醒。内嵌画质由 B 站提供，可在原站查看其他画质。':
+    clock!=null?'全屏复盘会按播放进度提醒。安装 2.0 扩展后，点「原站画质」可打开 B 站和置顶评论浮窗。':
     '尚未收到 B 站的播放进度。请先播放视频，仍未同步时请检查 Chrome 扩展。未同步时无法自动弹出时间点评论。';
   }
   function seek(t){
@@ -257,7 +203,7 @@ const VideoReview=(()=>{
   };
   function sync(game,part,time,comments){
    const key=JSON.stringify([game.id,game.videoMeta.key,game.videoMeta.page,part]);
-   cues.index(comments,game,part);
+   cues.index(ReviewReminders.collect(comments,r=>r.gameId===game.id&&r.key===game.videoMeta.key&&r.page===part));
    if(key!==source||page!==part||time!==seconds){
     if(key!==source){release();clock=null;showHelp(false);}
     meta=game.videoMeta;
@@ -280,7 +226,7 @@ const VideoReview=(()=>{
    host.style.removeProperty('--video-share');
   }
   host.classList.add('has-review');layout();
-  return{sync,showVideo,exit,destroy,frameChanged,sent,currentTime,local:()=>!!player};
+  return{sync,showVideo,exit,destroy,frameChanged,sent,currentTime,duration,local:()=>!!player};
  }
  return{desktop,mount};
 })();

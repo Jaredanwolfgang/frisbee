@@ -7,10 +7,11 @@
   const video=event.target;
   if(!(video instanceof HTMLVideoElement)||!video.isConnected||video.seeking||!video.readyState)return;
   window.parent.postMessage({
-   type:'tiga:clock',seconds:video.currentTime,seek:event.type==='seeked',height:video.videoHeight
+   type:'tiga:clock',seconds:video.currentTime,seek:event.type==='seeked',height:video.videoHeight,
+   duration:Number.isFinite(video.duration)&&video.duration>0?video.duration:null
   },site);
  }
- for(const name of ['loadeddata','playing','timeupdate','seeked','pause','resize']){
+ for(const name of ['loadedmetadata','durationchange','loadeddata','playing','timeupdate','seeked','pause','resize']){
   document.addEventListener(name,report,true);
  }
 })();

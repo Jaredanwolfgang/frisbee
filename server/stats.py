@@ -679,10 +679,7 @@ class StatsStore:
                         if type(begin) is not int or type(end) is not int or not previous_end <= begin < end <= len(body):
                             raise StatsError(400, '时间节点位置无效或互相重叠，请重新插入。')
                         ref = validate_video(value,allow_saved=True)
-                        second = ref['seconds']
-                        h,m,s = second//3600,(second//60)%60,second%60
-                        label = (f'{h}:{m:02d}' if h else str(m))+f':{s:02d}'
-                        if body[begin:end] != label:
+                        if VIDEO.timestamp_seconds(body[begin:end]) != ref['seconds']:
                             raise StatsError(400, '正文中的时间与引用节点不一致，请重新插入。')
                         refs.append({**ref,'start':begin,'end':end})
                         previous_end = end

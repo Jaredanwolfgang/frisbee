@@ -15,6 +15,17 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
+def timestamp_seconds(label):
+    # Allow typed minute or hour stamps without changing the original text or
+    # the Unicode character offsets of mentions and other video references.
+    label = label.replace('：', ':')
+    if not re.fullmatch(r'[0-9]{1,2}(?::[0-5][0-9]){1,2}', label):
+        return None
+    seconds = 0
+    for unit in label.split(':'):
+        seconds = seconds * 60 + int(unit)
+    return seconds
+
 def parse_video(url):
     parsed = urlparse(url)
     if parsed.hostname not in HOSTS or parsed.username or parsed.password or parsed.port not in (None,80,443):
@@ -72,8 +83,18 @@ def _parts(key, time_bucket):
             payload = json.loads(response.read(1024*1024))
         if payload.get('code') != 0 or not isinstance(payload.get('data'),list):
             raise ValueError()
-        return {p['page']: p['cid'] for p in payload['data'] if isinstance(p,dict)
-                and type(p.get('page')) is int and type(p.get('cid')) is int and 0 < p['cid'] < 2**53}
+        parts = {}
+        for p in payload['data']:
+            if not isinstance(p, dict) or type(p.get('page')) is not int:
+                continue
+            cid, duration = p.get('cid'), p.get('duration')
+            if type(cid) is not int or not 0 < cid < 2**53:
+                continue
+            part = {'cid': cid}
+            if type(duration) in (int, float) and 0 < duration < 2**53:
+                part['duration'] = duration
+            parts[p['page']] = part
+        return parts
     except (ValueError, OSError, AttributeError) as error:
         raise ValueError('暂时无法从 B 站获取分 P，请重试或在 B 站打开。') from error
 
@@ -81,7 +102,7 @@ def _parts(key, time_bucket):
 def video_part(key, page):
     if not (BVID.fullmatch(key) or re.fullmatch(r'av[1-9][0-9]{0,15}',key)):
         raise ValueError('视频编号无效。')
-    cid = _parts(key, int(time.time())//600).get(page)
-    if not cid:
+    part = _parts(key, int(time.time())//600).get(page)
+    if not part:
         raise ValueError(f'B 站未返回 P{page}，请核对录像链接。')
-    return {'key':key,'page':page,'cid':cid}
+    return {'key':key,'page':page,**part}

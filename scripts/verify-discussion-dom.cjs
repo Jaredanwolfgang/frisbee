@@ -6,7 +6,7 @@ const {document,window}=parseHTML('<html><body><div id="test-discussion"></div><
 window.HTMLElement.prototype.scrollIntoView=function(){};window.HTMLElement.prototype.focus=function(){};
 Object.defineProperty(window.HTMLSelectElement.prototype,'value',{get(){return this.querySelector('option[selected]')?.getAttribute('value')||this.querySelector('option')?.getAttribute('value')||'';},set(value){for(const option of this.querySelectorAll('option')){if(option.getAttribute('value')===value)option.setAttribute('selected','');else option.removeAttribute('selected');}}});
 const context={document,URLSearchParams,Intl,Date,console};context.setTimeout=()=>0;context.clearTimeout=()=>{};vm.createContext(context);
-vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+fs.readFileSync('dist/bili-video.js','utf8')+'\n'+fs.readFileSync('dist/discussion-text.js','utf8')+'\n'+fs.readFileSync('dist/video-review.js','utf8')+'\n'+fs.readFileSync('dist/discussion.js','utf8')+'\nglobalThis.discussion=TeamDiscussion;',context);
+vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+fs.readFileSync('dist/bili-video.js','utf8')+'\n'+fs.readFileSync('dist/discussion-text.js','utf8')+'\n'+fs.readFileSync('dist/review-sync/reminders.js','utf8')+'\n'+fs.readFileSync('dist/video-review.js','utf8')+'\n'+fs.readFileSync('dist/discussion.js','utf8')+'\nglobalThis.discussion=TeamDiscussion;',context);
 const host=document.querySelector('#test-discussion'),$=s=>host.querySelector(s),clone=x=>JSON.parse(JSON.stringify(x));
 let me={id:1},admin=true,loginCount=0,nextId=3;
 const stamp=Date.now();
@@ -73,7 +73,7 @@ async function verifyStartup(){
  const errors=[];let poll;let inboxRows=[];let signedOut=false;
  const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false},bindTap:(el,fn)=>el.onclick=fn};
  require('./team-page-history.cjs')(cx);
- cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','video-review.js','discussion.js','drill-journal.js','team-metrics.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
+ cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','discussion.js','drill-journal.js','team-metrics.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
  cx.stats.init({api:async(path,options)=>{
   if(path==='stats/logout'){signedOut=true;return{me:null};}
   if(signedOut)throw new Error('offline after logout');
@@ -174,7 +174,7 @@ function verifyUnread(){
  const dom=parseHTML('<html><body><button role="tab">训练讨论</button></body></html>'),doc=dom.document,tab=doc.querySelector('button');
  const saved=new Map();let reader={id:1},storageBlocked=false;
  const cx={document:doc,localStorage:{getItem(key){if(storageBlocked)throw Error('blocked');return saved.get(key)||null;},setItem(key,value){if(storageBlocked)throw Error('blocked');saved.set(key,value);}}};
- cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+fs.readFileSync('dist/discussion-text.js','utf8')+'\n'+fs.readFileSync('dist/video-review.js','utf8')+'\n'+fs.readFileSync('dist/discussion.js','utf8')+'\nglobalThis.discussion=TeamDiscussion;',cx);
+ cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+fs.readFileSync('dist/discussion-text.js','utf8')+'\n'+fs.readFileSync('dist/review-sync/reminders.js','utf8')+'\n'+fs.readFileSync('dist/video-review.js','utf8')+'\n'+fs.readFileSync('dist/discussion.js','utf8')+'\nglobalThis.discussion=TeamDiscussion;',cx);
  let alerts={};const make=()=>cx.discussion.init({getMe:()=>reader,getSummary:()=>alerts}),has=()=>tab.classList.contains('has-unread');let ui=make();
  const entry={id:'read-training',comments:[{id:100,player:1,deleted:false}]};
  ui.syncUnread(tab,'trainings',entry,false);assert(!has(),'own messages do not trigger a dot');
@@ -226,7 +226,7 @@ async function verifyMultipleVideos(){
 verifyMultipleVideos().catch(error=>{console.error(error);process.exitCode=1;});
 
 async function verifyMentionsAndMobileVideo(){
- const context={document,URLSearchParams,Intl,Date,console,setTimeout:()=>0,clearTimeout:()=>{}};vm.createContext(context);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','video-review.js','discussion.js'].map(f=>fs.readFileSync('dist/'+f,'utf8')).join('\n')+'\nglobalThis.discussion=TeamDiscussion;',context);
+ const context={document,URLSearchParams,Intl,Date,console,setTimeout:()=>0,clearTimeout:()=>{}};vm.createContext(context);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','discussion.js'].map(f=>fs.readFileSync('dist/'+f,'utf8')).join('\n')+'\nglobalThis.discussion=TeamDiscussion;',context);
  const iso=document.createElement('div');iso.id='mention-demo';document.body.append(iso);const entry={id:'mention-training',games:[video],comments:[]};let sent;
  context.window={matchMedia:()=>({matches:true})};
  const ui=context.discussion.init({getMe:()=>({id:1}),getPlayers:()=>[{id:1,name:'我',number:1},{id:2,name:'队友',number:2},...Array.from({length:8},(_,i)=>({id:i+3,name:'训练队友'+(i+3),number:i+3}))],toast(){},login(){},api:async(path,options)=>{sent=JSON.parse(options.body);entry.comments=[{...sent,id:11,parentId:null,player:1,name:'我',number:1,created:stamp,at:stamp,mentions:sent.mentions.map(m=>({...m,name:'队友'})),videoRefs:sent.videoRefs.map(r=>({...r,available:true}))}];return{comments:entry.comments};},refresh:async()=>ui.render(iso,'trainings',entry,true)});
@@ -239,9 +239,6 @@ async function verifyMentionsAndMobileVideo(){
  ui.stop(iso);assert.equal(q('iframe'),null,'leaving discussion releases the player');
  assert.equal(q('.review-controls'),null);
  let receive;
- const timers=new Map(),expire=()=>{for(const [cb,ms] of timers)if(ms===3000)cb();};
- context.setTimeout=(cb,ms)=>{timers.set(cb,ms);return cb;};
- context.clearTimeout=cb=>timers.delete(cb);
  context.window={innerWidth:1280,matchMedia:query=>({matches:query.includes('pointer: fine')}),
   addEventListener(type,cb){if(type==='message')receive=cb;},
   removeEventListener(type,cb){if(type==='message'&&cb===receive)receive=null;}};
@@ -272,6 +269,9 @@ async function verifyMentionsAndMobileVideo(){
  q('[data-d="attach"]').onclick();assert.equal(q('[data-d="time"]').value,'0:12');q('[data-d="attach"]').onclick();
  await q('[data-review=full]').onclick();assert(iso.classList.contains('review-wide'));
  tick(15,false,{source:{}});tick(15,false,{origin:'https://other.invalid'});tick(NaN);assert.deepEqual(cards(),[]);assert.equal(info.textContent,'已同步 0:12');
+ const pending=new Set();
+ context.setTimeout=cb=>{pending.add(cb);return cb;};
+ context.clearTimeout=cb=>pending.delete(cb);
  tick(15);tick(15.8);refresh();
  tick(15.9,false,{data:{type:'tiga:clock',seconds:15.9,height:360}});
  assert.equal(info.textContent,'已同步 0:15 · 360p');
@@ -279,20 +279,28 @@ async function verifyMentionsAndMobileVideo(){
  assert.equal(info.textContent,'已同步 0:15 · 1080p');
  assert.equal(q('iframe'),iframe);assert.equal(input.value,'草稿');
  assert.deepEqual(cards(),['队员2','队员3','队员4']);
- q('.review-notice').onclick();assert(q('details').open);assert(!iso.classList.contains('review-wide'));
- tick(16);assert.deepEqual(cards(),['队员10']);assert(!q('.review-notice img'));
- expire();tick(16.75);assert.deepEqual(cards(),[]);
- tick(17);tick(18);assert.deepEqual(cards(),['队员10']);
+ for(const timer of [...pending])timer();
+ assert.deepEqual(cards(),['队员2','队员3','队员4'],'pausing and waiting must not expire comments');
+ q('.review-notice-open').onclick();assert(q('details').open);assert(!iso.classList.contains('review-wide'));
+ assert.deepEqual(cards(),['队员2','队员3','队员4'],'reading a reply leaves the queue intact');
+ tick(16);assert.deepEqual(cards(),['队员3','队员4','队员10'],'only the oldest leaves');assert(!q('.review-notice img'));
+ tick(16.75);tick(17);tick(18);refresh();
+ assert.deepEqual(cards(),['队员3','队员4','队员10'],'another marker for the same comment reuses its slot');
+ assert.equal(iso.querySelectorAll('.review-notice time')[2].textContent,'0:18');
+ tick(35);assert.deepEqual(cards(),['队员3','队员4','队员10'],'a gap in clock updates does not expire comments');
+ iso.querySelectorAll('.review-notice-close')[1].onclick();refresh();tick(35.1);
+ assert.deepEqual(cards(),['队员3','队员10'],'closing one reminder survives refresh and repeated clock ticks');
  tick(14,true);tick(18,true);assert.deepEqual(cards(),['队员10'],'seek skips intermediate markers');
  tick(14,true);tick(15);assert.equal(cards().length,3);
  entry.comments[3].deleted=true;refresh();assert.deepEqual(cards(),['队员2','队员3']);
  q('[data-review=help]').onclick();q('[data-review=retry]').onclick();
+ assert.deepEqual(cards(),[],'changing players clears the old reminders');
  assert.equal(info.textContent,'未同步','reload clears stale time');
  tick(42);assert.equal(info.textContent,'未同步','detached player cannot supply a clock');
  ui.stop(iso);assert.equal(receive,null);assert(!q('.review-controls'));assert(!q('.review-notice'));
  assert(!iso.classList.contains('review-full'));
  delete context.window;
- console.log('PASS: desktop layout, fullscreen draft, clock isolation, cue limits, seek, replay, timeout, reply reveal and deletion.');
+ console.log('PASS: desktop layout, fullscreen draft, clock isolation, persistent cue queue, seek, replay, reply reveal and deletion.');
  console.log('PASS: typed teammate mentions, selection and Unicode anchors coexist with inline video nodes; mobile deliberate loading, retry and polling preservation.');
 }
 verifyMentionsAndMobileVideo().catch(e=>{console.error(e);process.exitCode=1;});
