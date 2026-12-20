@@ -52,12 +52,12 @@ ui=context.discussion.init({getMe:()=>me,canEdit:()=>admin,login:()=>loginCount+
  await host.onclick({target:$('[data-action="edit"][data-comment="2"]')});$('[data-d="text"]').value='修订后的补充';await $('[data-d="form"]').onsubmit({preventDefault(){}});
  assert.equal(data.comments.find(c=>c.id===2).text,'修订后的补充');
  await host.onclick({target:$('[data-action="delete"][data-comment="2"]')});await host.onclick({target:$('[data-action="delete"][data-comment="2"]')});assert(data.comments.find(c=>c.id===2).deleted);
- await host.onclick({target:$('[data-action="restore"][data-comment="2"]')});assert(!data.comments.find(c=>c.id===2).deleted);
+ assert(!$('[data-message="2"]'));assert(!$('[data-action="restore"]'));assert(!$('.discussion-reply-group'),'deleted replies do not count towards the fold threshold');
  ui.stop(host);assert.equal($('iframe'),null,'closing a view stops embedded playback');
  me=null;ui.render(host,'trainings',data,true);assert($('[data-d="form"]').hidden);assert(!$('[data-action="login"]').hidden);
  await host.onclick({target:$('[data-action="reply"][data-comment="1"]')});assert.equal(loginCount,1);
  me={id:1};ui.render(host,'trainings',{id:'other-training',games:[],comments:[]},true);assert($('[data-d="attach"]').hidden,'no video means no timestamp button');assert($('.discussion-media').hidden,'no video leaves no empty media explanation');$('[data-d="text"]').value='新训练的评论';const before=calls.length;await $('[data-d="form"]').onsubmit({preventDefault(){}});assert.equal(calls.length,before+1,'changing context must replace old event handlers');
- console.log('PASS: bottom composer outside the feed, same-row input/send with a dedicated tools group, one-to-four-line sizing, icon controls, discussion DOM, XSS-safe text, avatars, reply/timestamp publish, editing, delete/restore, player persistence, repeated seeking, guest login and context isolation.');
+ console.log('PASS: bottom composer outside the feed, same-row input/send with a dedicated tools group, one-to-four-line sizing, icon controls, discussion DOM, XSS-safe text, avatars, reply/timestamp publish, editing, hidden deleted replies, player persistence, repeated seeking, guest login and context isolation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Load the actual team modules against index.html to catch removed-ID/startup regressions.
@@ -125,11 +125,17 @@ async function verifyStartup(){
  state.games=[formal];state.trainings=[{...t,id:'training-links',games:[scrim],comments:[]}];state.players[1].name='队友';state.notifications={unread:2,trainings:{'training-links':1},games:{'formal-match':1,'training-match':1},trainingComments:{}};state.revision++;
  inboxRows=[{id:501,trainingId:null,gameId:formal.id,gameName:formal.name,trainingName:null,commentId:901,name:'队友',text:formal.comments[0].text,heldOn:'2026-10-28',unread:true},{id:502,trainingId:'training-links',gameId:scrim.id,gameName:scrim.name,trainingName:'训练',commentId:902,name:'队友',text:scrim.comments[0].text,heldOn:'2026-10-28',unread:true}];
  poll();await new Promise(setImmediate);assert(doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'));
+ assert.equal(doc.querySelector('.notification-dot').textContent,'2');
+ assert.equal(doc.querySelector('[data-team-tab=games]').dataset.unread,'1','scrimmage is only counted under training');
+ assert.equal(doc.querySelector('[data-team-tab=trainings]').dataset.unread,'1');
+ assert.equal(doc.querySelector('#trainings-list .unread-count').textContent,'1');
  doc.querySelector('#team-notifications').click();await new Promise(setImmediate);
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="501"]')});await new Promise(setImmediate);
  assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#game-discussion [data-message="901"]'));
  const input=doc.querySelector('#game-discussion [data-d="text"]');input.value='@#2';input.selectionStart=input.selectionEnd=3;input.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden);assert(doc.querySelector('#game-discussion [data-mention-person="2"]'));assert.equal(doc.querySelector('#game-discussion [data-d="mention-search"]'),null);
  doc.querySelector('#stats-game-close').click();assert(!doc.querySelector('#team-notifications-page').hidden);assert(!doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'),'formal reading does not clear training alerts');
+ await new Promise(setImmediate); // The inbox fetches a fresh page before showing any previews.
+ assert.equal(doc.querySelector('.notification-dot').textContent,'1');
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="502"]')});await new Promise(setImmediate);
  assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#team-notifications-page').hidden);assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#game-discussion [data-message="902"]'));assert.equal(doc.querySelector('#stats-game-close').getAttribute('aria-label'),'返回训练赛');
  const gameInput=doc.querySelector('#game-discussion [data-d="text"]');gameInput.value='＠队';gameInput.selectionStart=gameInput.selectionEnd=2;gameInput.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden,'full-width @ also works in training scrimmage discussion');
@@ -169,7 +175,7 @@ function verifyUnread(){
  const saved=new Map();let reader={id:1},storageBlocked=false;
  const cx={document:doc,localStorage:{getItem(key){if(storageBlocked)throw Error('blocked');return saved.get(key)||null;},setItem(key,value){if(storageBlocked)throw Error('blocked');saved.set(key,value);}}};
  cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+fs.readFileSync('dist/discussion-text.js','utf8')+'\n'+fs.readFileSync('dist/discussion.js','utf8')+'\nglobalThis.discussion=TeamDiscussion;',cx);
- const make=()=>cx.discussion.init({getMe:()=>reader}),has=()=>tab.classList.contains('has-unread');let ui=make();
+ let alerts={};const make=()=>cx.discussion.init({getMe:()=>reader,getSummary:()=>alerts}),has=()=>tab.classList.contains('has-unread');let ui=make();
  const entry={id:'read-training',comments:[{id:100,player:1,deleted:false}]};
  ui.syncUnread(tab,'trainings',entry,false);assert(!has(),'own messages do not trigger a dot');
  entry.comments.push({id:101,player:2,deleted:false});ui.syncUnread(tab,'trainings',entry,false);assert(has());assert(tab.getAttribute('aria-label').includes('未读'));
@@ -177,6 +183,11 @@ function verifyUnread(){
  ui=make();ui.syncUnread(tab,'trainings',entry,false);assert(!has(),'read state survives component/page reload');
  entry.comments[1].at=Date.now();ui.syncUnread(tab,'trainings',entry,false);assert(!has(),'editing old comments does not create unread messages');
  entry.comments.push({id:102,parentId:101,player:2,deleted:false});
+ alerts={commentIds:[101,102],trainingComments:{'read-training':2}};
+ entry.comments.push({id:105,player:2,deleted:false});
+ ui.syncUnread(tab,'trainings',entry,false);
+ assert.equal(tab.dataset.unread,'3','includes an older mention and counts an unread reply only once');
+ entry.comments.pop();alerts={};
  doc.hidden=true;ui.syncUnread(tab,'trainings',entry,true);assert(has(),'a background view must not mark new replies read');
  doc.hidden=false;ui.syncUnread(tab,'trainings',entry,false);assert(has(),'another tab leaves replies unread');
  ui.syncUnread(tab,'trainings',entry,true);assert(!has());

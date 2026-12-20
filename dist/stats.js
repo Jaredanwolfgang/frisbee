@@ -30,8 +30,8 @@ const StatsUI=(()=>{
  }
  const gameDate=g=>g.heldOn||'日期未设置';
  const trainingStatus={planned:'计划中',completed:'已完成',cancelled:'已取消'};
- function activityCard({attribute,id,name,status,label,heldOn,meta,count,unit,unread=false}){
-  return '<button type="button" class="stats-game-card'+(unread?' has-alert':'')+'" '+attribute+'="'+esc(id)+'"><span class="stats-badge '+esc(status)+'">'+esc(label)+'</span><span class="stats-game-card-main"><strong>'+esc(name)+'</strong><span class="team-activity-date"><time'+(/^\d{4}-\d{2}-\d{2}$/.test(heldOn)?' datetime="'+esc(heldOn)+'"':'')+'>'+esc(heldOn)+'</time></span><span class="team-activity-meta">'+esc(meta)+'</span></span><span class="stats-game-card-side"><b>'+count+'</b><small>'+esc(unit)+'</small></span><span class="row-arrow" aria-hidden="true">›</span></button>';
+ function activityCard({attribute,id,name,status,label,heldOn,meta,count,unit,unread=0}){
+  return '<button type="button" class="stats-game-card" '+attribute+'="'+esc(id)+'"><span class="stats-badge '+esc(status)+'">'+esc(label)+'</span><span class="stats-game-card-main"><strong>'+esc(name)+'</strong><span class="team-activity-date"><time'+(/^\d{4}-\d{2}-\d{2}$/.test(heldOn)?' datetime="'+esc(heldOn)+'"':'')+'>'+esc(heldOn)+'</time></span><span class="team-activity-meta">'+esc(meta)+'</span></span><span class="stats-game-card-side"><b>'+count+'</b><small>'+esc(unit)+'</small></span>'+TeamMessages.badge(unread)+'<span class="row-arrow" aria-hidden="true">›</span></button>';
  }
  const isScrimmage=g=>!!g&&(!!g.trainingId||data.trainings.some(t=>t.games.some(x=>x.id===g.id)));
  const sideName=side=>side==='a'?'A 队':'B 队';
@@ -39,7 +39,7 @@ const StatsUI=(()=>{
   const score=TeamMetrics.formalScore(game);
   return score.us+' : '+score.opponent;
  }
- function gameCard(g){const internal=isScrimmage(g),score=TeamMetrics.score(g);return activityCard({attribute:'data-stats-game',id:g.id,unread:!!notifications.games?.[g.id],name:g.name,status:g.status,label:g.status==='live'?'进行中':'已结束',heldOn:gameDate(g),meta:(internal?'队内对抗 · ':g.opponent?'vs '+g.opponent+' · ':'')+g.events.length+' 条记录'+(g.video?' · ▶ 视频':'')+(internal&&score.unassigned?' · '+score.unassigned+' 次历史得分未分队':''),count:internal?score.a+' : '+score.b:formalScoreText(g),unit:internal?'A 队 / B 队':'我方 / 对方'});}
+ function gameCard(g){const internal=isScrimmage(g),score=TeamMetrics.score(g);return activityCard({attribute:'data-stats-game',id:g.id,unread:notifications.games?.[g.id],name:g.name,status:g.status,label:g.status==='live'?'进行中':'已结束',heldOn:gameDate(g),meta:(internal?'队内对抗 · ':g.opponent?'vs '+g.opponent+' · ':'')+g.events.length+' 条记录'+(g.video?' · ▶ 视频':'')+(internal&&score.unassigned?' · '+score.unassigned+' 次历史得分未分队':''),count:internal?score.a+' : '+score.b:formalScoreText(g),unit:internal?'A 队 / B 队':'我方 / 对方'});}
  function metricView(target,value){const select=$('#stats-'+target+'-view'),table=$('#'+(target==='average'?'stats-averages':'stats-boxscore'));select.value=metricGroups[value]?value:'attack';table.closest('.stats-table-wrap').dataset.statsView=select.value;document.querySelector('[data-scroll-for="'+table.id+'"]').hidden=select.value!=='all';if(target==='average'&&!metricGroups[select.value].includes(sort.key)&&sort.key!=='name'&&sort.key!=='attendance'){sort={key:metricGroups[select.value][0],dir:1};renderAverages();}}
  const pad=n=>String(n).padStart(2,'0');
  const clock=ms=>{const d=new Date(ms||Date.now());return pad(d.getHours())+':'+pad(d.getMinutes());};
@@ -340,7 +340,7 @@ const StatsUI=(()=>{
   const page=$(kind==='games'?'#stats-game-page':'#training-page');
   return pane==='comments'&&!page.hidden&&active()&&!document.hidden&&!document.querySelector('dialog[open]');
  }
- function renderComments(g){const visible=discussionVisible('games',gamePane);discussionUI?.render($('#game-discussion'),'games',g,visible);discussionUI?.syncUnread($('#stats-tab-comments'),'games',g,visible);syncMentionRead('games',g,visible,$('#stats-tab-comments'));}
+ function renderComments(g){const visible=discussionVisible('games',gamePane);discussionUI?.render($('#game-discussion'),'games',g,visible);discussionUI?.syncUnread($('#stats-tab-comments'),'games',g,visible);syncMentionRead('games',g,visible);}
  function renderGame(){
   const g=currentGame();
   if(!g){missingPage('games');return;}
@@ -372,7 +372,7 @@ const StatsUI=(()=>{
   $('#trainings-new').disabled=!loaded&&!error;$('#trainings-new').hidden=!canEdit();
   const box=$('#trainings-list'),empty=$('#trainings-empty');
   empty.hidden=!!data.trainings.length;
-  box.innerHTML=data.trainings.map(t=>activityCard({attribute:'data-training-card',id:t.id,unread:!!notifications.trainings[t.id],name:t.name,status:t.status,label:trainingStatus[t.status]||'训练',heldOn:t.heldOn,meta:t.drills.length+' 个 Drill · '+t.games.length+' 场训练赛'+(t.comments.some(c=>!c.deleted)?' · '+t.comments.filter(c=>!c.deleted).length+' 条发言':''),count:t.attendees.length,unit:'出勤'})).join('');
+  box.innerHTML=data.trainings.map(t=>activityCard({attribute:'data-training-card',id:t.id,unread:notifications.trainings[t.id],name:t.name,status:t.status,label:trainingStatus[t.status]||'训练',heldOn:t.heldOn,meta:t.drills.length+' 个 Drill · '+t.games.length+' 场训练赛'+(t.comments.some(c=>!c.deleted)?' · '+t.comments.filter(c=>!c.deleted).length+' 条发言':''),count:t.attendees.length,unit:'出勤'})).join('');
  }
  function renderAttendance(t,editable){
   const note=$('#training-attendance-note');
@@ -398,15 +398,16 @@ const StatsUI=(()=>{
  }
  function renderTrainingGames(t){
   $('#training-games').innerHTML=t.games.length?TeamMetrics.gamesByDate(t.games).map(gameCard).join(''):'<p class="stats-empty">还没有训练赛。点「添加训练赛」记录队内对抗。</p>';
-  $('#training-game-add').hidden=!canEdit();$('#training-game-add').disabled=busy;const unread=t.games.some(g=>notifications.games?.[g.id]);$('#training-tab-games').classList.toggle('has-unread',unread);$('#training-tab-games').setAttribute('aria-label',unread?'训练赛，有未读消息':'训练赛');
+  $('#training-game-add').hidden=!canEdit();$('#training-game-add').disabled=busy;
+  const count=t.games.reduce((n,g)=>n+(notifications.games?.[g.id]||0),0);
+  TeamDiscussion.setTabUnread($('#training-tab-games'),'训练赛',count);
  }
  function applyNotifications(summary){notifications=summary||{unread:0,trainings:{}};renderAll();}
- function syncMentionRead(kind,entry,visible,tab){
+ function syncMentionRead(kind,entry,visible){
   const unread=kind==='games'?notifications.games?.[entry.id]:(notifications.trainingComments?notifications.trainingComments[entry.id]:notifications.trainings[entry.id]);
-  if(!visible&&unread)tab.classList.add('has-unread');
   if(visible&&me&&unread&&!readingTraining){const actor=me.id;readingTraining=kind+':'+entry.id;const context=kind==='games'?{gameId:entry.id}:{trainingId:entry.id};deps.api('stats/notifications/read',{method:'POST',body:JSON.stringify(context)}).then(result=>{if(me?.id===actor)applyNotifications(result.summary);}).catch(error=>deps.toast(error.message)).finally(()=>readingTraining=null);}
  }
- function renderTrainingComments(t){const visible=discussionVisible('trainings',trainingPane);discussionUI?.render($('#training-discussion'),'trainings',t,visible);discussionUI?.syncUnread($('#training-tab-comments'),'trainings',t,visible);syncMentionRead('trainings',t,visible,$('#training-tab-comments'));}
+ function renderTrainingComments(t){const visible=discussionVisible('trainings',trainingPane);discussionUI?.render($('#training-discussion'),'trainings',t,visible);discussionUI?.syncUnread($('#training-tab-comments'),'trainings',t,visible);syncMentionRead('trainings',t,visible);}
  function renderTraining(){
   const t=currentTraining();
   if(!t){missingPage('trainings');return;}
@@ -1095,18 +1096,19 @@ const StatsUI=(()=>{
    }
   });
   drillJournal=DrillJournal.init({api:deps.api,toast:deps.toast,getMe:()=>me,login,refresh});
-  discussionUI=TeamDiscussion.init({api:deps.api,toast:deps.toast,canEdit,getMe:()=>me,getPlayers:()=>data.players,login,refresh});
+  discussionUI=TeamDiscussion.init({getSummary:()=>notifications,api:deps.api,toast:deps.toast,canEdit,getMe:()=>me,getPlayers:()=>data.players,login,refresh});
   teamHub=TeamHub.init({api:deps.api,toast:deps.toast,requestEdit:deps.requestEdit,canEdit,refresh,getState:()=>({data,me,loaded,error,busy,notifications}),login,toggleEdit:deps.toggleEdit,openTeam:deps.openTeam,currentTraining,
    openTraining:id=>MobileUI.afterDialogClose(()=>openTraining(id)),
    openReview:id=>visit(gameRoute(id)+'/comments'),openTrainingReview:id=>visit(trainingRoute(id)+'/comments')});
-  messagesUI=TeamMessages.init({api:deps.api,toast:deps.toast,getMe:()=>me,getSummary:()=>notifications,onSummary:applyNotifications,
+  messagesUI=TeamMessages.init({getRevision:()=>revision,api:deps.api,toast:deps.toast,getMe:()=>me,getSummary:()=>notifications,onSummary:applyNotifications,
    show:()=>visit('#team/messages'),back,openMessage:async message=>{
     const actor=me?.id;
     await refresh(true);
     if(!actor||actor!==me?.id||$('#team-notifications-page').hidden)return;
+    const entry=message.gameId?findGameContainer(message.gameId):data.trainings.find(t=>t.id===message.trainingId);
+    if(!entry?.comments.some(c=>c.id===message.commentId&&!c.deleted))throw new Error('这条消息已不可见。');
     if(message.gameId){
-     const game=findGameContainer(message.gameId);
-     if(!game)throw new Error('这场比赛已被删除。');
+     const game=entry;
      if(message.trainingId){
       const training=data.trainings.find(t=>t.id===message.trainingId&&t.games.some(g=>g.id===message.gameId));
       if(!training)throw new Error('这次训练已被删除。');
@@ -1115,7 +1117,6 @@ const StatsUI=(()=>{
      visit(gameRoute(game.id)+'/comments');
      discussionUI.reveal($('#game-discussion'),message.commentId);
     }else{
-     if(!data.trainings.some(t=>t.id===message.trainingId))throw new Error('这次训练已被删除。');
      visit(trainingRoute(message.trainingId)+'/comments');
      discussionUI.reveal($('#training-discussion'),message.commentId);
     }

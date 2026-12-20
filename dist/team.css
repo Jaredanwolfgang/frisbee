@@ -203,7 +203,6 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 .discussion-message-main header small{flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
 .discussion-message-main header .discussion-avatar{width:26px;height:26px;font-size:13px}
 .discussion-message-main p{font-size:var(--type-reading,15px);line-height:1.8;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.discussion-message-main p.discussion-deleted{color:var(--muted);font-size:13px}
 .discussion-message-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:0 4px;min-height:32px;margin-top:2px}
 .discussion-message-actions time{margin-right:auto;font-size:12px;line-height:1.4;color:var(--muted)}
 .discussion-message-actions button{border:0;background:none;color:#68845b;font-size:12px;line-height:1.4;padding:6px 8px;min-width:40px;min-height:32px;border-radius:5px}
@@ -234,7 +233,6 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 
 /* Absolute positioning keeps tab labels centered when a new message arrives. */
 .stats-game-tabs [role=tab]{position:relative}
-.stats-game-tabs [role=tab].has-unread::after{content:"";position:absolute;top:10px;right:10px;width:6px;height:6px;border-radius:50%;background:#c65542;pointer-events:none}
 
 /* Internal scrimmages share one roster picker; side summaries keep a stable height. */
 .scrimmage-team-setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
@@ -426,11 +424,24 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 /* Keep member notices and the discussion composer compact on phones. */
 #team-notifications{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:44px;height:44px;padding:8px}
 #team-notifications svg{width:22px;height:22px}
-.notification-dot,.has-alert:after{width:7px;height:7px;border-radius:50%;background:#d64848;box-shadow:0 0 0 2px #fff;pointer-events:none}
-.notification-dot{position:absolute;right:7px;top:7px}
+.notification-dot,.unread-count,.team-nav .has-alert::after,.stats-game-tabs .has-unread::after,.team-message.has-alert::after{
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;
+ min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#cd3946;color:white;
+ font:700 11px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap;pointer-events:none
+}
+.notification-dot[hidden]{display:none}
+.notification-dot{position:absolute;right:-2px;top:0;box-shadow:0 0 0 2px #fff}
 .has-alert{position:relative}
-.has-alert:after{content:"";position:absolute;right:10px;top:10px}
-.team-nav .has-alert:after{right:calc(50% - 24px);top:7px}
+.team-nav .has-alert::after,.stats-game-tabs .has-unread::after{content:attr(data-unread);position:absolute;right:0;top:0}
+.team-nav .has-alert::after{right:-3px;top:1px}
+.team-message.has-alert{padding-right:28px}
+.team-message.has-alert::after{content:"1";position:absolute;right:0;top:12px}
+@media(max-width:760px){
+ .team-nav .has-alert::after{right:auto;left:calc(50% + 6px);top:1px}
+ .stats-game-tabs .has-unread::after{min-width:16px;height:16px;padding:0 4px;font-size:10px;top:1px}
+ .stats-game-tabs:has(.has-unread) [role=tab]{padding-top:16px;padding-bottom:4px}
+ .stats-game-card .unread-count+.row-arrow{display:none}
+}
 .team-profile-account-actions{display:flex;gap:12px;flex-wrap:wrap;padding-top:24px;border-top:1px solid var(--line)}
 .team-profile-account-actions button{min-height:44px;font-size:14px}
 .team-messages-shell{display:flex;flex-direction:column;min-height:0;height:min(680px,85dvh)}

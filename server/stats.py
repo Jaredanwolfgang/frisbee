@@ -278,13 +278,11 @@ class StatsStore:
     def comment(self, db, row, video_cache=None):
         out = {'id':row['id'], 'parentId':row['parent_id'], 'player':row['player_id'],
                'privateAudience':json.loads(row['private_audience']) if row['private_audience'] else None,
-               'replyTo':None, 'text':'' if row['deleted'] else row['text'], 'deleted':bool(row['deleted']),
+               'replyTo':None, 'text':row['text'], 'deleted':False,
                'created':row['created'], 'at':row['updated'],
                'name':row['p_name'] if row['p_name'] is not None else row['author_name'],
                'number':row['p_number'] if row['p_number'] is not None else row['author_number'],
                'avatar':('api/stats/avatars/'+str(row['player_id'])+'/'+row['p_avatar']) if row['p_avatar'] else '', 'video':None}
-        if row['reply_target_id'] is not None:
-            out['replyTo'] = {'id':row['reply_target_id'], 'player':row['reply_player'], 'name':row['reply_name'], 'number':row['reply_number']}
         cache = video_cache if video_cache is not None else {}
         def resolved(ref):
             vg = ref['gameId']
@@ -293,18 +291,39 @@ class StatsStore:
                 cache[vg] = (game['name'] if game else '已移除的视频',self.video_meta(game) if game else None)
             name, meta = cache[vg]
             return {**ref,'name':name,'available':bool(meta and meta['key']==ref['key'])}
-        out['mentions'] = [] if row['deleted'] else json.loads(row['mentions'] or '[]')
-        out['videoRefs'] = []
-        if not row['deleted']:
-            out['videoRefs'] = [resolved(ref) for ref in json.loads(row['video_refs'] or '[]')]
-            if row['video_game_id']:
-                out['video'] = resolved({'gameId':row['video_game_id'],'key':row['video_key'],'seconds':row['video_second'],'page':row['video_page']})
+        out['mentions'] = json.loads(row['mentions'] or '[]')
+        out['videoRefs'] = [resolved(ref) for ref in json.loads(row['video_refs'] or '[]')]
+        if row['video_game_id']:
+            out['video'] = resolved({'gameId':row['video_game_id'],'key':row['video_key'],'seconds':row['video_second'],'page':row['video_page']})
         return out
 
     def comments(self, db, game_id=None, training_id=None, viewer=None):
-        rows = db.execute('SELECT c.*, p.name AS p_name, p.number AS p_number, p.avatar_digest AS p_avatar, r.id AS reply_target_id, r.player_id AS reply_player, COALESCE(rp.name,r.author_name) AS reply_name, COALESCE(rp.number,r.author_number) AS reply_number FROM stats_comments c LEFT JOIN stats_players p ON p.id=c.player_id LEFT JOIN stats_comments r ON r.id=COALESCE(c.reply_to_id,c.parent_id) AND r.game_id IS c.game_id AND r.training_id IS c.training_id LEFT JOIN stats_players rp ON rp.id=r.player_id WHERE c.game_id IS ? AND c.training_id IS ? AND (c.private_audience IS NULL OR EXISTS (SELECT 1 FROM json_each(c.private_audience) WHERE value=?)) ORDER BY c.created,c.id', (game_id,training_id,viewer))
+        rows = db.execute("""
+            SELECT c.*, p.name AS p_name, p.number AS p_number, p.avatar_digest AS p_avatar,
+                   COALESCE(c.reply_to_id,c.parent_id) AS target_id,
+                   r.private_audience IS NOT NULL AS private_target
+              FROM stats_comments c
+              LEFT JOIN stats_players p ON p.id=c.player_id
+              LEFT JOIN stats_comments r ON r.id=COALESCE(c.reply_to_id,c.parent_id)
+             WHERE c.game_id IS ? AND c.training_id IS ? AND c.deleted=0
+               AND (c.private_audience IS NULL OR EXISTS (
+                    SELECT 1 FROM json_each(c.private_audience) WHERE value=?))
+             ORDER BY c.created,c.id
+        """, (game_id,training_id,viewer)).fetchall()
         cache = {}
-        return [self.comment(db,row,cache) for row in rows]
+        visible = {row['id']: self.comment(db,row,cache) for row in rows}
+        # Only link to visible authors. Keep other people's replies when a root
+        # disappears, without rewriting their stored thread or its permissions.
+        for row in rows:
+            item = visible[row['id']]
+            target = visible.get(row['target_id'])
+            if target:
+                item['replyTo'] = {key: target[key] for key in ('id','player','name','number')}
+            if item['parentId'] not in visible:
+                item['parentId'] = None
+            if row['player_id'] == viewer and row['private_audience'] and row['private_target']:
+                item['privateThread'] = True
+        return list(visible.values())
 
     @staticmethod
     def guest(row):
@@ -618,7 +637,7 @@ class StatsStore:
                     if type(reply_to) is not int or not 1 <= reply_to <= 2**63-1: raise StatsError(400, '回复目标无效。')
                     target = db.execute('SELECT * FROM stats_comments WHERE id=? AND game_id IS ? AND training_id IS ?',(reply_to,game_id,training_id)).fetchone()
                     parent_audience = json.loads(target['private_audience']) if target and target['private_audience'] else None
-                    if not target or (parent_audience and player_id not in parent_audience) or (target['deleted'] and row is None):
+                    if not target or (row is None and (target['deleted'] or (parent_audience and player_id not in parent_audience))):
                         raise StatsError(400, '请选择同一讨论区中尚未删除的评论回复。')
                     parent = target['parent_id'] or target['id']
                     root = db.execute('SELECT parent_id FROM stats_comments WHERE id=? AND game_id IS ? AND training_id IS ?',(parent,game_id,training_id)).fetchone()
@@ -694,24 +713,30 @@ class StatsStore:
                 private = raw.get('private', False)
                 if type(private) is not bool:
                     raise StatsError(400, '评论可见范围无效。')
-                # An audience is fixed at publication. Replies inherit their target's
-                # audience and may narrow it, but can never expose an ancestor.
-                if row is not None:
-                    audience = json.loads(row['private_audience']) if row['private_audience'] else None
-                    if 'private' in raw and private != bool(audience):
-                        raise StatsError(409, '已发送评论的可见范围不能更改。')
+                previous_audience = json.loads(row['private_audience']) if row and row['private_audience'] else None
+                if 'expectedAudience' in raw and raw['expectedAudience'] != (previous_audience if row else parent_audience):
+                    raise StatsError(409, '评论可见范围已变化，请重新打开评论后再试。')
+                # Existing replies keep their own audience when the target changes.
+                # Neither publishing the target nor editing text publishes a private reply.
+                if row and 'private' not in raw:
+                    audience = previous_audience
+                    if audience and not mentioned.issubset(audience):
+                        raise StatsError(400, '只能提及这条私密评论的参与队友。')
+                    old_ids = {m['player'] for m in previous}
+                    if audience and audience != parent_audience and old_ids != mentioned and old_ids | {player_id} == set(audience):
+                        raise StatsError(400, '请确认私密评论的可见范围。')
                 elif private:
                     if not mentioned - {player_id}:
                         raise StatsError(400, '请先从 @ 列表选择私密评论的收件队友。')
                     audience = sorted(mentioned | {player_id})
+                elif row:
+                    if previous_audience and parent_audience:
+                        raise StatsError(409, '私密评论下的回复不能单独公开。')
+                    audience = None
                 else:
                     audience = parent_audience
-                if parent_audience and not mentioned.issubset(parent_audience):
+                if parent_audience and (not row or private) and not mentioned.issubset(parent_audience):
                     raise StatsError(400, '只能提及这条私密评论的参与队友。')
-                if audience and not mentioned.issubset(audience):
-                    raise StatsError(400, '编辑评论不能扩大原有的私密范围。')
-                if row is not None and audience and audience != parent_audience and set(audience) != mentioned | {player_id}:
-                    raise StatsError(400, '这条私密评论的可见名单已固定，请保留对这些队友的 @。')
                 stamp = self.now()
                 if row is None:
                     count = db.execute('SELECT count(*) FROM stats_comments WHERE game_id IS ? AND training_id IS ?',(game_id,training_id)).fetchone()[0]
@@ -753,14 +778,14 @@ class StatsStore:
         if player_id is None: return {'unread':0,'trainings':{},'trainingComments':{},'games':{}}
         db=self.connect()
         try:
-            rows=db.execute('SELECT t.id,c.game_id,count(*)'+self.notification_query()+' AND n.read_at=0 GROUP BY t.id,c.game_id',(player_id,)).fetchall()
-            trainings,training_comments,games,unread={},{},{},0
-            for tid,gid,count in rows:
-                unread+=count
-                if tid: trainings[tid]=trainings.get(tid,0)+count
-                if gid: games[gid]=count
-                elif tid: training_comments[tid]=count
-            return {'unread':unread,'trainings':trainings,'trainingComments':training_comments,'games':games}
+            rows=db.execute('SELECT t.id,c.game_id,n.comment_id'+self.notification_query()+' AND n.read_at=0 ORDER BY n.comment_id',(player_id,)).fetchall()
+            trainings,training_comments,games={},{},{}
+            for tid,gid,_ in rows:
+                if tid: trainings[tid]=trainings.get(tid,0)+1
+                if gid: games[gid]=games.get(gid,0)+1
+                elif tid: training_comments[tid]=training_comments.get(tid,0)+1
+            return {'unread':len(rows),'trainings':trainings,'trainingComments':training_comments,'games':games,
+                    'commentIds':[row[2] for row in rows]}
         finally: db.close()
 
     def notifications(self, player_id, offset=0):

@@ -7,7 +7,7 @@ const cx={document,window,URL,URLSearchParams,Intl,Date,setTimeout:()=>0,clearTi
 vm.runInContext(['lite-markdown.js','markdown-editor.js','discussion-text.js','bili-video.js','discussion.js','drill-journal.js'].map(f=>fs.readFileSync('dist/'+f,'utf8')).join('\n')+'\nglobalThis.modules={TeamDiscussion,DrillJournal};',cx);
 const tick=()=>new Promise(setImmediate),host=document.querySelector('#discussion'),q=s=>host.querySelector(s),stamp=Date.now();
 const clip={id:'clip',name:'训练赛',video:'https://www.bilibili.com/video/av123',videoMeta:{key:'av123',page:1}},entry={id:'training',games:[clip],comments:[]};let sent,discussion;
-discussion=cx.modules.TeamDiscussion.init({getMe:()=>({id:1}),getPlayers:()=>[{id:2,name:'队友',number:2}],toast(){},login(){},api:async(path,options)=>{sent=JSON.parse(options.body);entry.comments=[{...sent,id:1,player:1,name:'我',number:1,created:stamp,at:stamp,deleted:false,mentions:sent.mentions.map(m=>({...m,name:'队友'})),videoRefs:sent.videoRefs.map(r=>({...r,available:true}))}];return{comments:entry.comments};},refresh:async()=>discussion.render(host,'trainings',entry,true)});
+discussion=cx.modules.TeamDiscussion.init({getMe:()=>({id:1}),getPlayers:()=>[{id:2,name:'队友',number:2}],toast(){},login(){},api:async(path,options)=>{sent=JSON.parse(options.body);entry.comments=[{...sent,privateAudience:sent.private?[1,2]:null,id:1,player:1,name:'我',number:1,created:stamp,at:stamp,deleted:false,mentions:sent.mentions.map(m=>({...m,name:'队友'})),videoRefs:sent.videoRefs.map(r=>({...r,available:true}))}];return{comments:entry.comments};},refresh:async()=>discussion.render(host,'trainings',entry,true)});
 (async()=>{
  discussion.render(host,'trainings',entry,true);const input=q('[data-d="text"]');input.setSelectionRange=(a,b)=>{input.selectionStart=a;input.selectionEnd=b;};
  assert.equal(q('.md-format-toggle').parentElement,q('.discussion-tools'),'format toggle does not consume space inside the textarea');
@@ -33,6 +33,22 @@ discussion=cx.modules.TeamDiscussion.init({getMe:()=>({id:1}),getPlayers:()=>[{i
  input.setSelectionRange(0,input.value.length);q('.md-format-toggle').onclick();q('.md-format-panel').onclick({target:q('[data-md="link"]')});assert(q('.md-editor-status').textContent.includes('@ 队友和视频节点'),'link tool cannot swallow an interactive anchor');
  q('.md-format-toggle').onclick();input.setSelectionRange(input.value.length,input.value.length);q('.md-format-toggle').onclick();q('.md-format-panel').onclick({target:q('[data-md="link"]')});q('[data-md-label]').value='训练说明';q('[data-md-url]').value='javascript:alert(1)';q('[data-md-insert]').onclick();assert(q('.md-editor-status').textContent.includes('有效'));
  q('[data-md-url]').value='https://example.com/training';q('[data-md-insert]').onclick();await q('[data-d="form"]').onsubmit({preventDefault(){}});assert(q('.discussion-copy a[href="https://example.com/training"]'));assert.equal(sent.mentions.length,1);assert.equal(sent.videoRefs.length,1);
+
+ assert.equal(sent.private,true,'editing markdown does not publish a private comment');
+ await host.onclick({target:q('[data-action="edit"]')});
+ assert.equal(privacy.getAttribute('aria-pressed'),'true');
+ q('[data-d="public"]').onclick();
+ assert.equal(q('[data-d="audience"]').textContent,'所有人可见');
+ await q('[data-d="form"]').onsubmit({preventDefault(){}});
+ assert.deepEqual(sent.expectedAudience,[1,2]);assert.equal(sent.private,false);
+ assert(!q('.discussion-private'));
+ await host.onclick({target:q('[data-action="edit"]')});
+ privacy.onclick();await q('[data-d="form"]').onsubmit({preventDefault(){}});
+ assert.equal(sent.private,true);assert(q('.discussion-private'));
+ await host.onclick({target:q('[data-action="edit"]')});
+ input.value='取消提及';input.oninput();
+ assert(q('[data-d="submit"]').disabled,'removing the last mention cannot silently publish a private comment');
+ await host.onclick({target:q('[data-action="cancel"]')});
 
  // Closing Aa while its URL field owns focus must return to the draft, not
  // leave focus in hidden content (which dismisses iOS's keyboard).

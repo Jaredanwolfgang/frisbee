@@ -86,9 +86,9 @@ class DiscussionTest(unittest.TestCase):
         self.assertEqual(self.request('DELETE',path,auth=False,extra={'Cookie':self.cb})[0],403)
         self.assertEqual(self.request('PUT',path,{'text':'更新观点'},auth=False,extra={'Cookie':self.ca})[0],200)
         deleted=self.request('DELETE',path,auth=False,extra={'Cookie':self.ca})[1]['comments']
-        self.assertEqual(next(c for c in deleted if c['id']==root)['text'],'')
-        self.assertTrue(next(c for c in deleted if c['id']==root)['deleted'])
-        self.assertEqual(next(c for c in deleted if c['id']==reply)['text'],'补充')
+        self.assertNotIn(root, [c['id'] for c in deleted])
+        remaining = next(c for c in deleted if c['id']==reply)
+        self.assertEqual((remaining['text'],remaining['parentId'],remaining['replyTo']),('补充',None,None))
         self.assertEqual(self.request('PUT',self.base+'/'+str(reply),{'text':'根评论删除后仍可编辑补充'},auth=False,extra={'Cookie':self.cb})[0],200)
         restored=self.request('PUT',path,{'restore':True},auth=False,extra={'Cookie':self.ca})[1]['comments']
         self.assertEqual(next(c for c in restored if c['id']==root)['text'],'更新观点')
@@ -179,8 +179,7 @@ class DiscussionTest(unittest.TestCase):
         self.assertEqual(self.request('PUT',path,{'text':'补充'+body,'videoRefs':moved},auth=False,extra={'Cookie':self.ca})[0],200,'editing preserves an existing unavailable reference without retargeting it')
         self.assertEqual(self.request('POST',self.base,{'text':body,'videoRefs':refs},auth=False,extra={'Cookie':self.ca})[0],409,'new stale references are rejected')
         self.request('DELETE',path,auth=False,extra={'Cookie':self.ca})
-        deleted=next(c for c in self.stats.snapshot()['trainings'][0]['comments'] if c['id']==root)
-        self.assertEqual((deleted['text'],deleted['videoRefs']),('',[]))
+        self.assertNotIn(root,[c['id'] for c in self.stats.snapshot()['trainings'][0]['comments']])
         restored=self.request('PUT',path,{'restore':True},auth=False,extra={'Cookie':self.ca})[1]
         self.assertEqual(len(next(c for c in restored['comments'] if c['id']==root)['videoRefs']),2)
         reopened=fixture.API.STATS_MODULE.StatsStore(self.path).snapshot()['trainings'][0]['comments']
