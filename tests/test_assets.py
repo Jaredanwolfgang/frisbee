@@ -4,6 +4,7 @@ import re
 import shutil
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('assets',ROOT/'scripts/prepare-assets.py')
@@ -30,6 +31,12 @@ class AssetTest(unittest.TestCase):
    self.assertEqual(order[-1],'app.js')
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))
+   with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
+    self.assertEqual(sorted(archive.namelist()),['clock.js','manifest.json'])
+    manifest=json.loads(archive.read('manifest.json'))
+    self.assertEqual(manifest['content_scripts'][0]['matches'],['https://player.bilibili.com/player.html*'])
+    self.assertNotIn('permissions',manifest)
+    self.assertEqual(archive.read('clock.js'),(root/'review-sync/clock.js').read_bytes())
    self.assertEqual(assets.prepare(root),first)
    self.assertEqual((root/'index.html').read_text(),html)
    with (root/'app.js').open('a') as f:f.write('\n// revision test\n')
@@ -44,5 +51,6 @@ class AssetTest(unittest.TestCase):
   for policy in policies:
    directives={part.strip().split()[0]:part.strip().split()[1:] for part in policy.split(';') if part.strip()}
    self.assertEqual(directives['frame-src'],['https://player.bilibili.com','https://www.bilibili.com/blackboard/webplayer/mbplayer.html'])
+   self.assertEqual(directives['media-src'],["'self'",'blob:'])
    self.assertEqual(directives['default-src'],["'self'"])
    self.assertEqual(directives['frame-ancestors'],["'self'"])
