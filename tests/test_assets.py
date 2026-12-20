@@ -34,7 +34,7 @@ class AssetTest(unittest.TestCase):
    with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
     names=['clock.js','manifest.json','native.js','panel.css','panel.html','panel.js','reminders.js','worker.js']
     names.extend(['post.js','sidebar.js','team.js','threads.js','composer.js'])
-    shared=['discussion-text.js','lite-markdown.js','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
+    shared=['discussion-text.js','lite-markdown.js','reactions.js','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
     self.assertEqual(sorted(archive.namelist()),sorted(names+shared))
     for name in shared:
      self.assertEqual(archive.read(name),(root/name).read_bytes())

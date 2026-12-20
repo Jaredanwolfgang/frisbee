@@ -153,12 +153,22 @@ const TeamDiscussion=(()=>{
     const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video;
    }
    function inlineTime(ref,id,index){return '<button type="button" class="discussion-timestamp" data-action="seek" data-comment="'+id+'" data-ref="'+index+'" title="'+esc(ref.name||'视频')+' · '+esc(BiliVideo.formatTime(ref.seconds))+(!ref.available?'（视频已更换或移除）':'')+'" aria-label="回看 '+esc(ref.name||'视频')+' '+esc(BiliVideo.formatTime(ref.seconds))+'"'+(!ref.available?' disabled':'')+'>'+esc(BiliVideo.formatTime(ref.seconds))+'</button>';}
+   const reactions=DiscussionReactions.bind($('[data-d="list"]'),{
+    viewer:()=>d.getMe()?.id,players:()=>d.getPlayers?.()||[],
+    lookup:id=>entry.comments.find(c=>c.id===id),
+    async save(c,body){
+     await d.api(base+'/discussion/'+c.id+'/reaction',{method:'PUT',body:JSON.stringify(body)});
+     if(current())await d.refresh(true);
+    },
+    fail:message=>d.toast(message)
+   });
    function message(c,nested=false,replyTargetVisible=false){const mine=d.getMe()?.id===c.player,draft=DiscussionText.draft(c,BiliVideo.formatTime);
     const chars=DiscussionText.cp(draft.text),anchors=[...draft.refs.map((ref,index)=>({...ref,html:inlineTime(ref,c.id,index)})),...draft.mentions.map(m=>({...m,html:'<span class="discussion-mention">'+esc(chars.slice(m.start,m.end).join(''))+'</span>'}))];
     const prefix=replyTargetVisible?'<span class="discussion-reply-target">回复 <b>'+esc(c.replyTo.name)+'</b>：</span>':'';
     const copy=LiteMarkdown.render(draft.text,{anchors,prefix});
-    const buttons='<button type="button" data-action="reply" data-comment="'+c.id+'" aria-label="回复 '+esc(c.name)+'">回复</button>'+(mine?'<button type="button" data-action="edit" data-comment="'+c.id+'">编辑</button><button type="button" data-action="delete" data-comment="'+c.id+'">'+(confirmDelete===c.id?'确认删除':'删除')+'</button>':'');
-    return '<article class="discussion-message'+(nested?' is-reply':'')+'" data-message="'+c.id+'"><div class="discussion-message-main"><header>'+avatar(c)+'<strong>'+esc(c.name)+'</strong><small>#'+c.number+(mine?' · 我':'')+'</small>'+(c.privateAudience?'<small class="discussion-private" title="'+esc(audienceNames(c.privateAudience))+'可见">私密</small>':'')+'</header><div class="discussion-copy light-markdown">'+copy+'</div><div class="discussion-message-actions"><time>'+esc(date(c.created||c.at))+(c.at>(c.created||c.at)?' · 已编辑':'')+'</time>'+buttons+'</div></div></article>';
+    const reactionsUI=DiscussionReactions.render(c,d.getMe()?.id);
+    const buttons='<button type="button" data-action="reply" data-comment="'+c.id+'" aria-label="回复 '+esc(c.name)+'">回复</button>'+reactionsUI.trigger+(mine?'<button type="button" data-action="edit" data-comment="'+c.id+'">编辑</button><button type="button" data-action="delete" data-comment="'+c.id+'">'+(confirmDelete===c.id?'确认删除':'删除')+'</button>':'');
+    return '<article class="discussion-message'+(nested?' is-reply':'')+'" data-message="'+c.id+'"><div class="discussion-message-main"><header>'+avatar(c)+'<strong>'+esc(c.name)+'</strong><small>#'+c.number+(mine?' · 我':'')+'</small>'+(c.privateAudience?'<small class="discussion-private" title="'+esc(audienceNames(c.privateAudience))+'可见">私密</small>':'')+'</header><div class="discussion-copy light-markdown">'+copy+'</div><div class="discussion-message-actions"><time>'+esc(date(c.created||c.at))+(c.at>(c.created||c.at)?' · 已编辑':'')+'</time>'+buttons+'</div>'+reactionsUI.bar+'</div></article>';
    }
    function list(){
     const container=$('[data-d="list"]');
@@ -171,7 +181,7 @@ const TeamDiscussion=(()=>{
      const group=replies.length<2?body:'<details class="discussion-reply-group" data-thread="'+c.id+'"'+(opened.has(String(c.id))?' open':'')+'><summary><span class="reply-expand">展开 '+replies.length+' 条回复</span><span class="reply-collapse">收起 '+replies.length+' 条回复</span></summary>'+body+'</details>';
      return '<div class="discussion-thread">'+message(c)+(body?'<div class="discussion-replies">'+group+'</div>':'')+'</div>';
     }).join('')||'<p class="stats-empty">还没有评论，来分享第一条观察吧。</p>';
-    if(html!==lastList){lastList=html;container.innerHTML=html;}
+    if(html!==lastList){reactions.close();lastList=html;container.innerHTML=html;}
    }
    function draftTarget(){return entry.comments.find(c=>!c.deleted&&c.id===(editing||reply));}
    function keepAudience(){
@@ -289,7 +299,7 @@ const TeamDiscussion=(()=>{
     if(action==='reply'||action==='edit'){markdownEditor.close();reply=action==='reply'?c.id:null;editing=action==='edit'?c.id:null;initialAudience=c.privateAudience||null;limitToMentions=!!(editing&&initialAudience);const draft=editing?DiscussionText.draft(c,BiliVideo.formatTime):{text:'',refs:[]};$('[data-d="text"]').value=lastText=draft.text;refs=draft.refs;mentions=draft.mentions||[];mentionOpen=false;mentionPicker();caret=null;attached=false;attachment();resize();composer();$('[data-d="text"]').focus({preventScroll:true});return;}
     if(action==='delete'){if(confirmDelete!==c.id){confirmDelete=c.id;list();return;}confirmDelete=null;const result=await mutate(base+'/discussion/'+c.id,{method:'DELETE'});if(result&&current()&&(editing===c.id||reply===c.id))reset();return;}
    };
-   return{key,instanceToken:token,positionMentions,fitReview,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'#e5f1df'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,initialAudience,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible)markdownEditor.close();updateOptions();if(saved){reply=saved.reply;editing=saved.editing;initialAudience=saved.initialAudience;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
+   return{key,instanceToken:token,positionMentions,fitReview,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'#e5f1df'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,initialAudience,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){reactions.close();markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible){markdownEditor.close();reactions.close();}updateOptions();if(saved){reply=saved.reply;editing=saved.editing;initialAudience=saved.initialAudience;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
   }
   return{render,syncUnread,reveal(host,id){instances.get(host.id)?.reveal(id);},stop(host){instances.get(host.id)?.stop();},reset(){for(const [id,view] of instances){view.stop();document.getElementById(id)?.replaceChildren();}instances.clear();drafts.clear();}};
  }

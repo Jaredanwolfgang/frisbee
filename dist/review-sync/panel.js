@@ -17,8 +17,18 @@ function createTigaPanel(document,{seek,post,preferred}){
   await refresh();
   if(active===viewer)threads.reveal(id);
  }});
- let clip=null,request=null,revision=null,viewer=0;
+ let clip=null,request=null,revision=null,viewer=0,commentsById=new Map(),roster=[];
+ const reactions=DiscussionReactions.bind($('timeline'),{
+  trusted:true,viewer:()=>viewer,players:()=>roster,lookup:id=>commentsById.get(id),
+  async save(c,body){
+   await post(c.target.path,body,c.id);
+   if(!commentsById.has(c.id)||viewer!==body.expectedPlayer)return;
+   request?.abort();request=null;await refresh();
+  },
+  fail:message=>{$('feedback').textContent=message;}
+ });
  function clearComments(message){
+  reactions.close();commentsById=new Map();roster=[];
   revision=null;viewer=0;composer.hide();
   cues.reset();cues.index([]);threads.clear();
   $('viewer').textContent=$('game').textContent='';$('summary').hidden=true;
@@ -37,6 +47,7 @@ function createTigaPanel(document,{seek,post,preferred}){
   $('count').textContent=String(comments.size);
   hint.textContent=!names.length?'盘队中心没有匹配这条视频和分 P 的记录。':
    !comments.size?'还没有评论。':'';
+  reactions.close();commentsById=comments;roster=data.players||[];
   threads.render(discussion,clip,viewer);
   composer.setData(data,discussion);
   cues.index(discussion.cues);

@@ -1,0 +1,43 @@
+/* Shared with the review window. The picker floats above scroll containers. */
+.discussion-message-actions button.rx-add,footer button.rx-add{
+ display:inline-grid;place-items:center;min-width:0;width:26px;height:26px;min-height:0;flex:none;
+ padding:0;border:0;border-radius:50%;color:#688064;background:transparent;cursor:pointer;
+}
+.rx-add svg{width:16px;height:16px;display:block}
+button.rx-add:hover,button.rx-add[aria-expanded=true]{background:#e6efdf;color:#24583e}
+.rx-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:2px 0 0}
+.rx-bar button.rx-badge,.rx-picker button{
+ display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;
+ border-radius:99px;cursor:pointer;min-height:0;min-width:0;margin:0;
+ color:#46614c;background:#f2f5ef;border:1px solid #dfe7db;
+ font:600 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+.rx-bar button.rx-badge{padding:1px 6px;height:22px;font-variant-numeric:tabular-nums}
+.rx-bar button[aria-disabled=true]{cursor:default}
+.rx-bar button span{font-size:13px;line-height:1.2}
+.rx-float{
+ position:fixed;inset:auto;z-index:2147483600;box-sizing:border-box;margin:0;
+ background:#fff;color:#253a2b;border:1px solid #dae4d5;box-shadow:0 5px 22px #14261726;
+ font:500 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+}
+.rx-picker{display:flex;align-items:center;gap:1px;padding:4px;border-radius:99px;max-width:calc(100vw - 12px)}
+.rx-picker button{font-size:18px;line-height:1;width:33px;height:33px;padding:0;background:transparent;border-color:transparent}
+.rx-bar button[aria-pressed=true],.rx-picker button[aria-pressed=true]{color:#255535;background:#e4f2df;border-color:#8bb683}
+.rx-names{padding:5px 9px;border-radius:10px;background:#263e31;border-color:#263e31;color:white;overflow-wrap:anywhere;max-width:min(270px,calc(100vw - 16px));max-height:40vh;overflow:auto}
+.rx-picker button:focus-visible,.rx-bar button:focus-visible,button.rx-add:focus-visible{outline:2px solid #719360;outline-offset:1px}
+@media(hover:hover){
+ .rx-picker button:hover,.rx-bar button[aria-pressed]:hover{background:#edf5e8;border-color:#aac79b}
+ .rx-picker button:hover{transform:translateY(-2px) scale(1.13)}
+}
+@media(pointer:coarse){
+ .discussion-message-actions button.rx-add,footer button.rx-add{width:32px;height:32px}
+ .rx-bar button.rx-badge{height:24px;position:relative}
+ .rx-bar button.rx-badge:before{content:"";position:absolute;inset:-4px -2px}
+ .rx-picker button{width:38px;height:38px;font-size:19px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .rx-float{animation:rx-in .13s ease-out}
+ .rx-picker button{transition:transform .14s ease-out}
+ @keyframes rx-in{from{opacity:0;translate:0 3px}}
+}

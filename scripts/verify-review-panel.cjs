@@ -35,7 +35,7 @@ const cx={document,setTimeout,clearTimeout,AbortController,setInterval:()=>1,cle
   return {ok:true,json:async()=>data};
  }};
 vm.createContext(cx);
-vm.runInContext([fs.readFileSync('dist/discussion-text.js','utf8'),fs.readFileSync('dist/lite-markdown.js','utf8'),file('reminders.js'),file('threads.js'),file('composer.js'),file('panel.js')].join('\n'),cx);
+vm.runInContext([fs.readFileSync('dist/discussion-text.js','utf8'),fs.readFileSync('dist/lite-markdown.js','utf8'),file('reminders.js'),fs.readFileSync('dist/reactions.js','utf8'),file('threads.js'),file('composer.js'),file('panel.js')].join('\n'),cx);
 let failure=false;
 const panel=cx.createTigaPanel(document,{seek:t=>seeks.push(structuredClone(t)),preferred:'trainings/t',
  async post(path,body){if(failure)throw Error('请重试');sent.push({path,...structuredClone(body)});}});

@@ -107,8 +107,11 @@ const ReviewThreads=(()=>{
     if(viewer){
      const respond=document.createElement('button');
      respond.type='button';respond.textContent='回复';respond.onclick=()=>reply(c);
-     footer.append(respond);
+     respond.className='reply-action';footer.append(respond);
     }
+    const {trigger,bar}=DiscussionReactions.render(c,viewer);
+    if(trigger)footer.insertAdjacentHTML('beforeend',trigger);
+    if(bar)row.insertAdjacentHTML('beforeend',bar);
     rows.set(c.id,row);
     return row;
    }
