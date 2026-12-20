@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import sys
+import zipfile
 from urllib.parse import urlsplit
 
 
@@ -36,6 +37,9 @@ def prepare(directory):
         copy = target/file.relative_to(root)
         copy.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(file,copy)
+    with zipfile.ZipFile(target/'tiga-review-sync.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name in ('manifest.json', 'clock.js'):
+            archive.writestr(name, (root/'review-sync'/name).read_bytes())
     bundle = '\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in scripts)
     (target/'bundle.js').write_text(bundle)
     (target/'entrypoints.json').write_text(json.dumps(scripts))

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Tiga 复盘进度同步",
+  "version": "1.0.0",
+  "description": "仅在 jaredan.site 的 B 站内嵌播放器中，将播放秒数同步给复盘页面。",
+  "content_scripts": [{
+    "matches": ["https://player.bilibili.com/player.html*"],
+    "all_frames": true,
+    "js": ["clock.js"]
+  }]
+}
