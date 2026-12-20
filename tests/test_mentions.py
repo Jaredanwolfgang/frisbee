@@ -43,7 +43,7 @@ class MentionTest(unittest.TestCase):
                 self.assertEqual(self.member('PUT',path+'/'+str(cid),{'text':'猜编号'},cookie=outsider)[0],404)
                 self.assertEqual(self.member('POST',path,{**self.body('@丙',0,2,third),'parentId':cid},cookie=self.cb)[0],400)
                 self.assertEqual(self.member('POST',path,{'private':True,'text':'@乙'},cookie=self.ca)[0],400)
-                self.assertEqual(self.member('PUT',path+'/'+str(cid),{**self.body(),'private':False})[0],409)
+                self.assertEqual(self.member('PUT',path+'/'+str(reply['commentId']),{'text':'不能单独公开','private':False},cookie=self.cb)[0],409)
                 self.assertEqual(self.member('PUT',path+'/'+str(cid),{'text':'移除提及','mentions':[]})[0],400)
                 self.assertEqual(self.member('POST',path,{**raw,'expectedPlayer':self.a},cookie=self.cb)[0],409)
 
@@ -70,6 +70,41 @@ class MentionTest(unittest.TestCase):
         reopened = fixture.API.STATS_MODULE.StatsStore(self.path)
         self.assertEqual(len(all_comments(reopened.snapshot())),6)
         self.assertEqual(len(all_comments(reopened.snapshot(viewer=self.b))),12)
+
+    def test_visibility_edits_preserve_other_authors_and_remove_stale_notifications(self):
+        self.setup_mentions()
+        third = self.player('丙',3)
+        cc = self.login('丙')
+        formal = self.request('POST','/api/stats/games',{'name':'交流赛'})[1]['game']['id']
+        scrim = self.request('POST','/api/stats/games',{'name':'训练赛','trainingId':self.t})[1]['game']['id']
+        for path in (self.base,'/api/stats/games/'+formal+'/discussion','/api/stats/games/'+scrim+'/discussion'):
+            with self.subTest(path=path):
+                root = self.member('POST',path,self.body())[1]['commentId']
+                edit = path+'/'+str(root)
+                reply = self.member('POST',path,{'parentId':root,'text':'公开补充'},cc)[1]['commentId']
+                private = {**self.body('@丙 私下讨论',0,2,third),'private':True}
+                self.assertEqual(self.member('PUT',edit,{'text':'未选队友','mentions':[],'private':True})[0],400)
+                code, result = self.member('PUT',edit,{**private,'expectedAudience':None})
+                self.assertEqual(code,200,result)
+                self.assertEqual(next(c for c in result['comments'] if c['id']==root)['privateAudience'],[self.a,third])
+                self.assertNotIn(root,self.stats.notification_summary(self.b)['commentIds'])
+                self.assertNotIn(root,[m['commentId'] for m in self.stats.notifications(self.b)['messages']])
+                self.assertIn(root,self.stats.notification_summary(third)['commentIds'])
+                self.assertEqual(self.member('POST',path,{'text':'过期草稿','parentId':root,'expectedAudience':None},cc)[0],409)
+                self.assertEqual(self.member('PUT',edit,{**private,'private':False,'expectedAudience':None})[0],409)
+                private_reply = self.member('POST',path,{'text':'私密补充','parentId':root},cc)[1]['commentId']
+                visible = self.member('POST',path,{'text':'其他评论'},self.cb)[1]['comments']
+                self.assertNotIn(root,[c['id'] for c in visible])
+                orphan = next(c for c in visible if c['id']==reply)
+                self.assertIsNone(orphan['replyTo'])
+                self.assertIsNone(orphan['parentId'])
+                self.assertEqual(self.member('PUT',edit,{**private,'private':False,'expectedAudience':[self.a,third]})[0],200)
+                visible = self.member('POST',path,{'text':'公开后'},self.cb)[1]['comments']
+                self.assertIsNone(next(c for c in visible if c['id']==root)['privateAudience'])
+                self.assertNotIn(private_reply,[c['id'] for c in visible])
+                self.assertEqual(self.member('DELETE',edit)[0],200)
+                self.assertNotIn(root,self.stats.notification_summary(third)['commentIds'])
+                self.assertNotIn(root,[m['commentId'] for m in self.stats.notifications(third)['messages']])
 
     def test_private_root_and_narrower_reply_audience(self):
         self.setup_mentions()
@@ -137,6 +172,7 @@ class MentionTest(unittest.TestCase):
         for path in paths:
             response=self.member('POST',path,self.body());self.assertEqual(response[0],200,response)
         summary=self.stats.notification_summary(self.b)
+        self.assertEqual(len(set(summary.pop('commentIds'))),3)
         self.assertEqual(summary,{'unread':3,'trainings':{self.t:2},'trainingComments':{self.t:1},'games':{scrim:1,formal:1}})
         messages=self.member('GET','/api/stats/notifications',cookie=self.cb)[1]['messages']
         practice=next(m for m in messages if m['gameId']==scrim)
@@ -210,7 +246,9 @@ class MentionTest(unittest.TestCase):
             root=self.member('POST',path,{'text':'我的观察'},cookie=self.cb)[1]['commentId']
             response=self.member('POST',path,{'text':'队友回复','parentId':root})
             self.assertEqual(response[0],200,response)
-        self.assertEqual(self.stats.notification_summary(self.b),{'unread':3,'trainings':{self.t:2},'trainingComments':{self.t:1},'games':{scrim:1,formal:1}})
+        summary=self.stats.notification_summary(self.b)
+        self.assertEqual(summary.pop('commentIds'),sorted(m['commentId'] for m in self.stats.notifications(self.b)['messages']))
+        self.assertEqual(summary,{'unread':3,'trainings':{self.t:2},'trainingComments':{self.t:1},'games':{scrim:1,formal:1}})
         self.assertTrue(all(m['type']=='reply' for m in self.stats.notifications(self.b)['messages']))
         self.member('POST','/api/stats/notifications/read',{'trainingId':self.t},cookie=self.cb)
         self.assertEqual(self.stats.notification_summary(self.b)['games'],{scrim:1,formal:1})

@@ -30,7 +30,16 @@ async function check(kind){
  $('.discussion-reply-group').open=false;ui.render(host,kind,entry,true);assert(!$('.discussion-reply-group').open,'polling preserves the collapsed state');
  entry.comments[2].replyTo.name='<img src=x onerror=alert(1)>';ui.render(host,kind,entry,true);
  assert.equal($('[data-message="3"] .discussion-reply-target img'),null,'recipient names are escaped');
- entry.comments.pop();ui.render(host,kind,entry,true);assert.equal($('.discussion-reply-group'),null,'returning to one reply removes the collapsed group');
+ const followUp=entry.comments.pop();ui.render(host,kind,entry,true);assert.equal($('.discussion-reply-group'),null,'returning to one reply removes the collapsed group');
+ entry.comments.push(followUp);child.deleted=true;ui.render(host,kind,entry,true);
+ assert(!$('[data-message="2"]'));assert(!$('[data-message="3"] .discussion-reply-target'));
+ assert(!$('.discussion-reply-group'));
+ root.deleted=true;ui.render(host,kind,entry,true);
+ assert(!$('[data-message="1"]'));assert($('[data-message="3"]'),'visible replies survive removal of the original comment');
+ await host.onclick({target:$('[data-message="3"] [data-action="reply"]')});
+ entry.comments[2].privateAudience=[1,2];
+ ui.render(host,kind,entry,true);
+ assert($('[data-d="submit"]').disabled,'a changed audience cannot silently change an open reply draft');
  ui.stop(host);
 }
 (async()=>{await check('trainings');await check('games');console.log('PASS: reply-to-reply recipient targeting, flat rendering, two-reply folding, polling state, inbox reveal and escaped names in training and match discussions.');})().catch(error=>{console.error(error);process.exitCode=1;});

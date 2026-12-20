@@ -3,6 +3,12 @@ const TeamDiscussion=(()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const avatar=c=>'<span class="discussion-avatar">'+(/^api\/stats\/avatars\/\d+\/[a-f0-9]+$/.test(c.avatar||'')?'<img src="'+esc(c.avatar)+'" alt="'+esc(c.name)+'的头像" width="36" height="36" loading="lazy">':esc(c.name?.slice(0,1)||'队'))+'</span>';
  const date=stamp=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(stamp));
+ function setTabUnread(tab,label,count){
+  tab.classList.toggle('has-unread',count>0);
+  if(count)tab.dataset.unread=count>99?'99+':String(count);
+  else tab.removeAttribute('data-unread');
+  tab.setAttribute('aria-label',label+(count?'，'+count+' 条未读消息':''));
+ }
  function init(d){
   const instances=new Map(),drafts=new Map(),readPositions=new Map();
   const positionAll=()=>instances.forEach(view=>view.positionMentions?.());if(typeof window!=='undefined'){window.addEventListener?.('resize',positionAll);window.visualViewport?.addEventListener?.('resize',positionAll);}
@@ -10,18 +16,22 @@ const TeamDiscussion=(()=>{
    if(!tab)return;const me=d.getMe()?.id,key='tiga:discussion-read:v1:'+(me||'guest')+':'+kind+':'+entry.id;
    let seen=readPositions.get(key)||0;try{const stored=Number(localStorage.getItem(key));if(Number.isSafeInteger(stored)&&stored>seen)seen=stored;}catch{}
    if(visible&&!document.hidden){const latest=entry.comments.reduce((max,c)=>Math.max(max,c.id),0);if(latest>seen){seen=latest;readPositions.set(key,seen);try{localStorage.setItem(key,String(seen));}catch{}}}
-   const unread=entry.comments.some(c=>!c.deleted&&c.player!==me&&c.id>seen);tab.classList.toggle('has-unread',unread);tab.setAttribute('aria-label',(kind==='games'?'赛后讨论':'训练讨论')+(unread?'，有未读消息':''));
+   // A recent comment may also be a reply or @ notification. Count it once.
+   const summary=d.getSummary?.(),alerts=new Set(summary?.commentIds||[]);
+   const local=entry.comments.filter(c=>!c.deleted&&c.player!==me&&(c.id>seen||alerts.has(c.id))).length;
+   const notified=kind==='games'?summary?.games?.[entry.id]:summary?.trainingComments?.[entry.id];
+   setTabUnread(tab,kind==='games'?'赛后讨论':'训练讨论',visible&&!document.hidden?0:Math.max(local,notified||0));
   }
   function render(host,kind,entry,visible){if(!host)return;const key=kind+':'+entry.id+':'+(d.getMe()?.id||'guest');let view=instances.get(host.id);if(!view||view.key!==key){if(view){drafts.set(view.key,view.snapshot());view.stop();}view=mount(host,kind,entry,key);instances.set(host.id,view);}view.update(entry,visible);}
   function mount(host,kind,initial,key){
    let saved=drafts.get(key),entry=initial,reply=null,editing=null,attached=false,pending=false,confirmDelete=null,selected=null,mediaTime=0,mediaPage=1,playRequested=false,mediaKey='',mediaTimer=null,mediaRequested=false,watchedKey='',attachmentKey=null,refs=[],mentions=[],mentionRange=null,mentionOpen=false,mentionQuery='',lastText='',caret=null,lastList='',lastOptions='',lastMentionOptions='',active=false;
-   let limitToMentions=false;
+   let limitToMentions=false,initialAudience=null;
    const token={},current=()=>instances.get(host.id)?.instanceToken===token;
    const $=s=>host.querySelector(s),gameMode=kind==='games',base='stats/'+kind+'/'+initial.id;
    const icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
    const timeIcon=icon('<circle cx="10" cy="12" r="7"/><path d="M10 8v4l2.5 1.5M20 5v6m-3-3h6"/>'),sendIcon=icon('<path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3"/>');
    host.classList.add('discussion-view');
-   host.innerHTML='<div class="discussion-feed" data-d="feed" tabindex="0" role="region" aria-label="评论与训练视频"><div class="discussion-media"><div class="discussion-video-select"><label>训练赛视频<select data-d="watch-video" aria-label="选择训练赛视频"></select></label></div><p class="discussion-playing" data-d="media-current" role="status" hidden></p><div data-d="media"></div></div><div class="discussion-list" data-d="list"></div></div><button type="button" class="quiet-btn discussion-login" data-action="login">登录队员身份后参与讨论</button><form class="discussion-composer" data-d="form"><div class="discussion-context" data-d="context" hidden><div class="discussion-replying" data-d="reply-note" hidden></div><button type="button" class="quiet-btn" data-action="cancel" hidden>取消</button></div><div class="discussion-time-fields" id="'+host.id+'-time-fields" data-d="time-fields" hidden><label>'+(gameMode?'引用视频':'选择训练赛视频')+'<select data-d="attach-video" aria-label="评论引用的视频"></select></label><label>时间点<input data-d="time" inputmode="text" placeholder="01:25 或 85" aria-label="视频时间点"></label><button type="button" class="quiet-btn" data-d="insert-time">插入时间点</button></div><div class="discussion-mention-picker" data-d="mention-picker" hidden><div data-d="mention-options" class="discussion-mention-options" role="group" aria-label="队友候选"></div></div><div class="discussion-visibility" data-d="visibility" hidden><button type="button" data-d="privacy" aria-pressed="false">仅 @ 队友可见</button><small data-d="audience" aria-live="polite"></small></div><p data-d="status" class="discussion-status" role="status"></p><div class="discussion-compose-row"><label><span data-d="composer-label" class="discussion-sr-only">写评论</span><div data-d="highlight" class="discussion-draft-highlight" aria-hidden="true" hidden></div><textarea data-d="text" rows="1" maxlength="800" required placeholder="写下你的观察或心得…"></textarea></label><div class="discussion-submit"><div class="discussion-tools" data-d="format-tools" role="group" aria-label="评论工具"><button type="button" class="quiet-btn discussion-icon discussion-mention-trigger" data-d="mention" aria-label="提及队友" title="提及队友" aria-expanded="false">@</button><button type="button" class="quiet-btn discussion-icon discussion-attach" data-d="attach" aria-label="添加视频时间点" title="添加视频时间点" aria-pressed="false" aria-expanded="false" aria-controls="'+host.id+'-time-fields">'+timeIcon+'</button></div><button class="primary discussion-icon" type="submit" data-d="submit" aria-label="发送评论" title="发送评论">'+sendIcon+'</button></div></div></form>';
+   host.innerHTML='<div class="discussion-feed" data-d="feed" tabindex="0" role="region" aria-label="评论与训练视频"><div class="discussion-media"><div class="discussion-video-select"><label>训练赛视频<select data-d="watch-video" aria-label="选择训练赛视频"></select></label></div><p class="discussion-playing" data-d="media-current" role="status" hidden></p><div data-d="media"></div></div><div class="discussion-list" data-d="list"></div></div><button type="button" class="quiet-btn discussion-login" data-action="login">登录队员身份后参与讨论</button><form class="discussion-composer" data-d="form"><div class="discussion-context" data-d="context" hidden><div class="discussion-replying" data-d="reply-note" hidden></div><div class="discussion-visibility" data-d="visibility" hidden><button type="button" data-d="public" aria-pressed="true">公开</button><button type="button" data-d="privacy" aria-pressed="false">私密</button><small data-d="audience" aria-live="polite"></small></div><button type="button" class="quiet-btn" data-action="cancel" hidden>取消</button></div><div class="discussion-time-fields" id="'+host.id+'-time-fields" data-d="time-fields" hidden><label>'+(gameMode?'引用视频':'选择训练赛视频')+'<select data-d="attach-video" aria-label="评论引用的视频"></select></label><label>时间点<input data-d="time" inputmode="text" placeholder="01:25 或 85" aria-label="视频时间点"></label><button type="button" class="quiet-btn" data-d="insert-time">插入时间点</button></div><div class="discussion-mention-picker" data-d="mention-picker" hidden><div data-d="mention-options" class="discussion-mention-options" role="group" aria-label="队友候选"></div></div><p data-d="status" class="discussion-status" role="status"></p><div class="discussion-compose-row"><label><span data-d="composer-label" class="discussion-sr-only">写评论</span><div data-d="highlight" class="discussion-draft-highlight" aria-hidden="true" hidden></div><textarea data-d="text" rows="1" maxlength="800" required placeholder="写下你的观察或心得…"></textarea></label><div class="discussion-submit"><div class="discussion-tools" data-d="format-tools" role="group" aria-label="评论工具"><button type="button" class="quiet-btn discussion-icon discussion-mention-trigger" data-d="mention" aria-label="提及队友" title="提及队友" aria-expanded="false">@</button><button type="button" class="quiet-btn discussion-icon discussion-attach" data-d="attach" aria-label="添加视频时间点" title="添加视频时间点" aria-pressed="false" aria-expanded="false" aria-controls="'+host.id+'-time-fields">'+timeIcon+'</button></div><button class="primary discussion-icon" type="submit" data-d="submit" aria-label="发送评论" title="发送评论">'+sendIcon+'</button></div></div></form>';
    const games=()=>gameMode?[entry]:entry.games;
    const videos=()=>games().filter(g=>g.video);
    const playable=()=>games().filter(g=>g.videoMeta);
@@ -93,40 +103,68 @@ const TeamDiscussion=(()=>{
     const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video;
    }
    function inlineTime(ref,id,index){return '<button type="button" class="discussion-timestamp" data-action="seek" data-comment="'+id+'" data-ref="'+index+'" title="'+esc(ref.name||'视频')+' · '+esc(BiliVideo.formatTime(ref.seconds))+(!ref.available?'（视频已更换或移除）':'')+'" aria-label="回看 '+esc(ref.name||'视频')+' '+esc(BiliVideo.formatTime(ref.seconds))+'"'+(!ref.available?' disabled':'')+'>'+esc(BiliVideo.formatTime(ref.seconds))+'</button>';}
-   function message(c,nested=false){const mine=d.getMe()?.id===c.player,draft=DiscussionText.draft(c,BiliVideo.formatTime);
+   function message(c,nested=false,replyTargetVisible=false){const mine=d.getMe()?.id===c.player,draft=DiscussionText.draft(c,BiliVideo.formatTime);
     const chars=DiscussionText.cp(draft.text),anchors=[...draft.refs.map((ref,index)=>({...ref,html:inlineTime(ref,c.id,index)})),...draft.mentions.map(m=>({...m,html:'<span class="discussion-mention">'+esc(chars.slice(m.start,m.end).join(''))+'</span>'}))];
-    const prefix=nested&&c.replyTo?'<span class="discussion-reply-target">回复 <b>'+esc(c.replyTo.name)+'</b>：</span>':'';
-    const copy=c.deleted?'<p class="discussion-deleted">这条评论已删除。</p>':LiteMarkdown.render(draft.text,{anchors,prefix});
-    const buttons=c.deleted?(mine?'<button type="button" data-action="restore" data-comment="'+c.id+'">恢复评论</button>':''):'<button type="button" data-action="reply" data-comment="'+c.id+'" aria-label="回复 '+esc(c.name)+'">回复</button>'+(mine?'<button type="button" data-action="edit" data-comment="'+c.id+'">编辑</button><button type="button" data-action="delete" data-comment="'+c.id+'">'+(confirmDelete===c.id?'确认删除':'删除')+'</button>':'');
+    const prefix=replyTargetVisible?'<span class="discussion-reply-target">回复 <b>'+esc(c.replyTo.name)+'</b>：</span>':'';
+    const copy=LiteMarkdown.render(draft.text,{anchors,prefix});
+    const buttons='<button type="button" data-action="reply" data-comment="'+c.id+'" aria-label="回复 '+esc(c.name)+'">回复</button>'+(mine?'<button type="button" data-action="edit" data-comment="'+c.id+'">编辑</button><button type="button" data-action="delete" data-comment="'+c.id+'">'+(confirmDelete===c.id?'确认删除':'删除')+'</button>':'');
     return '<article class="discussion-message'+(nested?' is-reply':'')+'" data-message="'+c.id+'"><div class="discussion-message-main"><header>'+avatar(c)+'<strong>'+esc(c.name)+'</strong><small>#'+c.number+(mine?' · 我':'')+'</small>'+(c.privateAudience?'<small class="discussion-private" title="'+esc(audienceNames(c.privateAudience))+'可见">私密</small>':'')+'</header><div class="discussion-copy light-markdown">'+copy+'</div><div class="discussion-message-actions"><time>'+esc(date(c.created||c.at))+(c.at>(c.created||c.at)?' · 已编辑':'')+'</time>'+buttons+'</div></div></article>';
    }
-   function list(){const opened=new Set([...$('[data-d="list"]').querySelectorAll('details[open]')].map(e=>e.dataset.thread));const roots=entry.comments.filter(c=>c.parentId==null);const html=roots.map(c=>{const replies=entry.comments.filter(r=>r.parentId===c.id);return '<div class="discussion-thread">'+message(c)+(replies.length?'<div class="discussion-replies">'+(replies.length>=2?'<details class="discussion-reply-group" data-thread="'+c.id+'"'+(opened.has(String(c.id))?' open':'')+'><summary><span class="reply-expand">展开 '+replies.length+' 条回复</span><span class="reply-collapse">收起 '+replies.length+' 条回复</span></summary>'+replies.map(r=>message(r,true)).join('')+'</details>':replies.map(r=>message(r,true)).join(''))+'</div>':'')+'</div>';}).join('')||'<p class="stats-empty">还没有评论，来分享第一条观察吧。</p>';if(html!==lastList){lastList=html;$('[data-d="list"]').innerHTML=html;}
+   function list(){
+    const container=$('[data-d="list"]');
+    const opened=new Set([...container.querySelectorAll('details[open]')].map(e=>e.dataset.thread));
+    const comments=entry.comments.filter(c=>!c.deleted);
+    const visible=new Set(comments.map(c=>c.id));
+    const html=comments.filter(c=>!visible.has(c.parentId)).map(c=>{
+     const replies=comments.filter(r=>r.parentId===c.id);
+     const body=replies.map(r=>message(r,true,visible.has(r.replyTo?.id))).join('');
+     const group=replies.length<2?body:'<details class="discussion-reply-group" data-thread="'+c.id+'"'+(opened.has(String(c.id))?' open':'')+'><summary><span class="reply-expand">展开 '+replies.length+' 条回复</span><span class="reply-collapse">收起 '+replies.length+' 条回复</span></summary>'+body+'</details>';
+     return '<div class="discussion-thread">'+message(c)+(body?'<div class="discussion-replies">'+group+'</div>':'')+'</div>';
+    }).join('')||'<p class="stats-empty">还没有评论，来分享第一条观察吧。</p>';
+    if(html!==lastList){lastList=html;container.innerHTML=html;}
+   }
+   function draftTarget(){return entry.comments.find(c=>!c.deleted&&c.id===(editing||reply));}
+   function keepAudience(){
+    if(!editing||!initialAudience)return false;
+    const target=draftTarget();
+    // An inherited private reply need not mention every participant.
+    return target?.privateThread||initialAudience.some(id=>id!==d.getMe()?.id&&!target?.mentions?.some(m=>m.player===id));
    }
    function existingAudience(){
-    return entry.comments.find(c=>c.id===(editing||reply))?.privateAudience||null;
+    return (reply||(limitToMentions&&keepAudience()))?initialAudience:null;
    }
    function audienceNames(ids){
     const roster=d.getPlayers?.()||[];
-    return ids.map(id=>id===d.getMe()?.id?'你':(roster.find(p=>p.id===id)?.name||'已离队队友')).join('、');
+    return ids.map(id=>id===d.getMe()?.id?'你':(roster.find(p=>p.id===id)?.name||'已离队队友')).join(ids.length===2?'和':'、');
    }
    function privacyControls(){
-    const inherited=existingAudience(),self=d.getMe()?.id;
+    const target=draftTarget(),self=d.getMe()?.id;
     const recipients=[...new Set(mentions.map(m=>m.player).filter(id=>id!==self))];
-    const choose=!editing&&(recipients.length>0||limitToMentions);
-    const audience=limitToMentions?[self,...recipients]:inherited;
-    const toggle=$('[data-d="privacy"]'),hint=$('[data-d="audience"]');
-    $('[data-d="visibility"]').hidden=!choose&&!inherited;
-    toggle.hidden=!choose;
-    toggle.disabled=pending;
+    const stale=!!(editing||reply)&&(!target||JSON.stringify(target.privateAudience||null)!==JSON.stringify(initialAudience));
+    const inherited=existingAudience(),locked=editing&&target?.privateThread;
+    const preserve=limitToMentions&&keepAudience();
+    const audience=limitToMentions&&!preserve?[self,...recipients]:inherited;
+    const toggle=$('[data-d="privacy"]'),publicButton=$('[data-d="public"]'),hint=$('[data-d="audience"]');
+    const visibility=$('[data-d="visibility"]');
+    visibility.hidden=!editing&&!recipients.length&&!limitToMentions&&!inherited&&!stale;
+    $('[data-d="context"]').hidden=!reply&&!editing&&visibility.hidden;
+    publicButton.hidden=toggle.hidden=!!locked||stale||!!(reply&&inherited&&!recipients.length&&!limitToMentions);
+    publicButton.textContent=reply&&inherited?'原参与者':'公开';
+    toggle.textContent=reply&&inherited?'仅 @ 队友':'私密';
+    publicButton.disabled=toggle.disabled=pending;
     toggle.setAttribute('aria-pressed',String(limitToMentions));
-    const missing=limitToMentions&&!recipients.length;
-    hint.textContent=missing?'请重新 @ 队友后发送':audience?'私密 · '+audienceNames(audience)+'可见':'当前公开';
-    $('[data-d="submit"]').disabled=pending||missing;
+    publicButton.setAttribute('aria-pressed',String(!limitToMentions));
+    const missing=limitToMentions&&!preserve&&!recipients.length;
+    hint.textContent=stale?'评论已变化，请取消后重新选择':missing?'请先 @ 至少一名队友':audience?'仅'+audienceNames(audience)+'可见':'所有人可见';
+    $('[data-d="submit"]').disabled=pending||missing||stale;
    }
-   $('[data-d="privacy"]').onpointerdown=event=>event.preventDefault();
-   $('[data-d="privacy"]').onclick=()=>{limitToMentions=!limitToMentions;privacyControls();};
-   function composer(){const me=d.getMe();$('[data-d="form"]').hidden=!me;$('[data-action="login"]').hidden=!!me;$('[data-d="submit"]').disabled=pending;const sendLabel=pending?'正在发送…':editing?'保存修改':reply?'发送回复':'发送评论';$('[data-d="submit"]').setAttribute('aria-label',sendLabel);$('[data-d="submit"]').title=sendLabel;$('[data-d="submit"]').setAttribute('aria-busy',String(pending));$('[data-d="context"]').hidden=!reply&&!editing;$('[data-action="cancel"]').hidden=!reply&&!editing;mentionPicker();const target=entry.comments.find(c=>c.id===reply);$('[data-d="reply-note"]').hidden=!target;$('[data-d="reply-note"]').textContent=target?'回复 '+target.name+' 的评论':'';$('[data-d="composer-label"]').textContent=editing?'编辑我的评论':reply?'补充你的观点':'写评论';privacyControls();}
-   function reset(){markdownEditor.close();reply=editing=null;limitToMentions=false;attached=false;refs=[];mentions=[];mentionRange=null;mentionOpen=false;lastText='';caret=null;mentionPicker();$('[data-d="text"]').value='';$('[data-d="time"]').value='';attachment();$('[data-d="status"]').textContent='';resize();composer();}
+   for(const mode of ['public','privacy']){
+    const button=$('[data-d="'+mode+'"]');
+    button.onpointerdown=event=>event.preventDefault();
+    button.onclick=()=>{limitToMentions=mode==='privacy';privacyControls();};
+   }
+   function composer(){const me=d.getMe();$('[data-d="form"]').hidden=!me;$('[data-action="login"]').hidden=!!me;$('[data-d="submit"]').disabled=pending;const sendLabel=pending?'正在发送…':editing?'保存修改':reply?'发送回复':'发送评论';$('[data-d="submit"]').setAttribute('aria-label',sendLabel);$('[data-d="submit"]').title=sendLabel;$('[data-d="submit"]').setAttribute('aria-busy',String(pending));$('[data-action="cancel"]').hidden=!reply&&!editing;mentionPicker();const target=entry.comments.find(c=>c.id===reply);$('[data-d="reply-note"]').hidden=!target;$('[data-d="reply-note"]').textContent=target?'回复 '+target.name+' 的评论':'';$('[data-d="composer-label"]').textContent=editing?'编辑我的评论':reply?'补充你的观点':'写评论';privacyControls();}
+   function reset(){markdownEditor.close();reply=editing=null;initialAudience=null;limitToMentions=false;attached=false;refs=[];mentions=[];mentionRange=null;mentionOpen=false;lastText='';caret=null;mentionPicker();$('[data-d="text"]').value='';$('[data-d="time"]').value='';attachment();$('[data-d="status"]').textContent='';resize();composer();}
    function seek(ref){if(!ref?.available){d.toast('这个时间点关联的视频已更换或移除。');return;}selected=ref.gameId;mediaRequested=true;playRequested=true;mediaTime=ref.seconds;mediaPage=ref.page;watchedKey=sourceKey(findVideo(selected));updateOptions();mediaKey='';media();const target=$('.discussion-media'),reduced=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches;target.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'});if(!reduced)target.animate?.([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:260,easing:'ease-out'});}
    async function mutate(path,options){if(pending)return null;pending=true;if(current()){composer();$('[data-d="status"]').textContent='';}try{const result=await d.api(path,options);if(current()&&result.comments)entry.comments=result.comments;await d.refresh(true);return result;}catch(error){if(current())$('[data-d="status"]').textContent=error.message;d.toast(error.message);return null;}finally{pending=false;if(current()){composer();list();}}}
    function syncText(){const value=$('[data-d="text"]').value;refs=DiscussionText.rebase(lastText,value,refs);mentions=DiscussionText.rebase(lastText,value,mentions);lastText=value;resize();}
@@ -138,7 +176,9 @@ const TeamDiscussion=(()=>{
     mentions=DiscussionText.replace(input.value,mentions,Math.min(range.start,input.value.length),Math.min(range.end,input.value.length),' '+BiliVideo.formatTime(seconds)+' ');input.value=lastText=next.text;refs=next.refs;caret={start:next.caret,end:next.caret};input.setSelectionRange?.(next.caret,next.caret);attached=false;attachment();$('[data-d="time"]').value='';$('[data-d="status"]').textContent='';resize();if(focus)input.focus({preventScroll:true});return true;
    }
    $('[data-d="form"]').onsubmit=async event=>{event.preventDefault();if(!d.getMe()||pending)return;if(attached&&$('[data-d="time"]').value.trim()&&!insertTime(false))return;syncText();const draft=DiscussionText.trim(lastText,refs);if(!draft.text)return;
-    const body={expectedPlayer:d.getMe().id,...(!editing&&limitToMentions?{private:true}:{}),text:draft.text,mentions:DiscussionText.trim(lastText,mentions).refs.map(({player,start,end})=>({player,start,end})),videoRefs:draft.refs.map(({gameId,key,seconds,page,start,end})=>({gameId,key,seconds,page,start,end})),...(!editing?{parentId:reply}:{} )};const result=await mutate(base+'/discussion'+(editing?'/'+editing:''),{method:editing?'PUT':'POST',body:JSON.stringify(body)});if(result){if(current()){reset();list();}else drafts.delete(key);d.toast('评论已保存到讨论区。');}
+    if($('[data-d="submit"]').disabled)return;
+    const scope=limitToMentions&&keepAudience()?{}:{private:limitToMentions};
+    const body={expectedPlayer:d.getMe().id,expectedAudience:initialAudience,...scope,text:draft.text,mentions:DiscussionText.trim(lastText,mentions).refs.map(({player,start,end})=>({player,start,end})),videoRefs:draft.refs.map(({gameId,key,seconds,page,start,end})=>({gameId,key,seconds,page,start,end})),...(!editing?{parentId:reply}:{} )};const result=await mutate(base+'/discussion'+(editing?'/'+editing:''),{method:editing?'PUT':'POST',body:JSON.stringify(body)});if(result){if(current()){reset();list();}else drafts.delete(key);d.toast('评论已保存到讨论区。');}
    };
    $('[data-d="insert-time"]').onclick=()=>insertTime();
    // Buttons must not blur an active draft while iOS animates its keyboard.
@@ -166,13 +206,12 @@ const TeamDiscussion=(()=>{
    $('[data-d="watch-video"]').onchange=event=>{selected=event.target.value;mediaRequested=false;playRequested=false;mediaTime=0;mediaPage=findVideo(selected)?.videoMeta?.page||1;media();};
    const markdownEditor=MarkdownEditor.mount($('[data-d="text"]'),{inline:true,toggleHost:$('[data-d="format-tools"]'),overlay:$('[data-d="highlight"]'),labelElement:$('[data-d="composer-label"]'),onOpen(){if($('[data-d="time-fields"]').contains(document.activeElement))$('[data-d="text"]').focus({preventScroll:true});host.classList.add('has-format-panel');mentionOpen=false;mentionPicker();attached=false;attachment();},onClose(){host.classList.remove('has-format-panel');},canLink(range){const start=DiscussionText.cp($('[data-d="text"]').value.slice(0,range.start)).length,end=DiscussionText.cp($('[data-d="text"]').value.slice(0,range.end)).length;return ![...refs,...mentions].some(r=>r.start<end&&r.end>start);},onEdit(before,changes,next){let value=before;for(const change of changes){refs=DiscussionText.replace(value,refs,change.from,change.to,change.text);mentions=DiscussionText.replace(value,mentions,change.from,change.to,change.text);value=value.slice(0,change.from)+change.text+value.slice(change.to);}lastText=next;caret=null;}});
    host.onclick=async event=>{const button=event.target.closest('[data-action]');if(!button)return;const action=button.dataset.action,c=entry.comments.find(c=>c.id===Number(button.dataset.comment));if(action==='login'){d.login();return;}if(action==='cancel'){reset();return;}if(action==='seek'){if(c){const ref=DiscussionText.draft(c,BiliVideo.formatTime).refs[Number(button.dataset.ref)];if(ref)seek(ref);}return;}if(!d.getMe()){d.login();return;}if(pending||!c)return;
-    if(action==='reply'||action==='edit'){markdownEditor.close();reply=action==='reply'?c.id:null;editing=action==='edit'?c.id:null;limitToMentions=false;const draft=editing?DiscussionText.draft(c,BiliVideo.formatTime):{text:'',refs:[]};$('[data-d="text"]').value=lastText=draft.text;refs=draft.refs;mentions=draft.mentions||[];mentionOpen=false;mentionPicker();caret=null;attached=false;attachment();resize();composer();$('[data-d="text"]').focus({preventScroll:true});return;}
-    if(action==='delete'){if(confirmDelete!==c.id){confirmDelete=c.id;list();return;}confirmDelete=null;await mutate(base+'/discussion/'+c.id,{method:'DELETE'});return;}
-    if(action==='restore')await mutate(base+'/discussion/'+c.id,{method:'PUT',body:JSON.stringify({restore:true})});
+    if(action==='reply'||action==='edit'){markdownEditor.close();reply=action==='reply'?c.id:null;editing=action==='edit'?c.id:null;initialAudience=c.privateAudience||null;limitToMentions=!!(editing&&initialAudience);const draft=editing?DiscussionText.draft(c,BiliVideo.formatTime):{text:'',refs:[]};$('[data-d="text"]').value=lastText=draft.text;refs=draft.refs;mentions=draft.mentions||[];mentionOpen=false;mentionPicker();caret=null;attached=false;attachment();resize();composer();$('[data-d="text"]').focus({preventScroll:true});return;}
+    if(action==='delete'){if(confirmDelete!==c.id){confirmDelete=c.id;list();return;}confirmDelete=null;const result=await mutate(base+'/discussion/'+c.id,{method:'DELETE'});if(result&&current()&&(editing===c.id||reply===c.id))reset();return;}
    };
-   return{key,instanceToken:token,positionMentions,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'#e5f1df'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible)markdownEditor.close();updateOptions();if(saved){reply=saved.reply;editing=saved.editing;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
+   return{key,instanceToken:token,positionMentions,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'#e5f1df'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,initialAudience,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible)markdownEditor.close();updateOptions();if(saved){reply=saved.reply;editing=saved.editing;initialAudience=saved.initialAudience;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
   }
   return{render,syncUnread,reveal(host,id){instances.get(host.id)?.reveal(id);},stop(host){instances.get(host.id)?.stop();},reset(){for(const [id,view] of instances){view.stop();document.getElementById(id)?.replaceChildren();}instances.clear();drafts.clear();}};
  }
- return{init};
+ return{init,setTabUnread};
 })();
