@@ -784,8 +784,17 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .has-review .discussion-video-select label{grid-template-columns:auto minmax(0,1fr);align-items:center;font-size:13px}
  .has-review .discussion-video-select select{min-height:34px;padding-block:4px}
  .review-controls,.review-sources{display:flex;align-items:center;gap:6px;min-width:0}
- .review-controls{padding:9px 0}
- .review-caption{flex:1;color:#5e7567;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-variant-numeric:tabular-nums}
+ .review-controls{padding:9px 0;container-type:inline-size}
+ .review-controls [data-review=help]{border:0;background:none;padding-inline:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .review-controls [data-review=help]::before{content:"";width:7px;height:7px;border-radius:50%;background:#c28a42}
+ .review-controls [data-review=help].is-synced::before{background:#52a777}
+ .review-controls [data-review=help]::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+ .review-controls [data-review=help][aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
+ .review-controls [data-review=panel]{margin-left:auto}
+ @container (max-width:460px){
+  .review-controls button:is([data-review=panel],[data-review=full]){font-size:0;gap:0;padding:6px;width:34px}
+  .review-controls .review-sent{display:none}
+ }
  .review-controls button,.review-sources button{
   display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;flex:none;
   background:white;font:inherit;font-size:13px;line-height:1.3;border:1px solid var(--line);
@@ -796,15 +805,10 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .review-controls [data-review=full]:hover{color:white;background:#17442e}
  .has-review .discussion-player,.review-local{margin:0;border-radius:8px;overflow:hidden;background:#101711}
  .review-local video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
- .has-review .discussion-video-controls{justify-content:flex-start;gap:14px;min-height:38px}
- .has-review .discussion-video-controls a,.has-review .discussion-video-controls button{min-height:38px;color:#486b52;font-size:13px}
- .has-review .discussion-video-controls button{margin-left:auto}
- .has-review .discussion-video-status:empty{display:none}
- .review-sources{padding:10px 0;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);font-size:12px;line-height:1.55;color:#697b70}
- .review-sources [data-review=help]{font-size:12px;min-height:28px;padding:3px 7px}
- .review-help{font-size:13px;line-height:1.7;padding:10px 12px;margin:0 0 10px;background:#e9f1e5;color:#354e3c;border-radius:8px}
+ .has-review .discussion-video-controls,.has-review .discussion-video-status:empty{display:none}
+ .review-sources{padding-top:8px;gap:8px;flex-wrap:wrap}
+ .review-help{font-size:13px;line-height:1.7;padding:10px 12px;margin:0 0 10px;background:#e9f1e5;color:#354e3c;border-radius:8px;overflow-wrap:anywhere;max-height:38dvh;overflow:auto}
  .review-help a{color:#1e6042;text-decoration:underline}
- .review-local-active .review-sources{border-top:0}
  .has-review:not(.review-wide) .discussion-player{padding-bottom:min(56.25%,max(180px,100dvh - 310px))}
  .has-review:not(.review-wide) .review-local video{max-height:max(180px,100dvh - 310px)}
  .review-sent{color:#356546;font-size:13px}
@@ -857,14 +861,12 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .discussion-view.review-wide .discussion-media:not([hidden]){
   grid-column:1;grid-row:1;overflow:hidden;background:#111b16;padding:0 14px
  }
- .review-wide :is(.review-caption,.discussion-video-select label){color:#e2ede5}
+ .review-wide :is(.discussion-video-select label,button[data-review=help]){color:#e2ede5}
+ .review-wide [data-review=help]:hover{background:#24362c}
  .review-wide .discussion-media>[data-d=media],.review-wide .review-local{display:flex;flex-direction:column;flex:1;min-height:0}
  .review-wide.review-local-active [data-d=media]{display:none}
  .review-wide .discussion-player,.review-wide .review-local video{flex:1;min-height:0;height:100%;padding:0;aspect-ratio:auto}
  .review-wide .discussion-player{height:auto}
- .review-wide .discussion-video-controls{display:none}
- .review-wide .review-sources{border:0;padding:0 6px 0 0;color:#cfdfd2}
- .review-wide .review-sources button{color:#e8f1eb;background:#24362c;border-color:#395044}
  .review-wide .discussion-media .discussion-video-status{color:white}
  .team-detail .discussion-view.review-wide :is(.discussion-composer,.discussion-login){
   grid-column:1;grid-row:2;width:min(100%,1040px);margin-inline:auto;border:0

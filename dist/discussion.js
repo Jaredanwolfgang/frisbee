@@ -66,11 +66,7 @@ const TeamDiscussion=(()=>{
     if(active&&source&&VideoReview.desktop()){
      if(!review)review=VideoReview.mount(host,()=>{mediaRequested=true;media();},id=>instances.get(host.id)?.reveal(id));
      review.sync(g,mediaPage,playRequested?mediaTime:null,entry.comments);
-    }else if(review){
-     review.destroy();review=null;
-     const original=$('.discussion-video-controls a');
-     if(original){original.textContent='在 B 站打开 ↗';original.removeAttribute('title');}
-    }
+    }else if(review){review.destroy();review=null;}
     const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested]):'';
     if(next!==mediaKey){review?.frameChanged();mediaKey=next;clearTimeout(mediaTimer);mediaTimer=null;
      if(next){
@@ -106,7 +102,8 @@ const TeamDiscussion=(()=>{
         else hint.textContent='P'+page+' · 页内无法播放时，可尝试独立播放。';
        };
        frame.onerror=()=>{if(here())hint.textContent='播放器未能加载，请重试或在 B 站打开。';};
-       frame.src=url;wrap.append(frame);mediaTimer=setTimeout(()=>{if(here())hint.textContent='仍未显示视频？可独立播放，保留此时间点。';},12000);
+       // Legacy quality preference only. The provider chooses the actual stream.
+       frame.src=review?url+'&high_quality=1':url;wrap.append(frame);mediaTimer=setTimeout(()=>{if(here())hint.textContent=review?'仍未显示视频？点击同步状态可重新加载。':'仍未显示视频？可独立播放，保留此时间点。';},12000);
       }
       if(page===1)ready(null);
       else{
@@ -114,10 +111,6 @@ const TeamDiscussion=(()=>{
        lookupPart(g,page).then(ready).catch(error=>{if(here())hint.textContent=error.message+' 可在 B 站打开 P'+page+'。';});
       }
      }else $('[data-d="media"]').replaceChildren();}
-    if(review){
-     const original=$('.discussion-video-controls a');
-     if(original){original.textContent='去 B 站选画质 ↗';original.title='在 B 站原页查看可选清晰度，保留所选分 P 和引用时间点';}
-    }
     if(!next&&active&&!review?.local()){$('[data-d="media"]').innerHTML=g?.video?'<p class="discussion-video-empty">这条链接可在原站观看。 <a href="'+esc(g.video)+'" target="_blank" rel="noopener noreferrer">打开视频 ↗</a></p>':'';}
     const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video;
    }
