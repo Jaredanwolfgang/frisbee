@@ -11,3 +11,22 @@ const replace=T.insert('0:05',[{...first,start:0,end:4}],0,4,second,'1:25');asse
 const legacy=T.draft({text:'历史文字',video:first},V.formatTime);assert.equal(legacy.text,'历史文字 0:05');assert.equal(legacy.refs.length,1);
 assert.equal(T.rebase(draft.text,draft.text.replace('🥏观察',''),draft.refs)[1].start,draft.refs[1].start-3);
 console.log('PASS: Unicode/emoji anchors, multi-source insertion, caret replacement, rebase/deletion, trimming and legacy conversion.');
+
+const clip={gameId:'game',key:'av123',page:2};
+const times=(s,refs=[],mentions=[])=>T.typedTimes(s,refs,mentions,clip);
+const message='🥏看13:40和 00：03，**1:02:07**。再看01：00:00';
+const marked=times(message);
+assert.deepEqual(marked.map(r=>r.seconds),[820,3,3727,3600]);
+assert.deepEqual(marked.map(r=>T.cp(message).slice(r.start,r.end).join('')),['13:40','00：03','1:02:07','01：00:00']);
+assert.deepEqual(times('123:45 1:2 12:60 1:60:00 25:00:01 1:02:03:04 05:123 0:20.6 2:0 x1:10 1:12k'),[]);
+assert.deepEqual(times('13:40',[],[{start:0,end:5}]),[]);
+assert.deepEqual(times('请看 [13:40](https://example.org?t=1:20) 或 https://example.org/1:20 和 `1:20`'),[]);
+assert.deepEqual(T.typedTimes('13:40',[],[],null),[]);
+assert.deepEqual(times('0:00 60:15 99:59').map(r=>r.seconds),[0,3615,5999]);
+const inserted={...first,start:0,end:4};
+assert.deepEqual(times('0:05 2:20',[inserted]).map(r=>r.gameId),['one','game']);
+const continued=T.typedTimes('13:40 再看 0:15',times('13:40'),[],{...clip,page:3});
+assert.deepEqual(continued.map(r=>r.page),[2,3]);
+assert.deepEqual(times('13:400',times('13:40')),[]);
+assert.deepEqual(times('13:40:15',times('13:40')).map(r=>r.seconds),[49215]);
+console.log('PASS: typed times, full-width colons, emoji positions, links, malformed labels, prior anchors and cross-part drafts.');

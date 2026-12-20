@@ -8,6 +8,25 @@ const DiscussionText=(()=>{
  function insert(text,refs,from,to,video,label){const prefix=text.slice(0,from),chunk=' '+label+' ',next=prefix+chunk+text.slice(to),start=cp(prefix+' ').length;return{text:next,refs:[...replace(text,refs,from,to,chunk),{...video,start,end:start+cp(label).length}].sort((a,b)=>a.start-b.start),caret:(prefix+chunk).length};}
  function trim(text,refs){const next=text.trim(),left=cp(text).length-cp(text.trimStart()).length;return{text:next,refs:clean(text,refs).map(r=>({...r,start:r.start-left,end:r.end-left})).filter(r=>r.start>=0&&r.end<=cp(next).length)};}
  function draft(c,format){const pack=(text,refs)=>({text,refs,mentions:clean(c.text,c.mentions||[])});if(c.videoRefs?.length)return pack(c.text,clean(c.text,c.videoRefs));if(c.video){const label=format(c.video.seconds),text=c.text+' '+label,start=cp(c.text+' ').length;return pack(text,[{...c.video,start,end:start+cp(label).length}]);}return pack(c.text,[]);}
- return{cp,clean,rebase,replace,insert,trim,draft};
+ // Bind each typed label to the video being watched when it first appears.
+ // Re-scan the complete token after edits, so e.g. 1:23 can grow into 1:23:45.
+ function typedTimes(text,refs,mentions,clip){
+  const fixed=refs.filter(r=>!r.typed),occupied=[...fixed,...mentions],next=[...fixed];
+  const tokens=/\[[^\]\n]*\]\(https?:\/\/[^\s]*\)|https?:\/\/[^\s，。！？、）<>]+|\x60[^\x60\n]*\x60|\d+(?:[:：]\d+)+/gi;
+  for(const match of text.matchAll(tokens)){
+   const label=match[0],at=match.index,tail=at+label.length;
+   if(!/^\d{1,2}(?:[:：][0-5]\d){1,2}$/.test(label))continue;
+   if(/[\w@＠]/.test(text[at-1]||'')||/^(?:\w|\.\d)/.test(text.slice(tail)))continue;
+   const seconds=label.split(/[:：]/).reduce((t,n)=>60*t+Number(n),0);
+   if(seconds>86400)continue;
+   const start=cp(text.slice(0,at)).length,end=start+label.length;
+   if(occupied.some(r=>r.start<end&&r.end>start))continue;
+   const saved=refs.find(r=>r.typed&&r.start===start&&r.end===end&&r.seconds===seconds);
+   if(saved)next.push(saved);
+   else if(clip)next.push({...clip,start,end,seconds,typed:true});
+  }
+  return next.sort((a,b)=>a.start-b.start);
+ }
+ return{cp,clean,rebase,replace,insert,trim,draft,typedTimes};
 })();
 if(typeof module!=='undefined')module.exports=DiscussionText;

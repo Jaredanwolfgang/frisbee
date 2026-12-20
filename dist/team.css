@@ -513,6 +513,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 
 /* A native textarea keeps iPhone typing/caret behavior; a passive mirror colors anchored mentions. */
 .discussion-compose-row>label{position:relative}
+.discussion-draft-time{color:#286146;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#7ca690}
 .discussion-draft-highlight{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;pointer-events:none;border:1px solid transparent;border-radius:6px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;font-size:16px;line-height:24px;color:var(--ink);background:#fff}
 .discussion-draft-mention{color:#76527f;background:#f5eff7;text-decoration:underline;text-decoration-color:#b595bd;text-decoration-thickness:1.5px;text-underline-offset:3px}
 .discussion-composer textarea.has-mention-highlight{position:relative;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
@@ -846,11 +847,23 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .review-full .review-notices:empty{display:none}
  .review-wide:has(.discussion-video-select:not([hidden])) .review-notices{top:108px}
  .review-full .review-notice{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;
-  pointer-events:auto;cursor:pointer;text-align:left;font:inherit;font-size:14px;
-  line-height:1.45;color:#f4faf6;background:rgba(21,43,35,.93);border:1px solid #ffffff36;
-  border-radius:12px;box-shadow:0 4px 14px #05150e30;padding:10px 14px
+  display:flex;align-items:flex-start;pointer-events:auto;color:#f4faf6;
+  background:rgba(21,43,35,.93);border:1px solid #ffffff36;
+  border-radius:12px;box-shadow:0 4px 14px #05150e30
  }
+ .review-full .review-notice button{
+  border:0;background:transparent;color:inherit;cursor:pointer;min-width:0;min-height:0;
+  padding:0;font:inherit;border-radius:9px
+ }
+ .review-full .review-notice .review-notice-open{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;
+  flex:1;text-align:left;padding:10px 6px 10px 14px;font-size:14px;line-height:1.45
+ }
+ .review-full .review-notice .review-notice-close{
+  margin:3px 3px 0 0;width:32px;height:32px;font-size:21px;line-height:1
+ }
+ .review-full .review-notice-close:is(:hover,:focus-visible){background:#ffffff26}
+ .review-full .review-notice button:focus-visible{outline:2px solid #c0e6cb;outline-offset:-2px}
  .review-notice strong{color:#c0e6cb;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
  .review-notice time{font-size:13px;font-variant-numeric:tabular-nums;color:#c0e6cb}
  .review-notice span{grid-column:1/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -860,7 +873,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
   @keyframes review-in{from{opacity:0;transform:translateX(12px)}}
  }
  @media (max-height:530px){
-  .review-full .review-notice{padding:5px 10px}
+  .review-full .review-notice .review-notice-open{padding:5px 4px 5px 10px}
   .review-notice span{-webkit-line-clamp:1}
  }
  .review-divider{grid-column:2;grid-row:1/3;position:relative;cursor:col-resize;touch-action:none;background:linear-gradient(to right,#f9fbf8 47%,#dae4da 47% 54%,white 54%)}

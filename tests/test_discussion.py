@@ -24,9 +24,9 @@ class DiscussionTest(unittest.TestCase):
         import io
         key='BV1PE4u6KECn'
         link=f'https://www.bilibili.com/video/{key}/?spm_id_from=share&p=2'
-        p2={'key':key,'page':2,'cid':43282794064}
+        p2={'key':key,'page':2,'cid':43282794064,'duration':941}
         tid=self.request('POST','/api/stats/trainings',{'name':'比赛录像'})[1]['training']['id']
-        payload=json.dumps({'code':0,'data':[{'page':1,'cid':43282402746},{'page':2,'cid':43282794064}]}).encode()
+        payload=json.dumps({'code':0,'data':[{'page':1,'cid':43282402746,'duration':256},{'page':2,'cid':43282794064,'duration':941}]}).encode()
         VIDEO._parts.cache_clear()
         self.addCleanup(VIDEO._parts.cache_clear)
         with patch.object(VIDEO,'build_opener') as opener:
@@ -36,7 +36,7 @@ class DiscussionTest(unittest.TestCase):
                 self.assertEqual(g['videoMeta'],{'key':key,'page':2})
                 route='/api/stats/games/'+g['id']+'/video-part?key='
                 self.assertEqual(self.request('GET',route+key+'&page=2',auth=False),(200,p2))
-                self.assertEqual(self.request('GET',route+key+'&page=1')[1]['cid'],43282402746)
+                self.assertEqual(self.request('GET',route+key+'&page=1')[1],{'key':key,'page':1,'cid':43282402746,'duration':256})
                 self.assertEqual(self.request('GET',route+key+'&page=3')[0],502)
                 self.assertEqual(self.request('GET',route+'BV1B7411m7LV&page=2')[0],404)
                 self.assertEqual(self.request('GET',route+key+'&page=0')[0],400)
@@ -185,6 +185,20 @@ class DiscussionTest(unittest.TestCase):
         reopened=fixture.API.STATS_MODULE.StatsStore(self.path).snapshot()['trainings'][0]['comments']
         self.assertEqual(len(next(c for c in reopened if c['id']==root)['videoRefs']),2)
 
+    def test_typed_timestamp_labels_keep_their_text_but_must_match_the_marked_second(self):
+        self.setup_thread()
+        game=self.request('POST','/api/stats/games',{'name':'视频','trainingId':self.t,'video':URL})[1]['game']
+        ref={'gameId':game['id'],'key':game['videoMeta']['key'],'page':2}
+        labels=[('13:40',820),('01：25',85),('99:59',5999),('1:00：00',3600),('00：05:20',320)]
+        body='🥏 回看 '+'，'.join(label for label,_ in labels)
+        refs=[{**ref,'start':body.index(label),'end':body.index(label)+len(label),'seconds':s} for label,s in labels]
+        saved=self.post(body,videoRefs=refs)['comments'][0]
+        self.assertEqual(saved['text'],body)
+        self.assertEqual([r['seconds'] for r in saved['videoRefs']],[s for _,s in labels])
+        for label,seconds in [('13:40',821),('13:60',840),('0:60:00',3600),('13:4',784),('001:25',85),('13.40',820)]:
+            node={**ref,'start':0,'end':len(label),'seconds':seconds}
+            self.assertEqual(self.request('POST',self.base,{'text':label,'videoRefs':[node]},auth=False,extra={'Cookie':self.ca})[0],400,label)
+
     def test_inline_reference_positions_limits_and_context(self):
         self.setup_thread()
         game=self.request('POST','/api/stats/games',{'name':'视频','trainingId':self.t,'video':URL})[1]['game']
@@ -211,6 +225,19 @@ class DiscussionTest(unittest.TestCase):
             self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
 
 class VideoTest(unittest.TestCase):
+    def test_unusable_duration_does_not_prevent_part_playback(self):
+        import io
+        data=[{'page':1,'cid':100}]
+        for i,value in enumerate([None,True,0,-1,'42'],2):
+            data.append({'page':i,'cid':99+i,'duration':value})
+        VIDEO._parts.cache_clear()
+        self.addCleanup(VIDEO._parts.cache_clear)
+        with patch.object(VIDEO,'build_opener') as opener:
+            opener.return_value.open.return_value=io.BytesIO(json.dumps({'code':0,'data':data}).encode())
+            for row in data:
+                self.assertEqual(VIDEO.video_part('av123',row['page']),{'key':'av123','page':row['page'],'cid':row['cid']})
+            self.assertEqual(opener.return_value.open.call_count,1)
+
     def test_parsing_allowlist_page_and_no_network_for_normal_links(self):
         self.assertEqual(VIDEO.parse_video(URL),{'key':'BV1B7411m7LV','page':2})
         self.assertEqual(VIDEO.parse_video('https://www.bilibili.com/video/av123?p=3'),{'key':'av123','page':3})
