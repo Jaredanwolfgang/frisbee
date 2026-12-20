@@ -72,6 +72,7 @@ async function verifyStartup(){
  const state={players:[{id:1,number:1,name:'测试队员',gender:'male',avatar:'',loginReady:true}],games:[],trainings:[t],me:{id:1,name:'测试队员',number:1},revision:1};
  const errors=[];let poll;let inboxRows=[];let signedOut=false;
  const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false},bindTap:(el,fn)=>el.onclick=fn};
+ require('./team-page-history.cjs')(cx);
  cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','discussion.js','drill-journal.js','team-metrics.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
  cx.stats.init({api:async(path,options)=>{
   if(path==='stats/logout'){signedOut=true;return{me:null};}
@@ -84,7 +85,10 @@ async function verifyStartup(){
  assert(doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'training discussion tab advertises unseen comments');
  doc.querySelector('#training-tab-comments').click();
  assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'entering discussion clears its dot');
- assert.equal(doc.querySelector('#training-dialog').open,true);
+ assert.equal(doc.querySelector('#training-page').hidden,false);
+ assert(doc.querySelector('#team-overview').hidden);
+ assert.equal(doc.querySelector('#training-page').tagName,'SECTION');
+ assert.equal(win.location.hash,'#team/trainings/fixture-training/comments');
  assert(doc.querySelector('#training-discussion [data-d="text"]'));
  assert(!doc.querySelector('#training-discussion [data-d="form"]').hidden);
  doc.querySelector('#training-tab-games').click();
@@ -97,6 +101,7 @@ async function verifyStartup(){
  assert.equal(doc.querySelector('#game-discussion .discussion-video-editor'),null);
  doc.querySelector('#stats-game-close').click();
  assert.equal(doc.querySelector('#game-discussion iframe'),null);
+ assert.equal(win.location.hash,'#team/trainings/fixture-training/games');
  doc.querySelector('#training-close').click();
  assert.equal(doc.querySelector('#training-discussion iframe'),null);
  state.players[0].joinedOn='2026-10-29';state.players.push({id:2,name:'晚添加的队员',number:2,gender:'female',avatar:'',joinedOn:'2026-10-28'});
@@ -122,13 +127,13 @@ async function verifyStartup(){
  poll();await new Promise(setImmediate);assert(doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'));
  doc.querySelector('#team-notifications').click();await new Promise(setImmediate);
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="501"]')});await new Promise(setImmediate);
- assert(doc.querySelector('#stats-game-dialog').open);assert(!doc.querySelector('#training-dialog').open);assert(doc.querySelector('#game-discussion [data-message="901"]'));
+ assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#game-discussion [data-message="901"]'));
  const input=doc.querySelector('#game-discussion [data-d="text"]');input.value='@#2';input.selectionStart=input.selectionEnd=3;input.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden);assert(doc.querySelector('#game-discussion [data-mention-person="2"]'));assert.equal(doc.querySelector('#game-discussion [data-d="mention-search"]'),null);
- doc.querySelector('#stats-game-close').click();assert(doc.querySelector('#team-notifications-dialog').open);assert(!doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'),'formal reading does not clear training alerts');
+ doc.querySelector('#stats-game-close').click();assert(!doc.querySelector('#team-notifications-page').hidden);assert(!doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'),'formal reading does not clear training alerts');
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="502"]')});await new Promise(setImmediate);
- assert(doc.querySelector('#training-dialog').open);assert.equal(doc.querySelector('#training-body').dataset.trainingView,'games');assert(doc.querySelector('#stats-game-dialog').open);assert(doc.querySelector('#game-discussion [data-message="902"]'));assert.equal(doc.querySelector('#stats-game-close').getAttribute('aria-label'),'返回训练赛');
+ assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#team-notifications-page').hidden);assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#game-discussion [data-message="902"]'));assert.equal(doc.querySelector('#stats-game-close').getAttribute('aria-label'),'返回训练赛');
  const gameInput=doc.querySelector('#game-discussion [data-d="text"]');gameInput.value='＠队';gameInput.selectionStart=gameInput.selectionEnd=2;gameInput.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden,'full-width @ also works in training scrimmage discussion');
- doc.querySelector('#stats-game-close').click();assert(doc.querySelector('#training-dialog').open);assert(!doc.querySelector('#training-tab-games').classList.contains('has-unread'));assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'scrimmage mention is not incorrectly shown as a training-comment alert');doc.querySelector('#training-close').click();assert(doc.querySelector('#team-notifications-dialog').open);
+ doc.querySelector('#stats-game-close').click();assert(!doc.querySelector('#training-page').hidden);assert.equal(doc.querySelector('#training-body').dataset.trainingView,'games');assert(!doc.querySelector('#training-tab-games').classList.contains('has-unread'));assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'scrimmage mention is not incorrectly shown as a training-comment alert');doc.querySelector('#training-close').click();assert(!doc.querySelector('#team-notifications-page').hidden);
  assert(doc.querySelector('#game-discussion .discussion-private'),'authorized member sees the privacy badge');
  doc.querySelector('#team-password-form').reset=()=>{}; // linkedom omits the native form method.
  doc.querySelector('#stats-logout').click();await new Promise(setImmediate);
