@@ -8,7 +8,8 @@
   async post(path,body){
    const [team]=await chrome.tabs.query({url:'https://jaredan.site/frisbee/*',discarded:false});
    if(!team)throw Error('请先在同一浏览器打开盘队中心，登录后保留该标签页。');
-   const result=await chrome.tabs.sendMessage(team.id,{type:'tiga-publish',path,body},{frameId:0})
+   // A 2.0 bridge strips mentions and forces public visibility. Never fall back to it.
+   const result=await chrome.tabs.sendMessage(team.id,{type:'tiga-discussion-2.1',path,body},{frameId:0})
     .catch(()=>{throw Error('请刷新盘队中心页面后再试。');});
    if(!result?.id)throw Error(result?.error||'发送失败，请检查登录状态。');
    return result.id;

@@ -33,9 +33,11 @@ class AssetTest(unittest.TestCase):
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))
    with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
     names=['clock.js','manifest.json','native.js','panel.css','panel.html','panel.js','reminders.js','worker.js']
-    names.extend(['post.js','sidebar.js','team.js'])
-    self.assertEqual(sorted(archive.namelist()),sorted([*names,'discussion-text.js']))
-    self.assertEqual(archive.read('discussion-text.js'),(root/'discussion-text.js').read_bytes())
+    names.extend(['post.js','sidebar.js','team.js','threads.js','composer.js'])
+    shared=['discussion-text.js','lite-markdown.js','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
+    self.assertEqual(sorted(archive.namelist()),sorted(names+shared))
+    for name in shared:
+     self.assertEqual(archive.read(name),(root/name).read_bytes())
     for name in names:
      self.assertEqual(archive.read(name),(root/'review-sync'/name).read_bytes())
     manifest=json.loads(archive.read('manifest.json'))
