@@ -44,7 +44,25 @@ const TeamDiscussion=(()=>{
    }
    const sourceKey=g=>g?.videoMeta?JSON.stringify([g.id,g.videoMeta.key,g.videoMeta.page]):'';
    const partLookup=new Map(),owner=d.getMe()?.id;
-   let review=null;
+   let review=null,danmaku=false;
+   // The external player accepts danmaku as a load parameter. Keep the switch
+   // outside the frame so the same control also works in Tiga fullscreen.
+   const danmakuSwitch=document.createElement('button');
+   danmakuSwitch.type='button';danmakuSwitch.dataset.review='danmaku';
+   danmakuSwitch.setAttribute('role','switch');danmakuSwitch.setAttribute('aria-label','B 站弹幕');
+   danmakuSwitch.innerHTML='弹幕<span aria-hidden="true"></span>';
+   danmakuSwitch.onclick=()=>{
+    const focused=document.activeElement===danmakuSwitch;
+    mediaTime=review?.currentTime()??mediaTime;
+    danmaku=!danmaku;media();
+    if(focused)danmakuSwitch.focus({preventScroll:true});
+   };
+   function placeDanmakuSwitch(){
+    const bar=$(review?'.review-controls':'.discussion-video-controls');
+    danmakuSwitch.setAttribute('aria-checked',String(danmaku));
+    danmakuSwitch.title=(danmaku?'关闭弹幕':'使用 B 站默认弹幕设置')+'，将重新加载视频，未同步时从上次定位处播放';
+    if(danmakuSwitch.parentNode!==bar)bar.insertBefore(danmakuSwitch,bar.querySelector('[data-review=panel]'));
+   }
    function fitReview(){
     if(active&&!!review!==!!(VideoReview.desktop()&&sourceKey(gameMode?entry:findVideo(selected))))media();
    }
@@ -100,12 +118,13 @@ const TeamDiscussion=(()=>{
      playRequested=false;mediaRequested=false;mediaTime=0;mediaPage=g.videoMeta.page||1;
     }
     watchedKey=source;
+    if(!active||!source)danmaku=false;
     if(active&&source&&VideoReview.desktop()){
      if(!review)review=VideoReview.mount(host,()=>{mediaRequested=true;media();},id=>instances.get(host.id)?.reveal(id));
-     review.sync(g,mediaPage,playRequested?mediaTime:null,entry.comments);
+     review.sync(g,mediaPage,(playRequested||mediaTime)?mediaTime:null,entry.comments);
      $('.review-original').dataset.reviewTarget=kind+'/'+entry.id;
     }else if(review){review.destroy();review=null;}
-    const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested]):'';
+    const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested,danmaku]):'';
     if(next!==mediaKey){review?.frameChanged();mediaKey=next;clearTimeout(mediaTimer);mediaTimer=null;
      if(next){
       const page=mediaPage,seconds=mediaTime,meta=g.videoMeta;
@@ -113,7 +132,9 @@ const TeamDiscussion=(()=>{
       const link=document.createElement('a');link.href=BiliVideo.link(meta,seconds,page);link.dataset.reviewTarget=kind+'/'+entry.id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='在 B 站打开 ↗';
       const hint=document.createElement('small');hint.className='discussion-video-status';hint.setAttribute('role','status');
       const controls=document.createElement('div');controls.className='discussion-video-controls';
-      const retry=document.createElement('button');retry.type='button';retry.className='team-link';retry.textContent='重新加载';retry.onclick=()=>{mediaRequested=true;mediaKey='';media();};
+      const retry=document.createElement('button');retry.type='button';retry.className='team-link';retry.setAttribute('aria-label','重新加载视频');
+      retry.innerHTML=icon('<path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/>')+'<span>重新加载</span>';
+      retry.onclick=()=>{mediaRequested=true;mediaKey='';media();};
       const separate=document.createElement('a');separate.target='_blank';separate.rel='noopener noreferrer';separate.textContent='独立播放 ↗';
       separate.setAttribute('aria-label','在独立播放器打开 '+g.name+' '+BiliVideo.formatTime(seconds));
       separate.hidden=true;controls.append(link,separate,retry);
@@ -128,7 +149,7 @@ const TeamDiscussion=(()=>{
       }
       function ready(cid){
        if(!here())return;
-       const url=BiliVideo.embed(meta,seconds,page,false,cid);
+       const url=BiliVideo.embed(meta,seconds,page,false,cid,danmaku);
        separate.href=url;separate.hidden=false;
        if(deferred){retry.hidden=true;hint.textContent='点击加载视频；页内播放受限时可独立播放。';return;}
        const frame=document.createElement('iframe');frame.title=g.name+' · P'+page;frame.width='640';frame.height='360';frame.loading='eager';
@@ -149,6 +170,8 @@ const TeamDiscussion=(()=>{
        lookupPart(g,page).then(ready).catch(error=>{if(here())hint.textContent=error.message+' 可在 B 站打开 P'+page+'。';});
       }
      }else $('[data-d="media"]').replaceChildren();}
+    if(next)placeDanmakuSwitch();
+    else danmakuSwitch.remove();
     if(!next&&active&&!review?.local()){$('[data-d="media"]').innerHTML=g?.video?'<p class="discussion-video-empty">这条链接可在原站观看。 <a href="'+esc(g.video)+'" target="_blank" rel="noopener noreferrer">打开视频 ↗</a></p>':'';}
     const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video;
    }

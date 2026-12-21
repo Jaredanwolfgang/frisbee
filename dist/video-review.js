@@ -30,7 +30,7 @@ const VideoReview=(()=>{
    info.setAttribute('aria-expanded',String(open));
   }
   info.onclick=()=>{if(collapsed&&!focus){collapsed=false;layout();}showHelp(help.hidden);};
-  retry.onclick=()=>{showHelp(false);$('.discussion-video-controls button')?.click();};
+  retry.onclick=()=>{showHelp(false);$('.discussion-video-controls .team-link')?.click();};
   const divider=document.createElement('div');divider.className='review-divider';divider.tabIndex=0;
   divider.setAttribute('role','separator');divider.setAttribute('aria-orientation','vertical');
   divider.setAttribute('aria-label','调整视频和评论宽度');divider.title='拖动调整宽度，双击恢复默认';
@@ -150,9 +150,13 @@ const VideoReview=(()=>{
   function updateTime(){
    const t=currentTime(),stamp=BiliVideo.formatTime(t??seconds??0);
    const height=player?player.videoHeight:frameHeight;
-   const label=t==null?'未同步':'已同步 '+stamp+(height?' · '+height+'p':'');
-   if(info.textContent!==label){
+   const label=t==null?'未同步':'已同步 '+stamp,quality=t!=null&&height?' · '+height+'p':'';
+   if(info.textContent!==label+quality){
     info.textContent=label;
+    if(quality){
+     const resolution=document.createElement('span');
+     resolution.textContent=quality;info.append(resolution);
+    }
     info.classList.toggle('is-synced',t!=null);
    }
    info.title='P'+page+' · '+(t==null?'尚未收到播放时间，点击查看同步方法':'查看同步和画质详情');
