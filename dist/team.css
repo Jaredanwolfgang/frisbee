@@ -481,7 +481,24 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 .drill-note-panel{border-top:1px solid var(--line);padding:4px 14px 14px}
 .drill-note-panel>[data-j=write]{font-size:13px;margin-top:10px;min-height:44px}
 .drill-note-form-actions{display:flex;justify-content:flex-end;gap:8px}
-.discussion-video-controls{display:flex;flex-wrap:wrap;row-gap:0;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.discussion-video-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 6px;min-height:44px;container-type:inline-size}
+.discussion-video-controls .team-link svg{display:none}
+@container (max-width:324px){
+ .discussion-video-controls .team-link{justify-content:center;min-width:38px;padding:0}
+ .discussion-video-controls .team-link svg{display:block}
+ .discussion-video-controls .team-link span{display:none}
+}
+.discussion-media button[data-review=danmaku]{
+ display:inline-flex;align-items:center;flex:none;gap:6px;padding:4px 2px;white-space:nowrap;
+ border:0;background:none;color:#41644e;cursor:pointer;font:inherit;font-size:13px
+}
+[data-review=danmaku] span{display:flex;width:30px;height:18px;border-radius:12px;background:#7b8b81;padding:3px}
+[data-review=danmaku] span::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:white}
+[data-review=danmaku][aria-checked=true] span{background:#255a40}
+[data-review=danmaku][aria-checked=true] span::before{transform:translateX(12px)}
+@media(prefers-reduced-motion:no-preference){
+ [data-review=danmaku] span::before{transition:transform .16s ease}
+}
 .discussion-video-controls a,.discussion-video-controls button{font-size:13px;min-height:44px;display:inline-flex;align-items:center}
 .discussion-video-status{display:block;font-size:12px;color:var(--muted);line-height:1.6}
 .discussion-video-start{position:absolute;inset:0;border:0;border-radius:0;width:100%;height:100%;background:#eaf1e6;color:#3e6341;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;min-height:0}
@@ -816,8 +833,14 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .review-controls [data-review=help].is-synced::before{background:#52a777}
  .review-controls [data-review=help]::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
  .review-controls [data-review=help][aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
- .review-controls [data-review=panel]{margin-left:auto}
- @container (max-width:460px){
+ .review-controls .review-sent+button{margin-left:auto}
+ .review-controls button[data-review=danmaku]{padding-inline:7px}
+ .review-controls button[data-review=danmaku]:hover{background:#ebf2e6}
+ @container (max-width:365px){
+  .review-controls [data-review=help] span{display:none}
+  .review-controls button[data-review=danmaku]{padding-inline:2px}
+ }
+ @container (max-width:510px){
   .review-controls button:is([data-review=panel],[data-review=full]){font-size:0;gap:0;padding:6px;width:34px}
   .review-controls .review-sent{display:none}
  }
@@ -900,7 +923,9 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
   grid-column:1;grid-row:1;overflow:hidden;background:#111b16;padding:0 14px
  }
  .review-wide :is(.discussion-video-select label,button[data-review=help]){color:#e2ede5}
- .review-wide [data-review=help]:hover{background:#24362c}
+ .review-wide .review-controls button[data-review=danmaku]{color:#e2ede5}
+ .review-wide .review-controls button[data-review=danmaku][aria-checked=true] span{background:#4d9666}
+ .review-wide [data-review=help]:hover,.review-wide .review-controls button[data-review=danmaku]:hover{background:#24362c}
  .review-wide .discussion-media>[data-d=media],.review-wide .review-local{display:flex;flex-direction:column;flex:1;min-height:0}
  .review-wide.review-local-active [data-d=media]{display:none}
  .review-wide .discussion-player,.review-wide .review-local video{flex:1;min-height:0;height:100%;padding:0;aspect-ratio:auto}

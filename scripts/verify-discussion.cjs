@@ -4,6 +4,9 @@ for(const raw of ['', '1:60','1:2:99','-1','86401','Infinity','1.5','abc'])asser
 assert.equal(B.formatTime(85),'1:25');assert.equal(B.formatTime(3723),'1:02:03');
 const url=new URL(B.embed({key:'BV1B7411m7LV',page:2},85,2,true));
 assert.equal(url.origin,'https://player.bilibili.com');assert.equal(url.searchParams.get('p'),'2');assert.equal(url.searchParams.get('t'),'85');assert.equal(url.searchParams.get('autoplay'),'1');
+assert.equal(url.searchParams.get('danmaku'),'0');
+const withDanmaku=new URL(B.embed({key:'av123'},42,2,false,5678,true)).searchParams;
+assert.equal(withDanmaku.get('danmaku'),'1');assert.equal(withDanmaku.get('cid'),'5678');assert.equal(withDanmaku.get('autoplay'),'0');
 assert.equal(B.embed({key:'javascript:alert(1)'},1),'');assert.equal(B.embed({key:'BV1B7411m7LV'},-1),'');
 assert.equal(B.extractURL('【训练】 https://b23.tv/test 分享给你'),'https://b23.tv/test');
 assert.equal(B.extractURL('BV1B7411m7LV'),'https://www.bilibili.com/video/BV1B7411m7LV');
