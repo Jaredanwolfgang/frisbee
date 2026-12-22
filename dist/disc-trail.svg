@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 80" fill="none">
+  <!-- Three printed stripes curl up into the flight path of the disc. -->
+  <path d="M8 107C132 98 166 32 272 36C159 36 137 113 8 121Z" fill="#721e1b"/>
+  <path d="M-15 99C124 96 150 27 263 33C152 32 117 114-15 114Z" fill="#f06629"/>
+  <path d="M-22 91C99 94 153 20 257 30C153 25 115 104-22 103Z" fill="#ffac30"/>
+  <path d="M-14 87C103 88 144 20 251 28C145 24 105 97-14 94Z" fill="#ffe8ac"/>
+  <path d="M156 28Q191 18 221 21M191 52L252 44M211 56L242 50" stroke="#ffbd54" stroke-width="2" stroke-linecap="round"/>
+  <g transform="rotate(-14 286 32)">
+    <path d="M236 34C254 11 328 13 345 33L346 40C344 54 248 51 235 39Z" fill="#631517"/>
+    <path d="M232 29C248 7 326 10 341 29L342 35C340 47 242 45 231 34Z" fill="#ffc04a" stroke="#421819" stroke-width="2.5"/>
+    <path d="M232 29C248 7 326 10 341 29C313 24 260 23 232 29Z" fill="#fff5dc"/>
+    <ellipse cx="286.6" cy="31" rx="55" ry="6.7" stroke="#421819" stroke-width="2.4" fill="#8c2420"/>
+    <ellipse cx="286.6" cy="32.5" rx="46" ry="3.1" fill="#ffbe49"/>
+    <path d="M263 19Q295 10 322 21" stroke="#d26226" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <path d="M122 8Q123 21 135 22Q123 23 122 36Q121 23 109 22Q121 21 122 8ZM362 31Q363 40 372 41Q363 42 362 52Q361 42 352 41Q361 40 362 31Z" fill="#fff3d5"/>
+  <path d="M260 52Q261 59 268 60Q261 61 260 69Q259 61 252 60Q259 59 260 52ZM381 16L383 21L388 23L383 25L381 30L379 25L374 23L379 21Z" fill="#ffac30"/>
+</svg>

@@ -2,14 +2,24 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
-  <meta name="theme-color" content="#faf9f6"><meta name="description" content="队内共享的战术与 Drill：搜索、画跑位、分步演示。">
+  <meta name="theme-color" content="#a52d29"><meta name="description" content="队内共享的战术与 Drill：搜索、画跑位、分步演示。">
   <link rel="icon" type="image/png" sizes="256x256" href="tiga-logo.png">
   <link rel="apple-touch-icon" href="tiga-logo.png">
-  <title>Tiga战术库</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="team.css"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="markdown.css"><link rel="stylesheet" href="reactions.css">
+  <title>Tiga战术库</title><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="team.css"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="markdown.css"><link rel="stylesheet" href="reactions.css"><link rel="stylesheet" href="club.css">
 </head>
 <body>
   <aside id="startup-error" hidden role="alert"><span id="startup-error-detail"></span><button id="startup-retry">重新加载</button></aside><main class="workspace">
     <header class="topbar"><nav class="workspace-nav" aria-label="Tiga 工作区">
+      <!-- Use the logo's two brightness levels as the two inks. The original image is the fallback. -->
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+        <filter id="club-inks" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+          <feComponentTransfer>
+            <feFuncG type="table" tableValues=".65 .65 .65 .65 .65 .91 .91"/>
+            <feFuncB type="table" tableValues=".14 .14 .14 .14 .14 .68 .68"/>
+          </feComponentTransfer>
+        </filter>
+      </defs></svg>
       <img class="tiga-brand" src="tiga-logo.png" width="128" height="40" alt="Tiga">
 <div class="workspace-switcher" id="workspace-switcher"><button type="button" class="workspace-toggle" id="workspace-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="workspace-menu" aria-label="切换工作区，当前：Tiga 战术库"><span id="workspace-name">战术库</span><svg class="workspace-chevron" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></button>
 <div class="workspace-menu" id="workspace-menu" role="menu" aria-label="切换工作区" hidden><span class="workspace-menu-label" aria-hidden="true">工作区</span>

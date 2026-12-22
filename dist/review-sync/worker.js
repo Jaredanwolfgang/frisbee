@@ -77,9 +77,9 @@ chrome.runtime.onConnect.addListener(panel=>{
   loaded=tab.status==='complete';
   chrome.tabs.onUpdated.addListener(updated);
   chrome.tabs.onRemoved.addListener(removed);
-  const [html,css,reactions]=await Promise.all([asset('panel.html'),asset('panel.css'),asset('reactions.css')]);
+  const [html,palette,css,reactions]=await Promise.all([asset('panel.html'),asset('palette.css'),asset('panel.css'),asset('reactions.css')]);
   if(closed)return;
-  panel.postMessage({type:'template',html,css:css+'\n'+reactions});
+  panel.postMessage({type:'template',html,css:palette+'\n'+css+'\n'+reactions});
   ready=true;connect();
  }
  panel.onDisconnect.addListener(close);

@@ -1,0 +1,182 @@
+/* Club stationery. Display lettering is limited to short labels and scores. */
+@font-face {
+ font-family:"Fugaz One";
+ src:url("fonts/fugaz-one-latin.woff2") format("woff2");
+ font-weight:400;
+ font-display:swap;
+}
+:root {
+ --sport:"Fugaz One","PingFang SC","Microsoft YaHei",sans-serif;
+ --press:0 3px 0 #68351b20;
+ --rail:linear-gradient(90deg,var(--brick) 33%,#ef6828 33% 66%,var(--gold) 66%);
+}
+body {
+ background-image:radial-gradient(#9259230c .7px, transparent .9px);
+ background-size:5px 5px;
+}
+/* Extend the printed band into the gutters without expanding the viewport
+   or clipping menus. The disc and the halftone have no hit area. */
+body .workspace .topbar {
+ background-color:var(--brick);
+ border-bottom:0;
+ align-content:center;
+ padding-bottom:14px;
+}
+.workspace .topbar::before,.workspace .topbar::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ z-index:-1;
+}
+.workspace .topbar::before {
+ border-image:linear-gradient(var(--brick) calc(100% - 6px),
+  var(--gold) calc(100% - 6px) calc(100% - 2px),var(--brick-deep) 0) 0 fill / 0 / 0 100vw;
+}
+.workspace .topbar::after {
+ bottom:6px;
+ background:radial-gradient(#ffca6738 1.1px,transparent 1.3px) left center / 6px 6px;
+ -webkit-mask-image:linear-gradient(100deg,transparent,#0007 15%,transparent 55%,#0007 85%,transparent);
+ mask-image:linear-gradient(100deg,transparent,#0007 15%,transparent 55%,#0007 85%,transparent);
+}
+.tiga-brand {
+ filter:url("#club-inks") drop-shadow(2px 2px 0 #471514) drop-shadow(2px 2px 0 #771c18);
+}
+.topbar .workspace-switcher { border-color:#ffd29c69 }
+.topbar .workspace-toggle,.topbar .workspace-chevron { color:var(--cream) }
+.topbar .workspace-toggle { font-weight:800 }
+.topbar .workspace-toggle:is(:hover,[aria-expanded=true]) { background:var(--brick-deep);border-color:transparent }
+.topbar :is(.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,#new-btn,.more-menu>summary):focus-visible { outline:3px solid var(--gold);outline-offset:2px }
+.topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary) {
+ color:var(--cream);
+ background:#721a182e;
+ border-color:#ffddac80;
+ border-radius:9px;
+}
+.topbar .header-actions :is(.team-admin-btn[aria-pressed=true],.team-user-btn[aria-expanded=true],.more-menu[open]>summary) {
+ color:var(--on-gold);
+ background:var(--cream);
+}
+.topbar .team-avatar { background:var(--cream);color:var(--brick-deep) }
+.topbar .notification-dot,.team-nav [aria-current=page].has-alert::after,.stats-game-tabs [aria-selected=true].has-unread::after {
+ background:var(--gold);
+ color:var(--on-gold);
+ box-shadow:0 0 0 2px var(--brick-deep);
+}
+.topbar #new-btn { border-color:var(--gold);box-shadow:2px 3px 0 #501a16 }
+.workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu { box-shadow:3px 4px 0 #431b1540;border-color:#c8a289 }
+@media (min-width:601px) {
+ .workspace .topbar { height:76px;min-height:76px }
+ .topbar .workspace-toggle { font-size:16px!important }
+ .topbar .team-user-btn>span:last-child { max-width:clamp(4em,calc(100vw - 610px),8em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+}
+/* Leave space for the account name and edit controls on compact laptops. */
+@media (min-width:1120px) {
+ .workspace .topbar::after {
+  background:url("disc-trail.svg") center bottom / auto 100% no-repeat,
+   radial-gradient(#ffca671b 1.1px,transparent 1.3px) left center/6px 6px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 26% 74%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 26% 74%,transparent);
+ }
+}
+@media (max-width:600px) {
+ .tiga-brand { filter:url("#club-inks") drop-shadow(1.5px 2px 0 #541716) }
+ .topbar .header-actions :is(.team-user-btn:not([aria-expanded=true]),.team-admin-btn:not([aria-pressed=true]),.rules-header-actions .icon-btn) { background:transparent;border-color:transparent }
+ .topbar .header-actions #team-notifications { border-color:transparent;background:none }
+}
+@media (hover:hover) {
+ .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary):hover {
+  color:var(--cream);
+  background-color:var(--brick-deep);
+ }
+}
+
+/* A hard edge on the action and the active tab. No shadows on body copy. */
+.primary { border-color:#cf7b1b;font-weight:750;box-shadow:0 2px 0 #8d491d }
+.primary:not(:disabled):active,.topbar #new-btn:not(:disabled):active { box-shadow:none;translate:0 2px }
+.primary:disabled { box-shadow:none }
+.library>.search { margin-top:var(--page-gap,14px);background:var(--surface-soft);border-color:#c9aa84;box-shadow:var(--press) }
+.library>.search:focus-within { border-color:var(--focus);box-shadow:0 3px 0 var(--accent-line) }
+.library .search-icon { color:var(--brick) }
+.library .filter-options select { background:var(--surface-soft);color:var(--body-ink) }
+.library .tabs button,.team-nav button,.stats-game-tabs button { font-weight:650 }
+.library .tabs button.active,#team-overview .team-nav button[aria-current=page] {
+ background:var(--brick);
+ color:var(--cream);
+ box-shadow:0 2px 0 var(--brick-deep);
+}
+#kind-tabs [data-kind=drill],.kind-chip.drill,.team-eyebrow,.coach-eyebrow,.workspace-menu-label,
+.rule-chapter-grid span,.team-metric>strong,.team-more-metrics strong,.team-record-value>strong,
+.stats-game-card-side b,.stats-score strong {
+ font-family:var(--sport);
+ font-weight:400;
+ font-synthesis:none;
+}
+#kind-tabs [data-kind=drill] { font-size:16px!important }
+.team-eyebrow,.coach-eyebrow { color:var(--brick);letter-spacing:.09em }
+.library .list-heading { align-items:center;gap:12px }
+.library .list-heading::after {
+ content:"";
+ height:3px;
+ flex:1;
+ background:radial-gradient(circle,#ba966b 1px, transparent 1.3px) repeat-x left center / 5px 3px;
+}
+#list-title,.team-section-heading h2,.team-card h2,.creation-header h2,.rule-section-title h3 { font-weight:800;color:var(--ink) }
+#list-title,#list-count { font-size:14px }
+#list-count { order:1;white-space:nowrap;color:var(--accent-ink);font-family:var(--sport) }
+#list-title::before,.team-card h2::before,.creation-header h2::before,.team-section-heading h2::before {
+ content:"";
+ display:inline-block;
+ width:1.15em;
+ height:.9em;
+ margin:0 .55em 0 .16em;
+ transform:skew(-22deg);
+ vertical-align:-.04em;
+ background:var(--rail);
+}
+.card,.team-card,.team-metric,.stats-game-card,.team-player-card,.rule-chapter-grid,.rule-section {
+ border-color:#d4bc9e;
+ box-shadow:var(--press);
+}
+.library .card { background:var(--surface-soft) }
+.card .card-preview { border-bottom:1px solid #d4bc9e }
+.cards .card h3,.team-page-heading h1,.team-detail .stats-game-heading h2,
+.stats-game-card-main strong,.editor-head h2,.rule-chapter-grid strong { font-weight:750 }
+.card .kind-chip {
+ background:var(--brick);
+ color:var(--cream);
+ font-weight:650;
+ padding:2px 7px;
+ border-radius:4px;
+}
+.card .kind-chip.drill { background:var(--gold);color:var(--on-gold);font-weight:400 }
+.rule-chapter-grid span { color:var(--brick);font-size:15px!important }
+.team-metric>strong,.team-record-value>strong,.stats-game-card-side b { color:var(--brick) }
+#team-dashboard>.team-metrics .team-metric,.team-card,.team-player-card,.stats-game-card { background-color:var(--surface-soft) }
+.team-detail .stats-game-tabs button[aria-selected=true] { font-weight:750 }
+@media (max-width:600px) {
+ .card .card-preview { border-bottom:0;border-right:1px solid #d4bc9e }
+ .card .kind-chip { padding:2px 5px }
+ .card .card-heading { flex-wrap:nowrap }
+ .cards .card h3 { text-wrap:balance }
+ .team-detail .stats-game-head { background:var(--surface-soft);border-top:4px solid var(--brick) }
+ .team-detail .stats-game-tabs button[aria-selected=true] { border-bottom:3px solid var(--brick) }
+}
+@media (min-width:601px) {
+ .card .card-preview { border-right:0 }
+ .cards .card h3 { font-size:16px!important }
+}
+@media (min-width:940px) and (hover:hover) and (pointer:fine) {
+ .team-detail .stats-game-tabs button[aria-selected=true] {
+  background:var(--brick);color:var(--cream);box-shadow:0 2px 0 var(--brick-deep)
+ }
+}
+@media (hover:hover) and (pointer:fine) {
+ .library .card:hover,.team-player-card:hover,.stats-game-card:hover {
+  border-color:var(--brick);
+  box-shadow:0 4px 0 #85241f44;
+ }
+}
+@media (forced-colors:active) {
+ .tiga-brand { filter:none }
+}
