@@ -20,7 +20,7 @@ function buildCoreCatalog({route,advance}) {
   return {...meta,frames,category:meta.category||'防守战术',example:true,updated:1700000000000,catalogRevision:3};
  }
  return [
-  sequence({id:'basic-vertical',name:'竖排基础 · 队尾切入与衔接',english:'VERTICAL STACK · 2–5',category:'进攻战术',level:'基础',tags:['竖排 2–5','队尾发起','开放侧'],summary:'2 名控盘手 + 5 名纵深切入手，从队尾回切开始，分步连接下一传。',formation:'竖排 2–5：O1–O2 为控盘手；O3–O7 沿进攻方向排成纵列。',roles:manRoles,setup:'进攻方向向右。O1 持盘，O2 回传支援；O3–O7 在中路沿左右方向排列，两侧留出切入空间。本例约定向图下方逼防，绿色 O 为进攻、橙色 D 为防守；D1 负责限制图上侧传盘。'},vertO,vertD,[
+  sequence({id:'basic-vertical',name:'竖排基础 · 队尾切入与衔接',english:'VERTICAL STACK · 2–5',category:'进攻战术',level:'基础',tags:['竖排 2–5','队尾发起','开放侧'],summary:'2 名控盘手 + 5 名纵深切入手，从队尾回切开始，分步连接下一传。',formation:'竖排 2–5：O1–O2 为控盘手；O3–O7 沿进攻方向排成纵列。',roles:manRoles,setup:'进攻方向向右。O1 持盘，O2 回传支援；O3–O7 在中路沿左右方向排列，两侧留出切入空间。本例约定向图下方逼防，O 为进攻、D 为防守；D1 负责限制图上侧传盘。'},vertO,vertD,[
    ['队尾 O7 回切',[r(7,435,420,[{x:775,y:380}]),r(14,475,435,[{x:800,y:410}])],'O7 从队尾先拉开，再向开放侧回切。D7 跟随并争取接盘侧位置。O3–O6 暂不进入同一通道，O1 观察接盘窗口。'],
    ['第一传：O1 → O7',[p(1,395,420),r(7,395,420),r(14,420,390)],'O1 在 O7 的切入窗口打开时出盘，传向预计接盘点。O7 继续向盘移动完成接盘，D7 跟进成为新的持盘防守者。图中落点仅用于讲解，实际传盘需根据跑速留出提前量。'],
    ['O6 衔接，控盘手跟进',[r(6,650,420,[{x:730,y:375}]),r(13,680,440,[{x:760,y:400}]),r(1,355,325),r(8,380,300)],'O6 在第一传完成后进入下一窗口，D6 跟随；O1 前移建立后方支援，O2 留作另一回传点。O7 持盘等待窗口，其他人保持通道。'],
