@@ -16,9 +16,11 @@ def luminance(rgb):
 
 
 class PaletteTest(unittest.TestCase):
+    sheets = ('palette.css', 'styles.css')
+
     @classmethod
     def setUpClass(cls):
-        css = ''.join((DIST / f).read_text(encoding='utf-8') for f in ('palette.css', 'styles.css'))
+        css = ''.join((DIST / f).read_text(encoding='utf-8') for f in cls.sheets)
         cls.colors = dict(re.findall(r'--([\w-]+)\s*:\s*#([\da-fA-F]{6})\b', css))
         cls.colors['white'] = 'ffffff'
 
@@ -56,3 +58,10 @@ class PaletteTest(unittest.TestCase):
             (route, surface) for surface in ('field-mini', 'field-mini-end')
             for route in ('accent', 'field-mini-defense', 'field-mini-pass')
         ], 3)
+
+
+class ChristmasPaletteTest(PaletteTest):
+    sheets = PaletteTest.sheets + ('christmas.css',)
+
+    def test_christmas_tabs_and_logo(self):
+        self.check_pairs([('cream', 'accent'), ('gold', 'brick')], 4.5)

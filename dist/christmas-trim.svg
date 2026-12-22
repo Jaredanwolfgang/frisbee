@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 464 70" fill="none">
+  <defs>
+    <path id="star" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8" fill="#ffdf95"/>
+    <g id="spray">
+      <path d="M4 37Q32 42 79 35M41 38Q51 25 61 24M30 39Q49 50 64 49"
+            stroke="#e9ba62" stroke-width="1.4"/>
+      <path d="M21 38Q8 36 0 29Q13 28 21 38M36 39Q14 31 15 22Q26 22 36 39M41 37Q29 25 30 18Q42 24 41 37M50 36Q54 26 71 28Q63 35 50 36M28 40Q20 47 9 47Q13 41 28 40M39 44Q28 45 24 55Q36 54 39 44M47 42Q56 39 68 43Q58 49 47 42M47 48Q60 55 60 60Q48 58 47 48" fill="#87b795"/>
+      <path d="M48 29Q47 17 58 12Q58 22 48 29M68 38Q77 40 81 48Q70 45 68 38M27 40Q37 41 42 46" fill="#f4d58a"/>
+      <g fill="#eb5547" stroke="#651e19" stroke-width=".7">
+        <circle cx="41" cy="35" r="4"/><circle cx="47" cy="40" r="4.3"/><circle cx="38" cy="42" r="3.6"/>
+      </g>
+      <path d="M40 34h.2m5 5h.2m-9 2h.2" stroke="#ffd89c" stroke-width="2" stroke-linecap="round"/>
+      <use href="#star" x="73" y="16"/>
+      <use href="#star" x="91" y="57"/>
+      <use href="#star" transform="translate(123 9) scale(.53)"/>
+      <use href="#star" transform="translate(161 61) scale(.55)"/>
+      <path d="M14 16h.01M32 11h.01M84 26h.01M98 12h.01M145 57h.01M71 56h.01" stroke="#fffae3" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <use href="#spray"/>
+  <use href="#spray" transform="translate(464 0) scale(-1 1)"/>
+</svg>

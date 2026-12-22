@@ -1,0 +1,184 @@
+@font-face {
+ font-family:"Berkshire Swash";
+ src:url("fonts/berkshire-swash-latin.woff2") format("woff2");
+ font-weight:400;
+ font-display:swap;
+}
+
+/* Keep the wing image in flow so the switcher never moves between themes. */
+.theme-toggle {
+ position:relative;
+ display:flex;
+ align-items:center;
+ flex:none;
+ min-height:44px;
+ padding:0;
+ border:0;
+ border-radius:6px;
+ background:transparent;
+ color:var(--cream);
+ touch-action:manipulation;
+}
+.theme-toggle:focus-visible { outline:3px solid var(--gold);outline-offset:2px }
+.theme-toggle>* { pointer-events:none }
+.theme-spark { position:absolute;right:23%;top:-6px;color:#fff0bb }
+.holiday-card,.holiday-wordmark { display:none }
+@media (max-width:600px) {
+ .theme-spark { width:12px;height:12px;top:0 }
+}
+@media (hover:hover) {
+ .theme-toggle:hover .theme-spark { color:white;transform:rotate(22deg) scale(1.18) }
+}
+
+:root[data-theme=christmas] {
+ --lettering:"Berkshire Swash",Georgia,serif;
+ --paper:#faf6eb;
+ --surface-soft:#fffdf7;
+ --surface-muted:#f1eee1;
+ --line:#d5cdb6;
+ --divider:#ece8d8;
+ --ink:#172e29;
+ --body-ink:#34443c;
+ --muted:#596258;
+ --brick:#11483e;
+ --brick-deep:#092e29;
+ --cream:#fff3d5;
+ --gold:#ffce76;
+ --gold-hover:#ffdb94;
+ --gold-edge:#b98736;
+ --on-gold:#382014;
+ --accent:#a42a37;
+ --accent-ink:#872333;
+ --accent-soft:#f8e9e4;
+ --accent-faint:#fff7f3;
+ --accent-line:#d69a91;
+ --focus:#9e353e;
+ --selection:#ffdf9f;
+ --tap:#bd49382b;
+ --field-mini:#e2ecdf;
+ --field-mini-end:#ccdecc;
+ --field-mini-line:#89a18d;
+ --field-mini-pass:#364b42;
+ --press:0 3px 0 #244a361a;
+ --rail:linear-gradient(90deg,var(--brick) 33%,var(--gold) 33% 66%,var(--accent) 66%);
+}
+[data-theme=christmas] body {
+ background-image:repeating-linear-gradient(45deg,#5e492009 0 1px,transparent 1px 11px),
+  repeating-linear-gradient(-45deg,#5e492009 0 1px,transparent 1px 11px);
+ background-size:auto;
+}
+[data-theme=christmas] .workspace .topbar::before {
+ /* Paint just the gutters so the snow stays behind the controls. */
+ border-image:linear-gradient(var(--brick),var(--brick)) 0 1 / 0 100vw / 0 100vw;
+ background:radial-gradient(#fff8d742 1px,transparent 1.5px) 4px 7px / 51px 41px,
+  radial-gradient(#fff8d721 1px,transparent 1.5px) 7px 0 / 36px 25px;
+}
+[data-theme=christmas] .workspace .topbar::after {
+ inset:auto 0 0;
+ height:6px;
+ background:none;
+ -webkit-mask-image:none;
+ mask-image:none;
+ border-image:repeating-linear-gradient(-55deg,var(--accent) 0 9px,var(--cream) 9px 15px,
+  var(--brick) 15px 24px,var(--cream) 24px 28px,var(--gold) 28px 31px,var(--cream) 31px 35px) 0 fill / 0 / 0 100vw;
+}
+[data-theme=christmas] .topbar #new-btn:not(:active) { box-shadow:2px 3px 0 var(--brick-deep) }
+[data-theme=christmas] .primary { border-color:var(--gold-edge);box-shadow:0 2px 0 #935c2e }
+[data-theme=christmas] .primary:disabled { box-shadow:none }
+[data-theme=christmas] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page]) {
+ background:var(--accent);
+ box-shadow:0 2px 0 #701d29;
+}
+[data-theme=christmas] :is(.card,.team-card,.team-metric,.stats-game-card,.team-player-card,.rule-chapter-grid,.rule-section,.card .card-preview) {
+ border-color:var(--line);
+}
+[data-theme=christmas] .library>.search:not(:focus-within) { border-color:#c3b897 }
+[data-theme=christmas] .library .list-heading::after {
+ background:radial-gradient(circle,#8aa18b 1.1px,transparent 1.3px) repeat-x left center / 6px 3px;
+}
+[data-theme=christmas] :is(#kind-tabs [data-kind=drill],.kind-chip.drill,.team-eyebrow,.coach-eyebrow,.workspace-menu-label) {
+ font-family:var(--lettering);
+}
+[data-theme=christmas] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
+ width:1.4em;
+ height:1.1em;
+ vertical-align:-.16em;
+ transform:none;
+ background:url("holly.svg") center / contain no-repeat;
+}
+
+/* Large postcard and compact logo share one small transparent mascot. */
+.holiday-mascot,.holiday-wordmark::before {
+ background:url("christmas-tiga.webp") center / contain no-repeat;
+ filter:drop-shadow(1px 2px 0 #081c19a6);
+}
+@media (min-width:1120px) {
+ [data-theme=christmas] .holiday-card {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  /* Reserve room for the longest team name and editor actions. */
+  inset:0 350px 6px min(30%,350px);
+  margin-inline:auto;
+  max-width:464px;
+  background:url("christmas-trim.svg") center / contain no-repeat;
+  font:400 clamp(23px,2.2vw,30px)/1 var(--lettering);
+  color:var(--cream);
+  text-shadow:1px 2px #8c2632,2px 3px var(--brick-deep);
+  white-space:nowrap;
+  pointer-events:none;
+ }
+ .holiday-mascot { width:64px;height:64px;margin:0 8px }
+}
+@media (max-width:1119.98px) {
+ [data-theme=christmas] .theme-toggle :is(.tiga-brand,.theme-spark) { visibility:hidden }
+ [data-theme=christmas] .holiday-wordmark {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  inset:0;
+  font:400 34px/1 var(--lettering);
+  text-shadow:1px 2px #84202b,2px 3px var(--brick-deep);
+  color:var(--gold);
+ }
+ .holiday-wordmark::before { content:"";width:50%;height:56px }
+}
+@media (max-width:600px) {
+ [data-theme=christmas] .holiday-wordmark { font-size:clamp(17px,5.6vw,22px) }
+ .holiday-wordmark::before { height:44px }
+}
+
+/* Animate the artwork, never the hit target or the surrounding page. */
+@media (prefers-reduced-motion:no-preference) {
+ .theme-toggle.is-changing :is(.tiga-brand,.holiday-wordmark) { animation:tiga-flip .54s ease-out }
+ .theme-toggle.is-changing::after {
+  content:"✦";
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:var(--gold);
+  font:17px/1 Georgia,serif;
+  text-shadow:-29px -10px var(--cream),28px -10px var(--gold),20px 12px var(--cream),-18px 15px var(--gold);
+  animation:tiga-sparkle .75s ease-out both;
+  pointer-events:none;
+ }
+ .is-changing + .holiday-card .holiday-mascot { animation:tiga-arrive .68s cubic-bezier(.22,.7,.32,1) }
+}
+@keyframes tiga-flip {
+ from { transform:perspective(320px) rotateY(-86deg) scale(.7) }
+ 65% { transform:perspective(320px) rotateY(12deg) scale(1.07) }
+ to { transform:perspective(320px) rotateY(0) scale(1) }
+}
+@keyframes tiga-sparkle {
+ from { opacity:0;transform:scale(.3) rotate(-20deg) }
+ 24% { opacity:1 }
+ to { opacity:0;transform:scale(1.75) rotate(18deg) }
+}
+@keyframes tiga-arrive {
+ from { opacity:0;transform:translate(90px,20px) rotate(26deg) scale(.2) }
+ 60% { opacity:1;transform:translate(-6px,-3px) rotate(-9deg) scale(1.15) }
+ to { transform:none }
+}
