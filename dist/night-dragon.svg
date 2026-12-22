@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 224" shape-rendering="crispEdges">
+  <title>抱着飞盘的小夜龙</title>
+  <!-- Seven-unit grid. Each wing, ear and paw is mirrored across the disc. -->
+  <defs>
+    <g id="wing">
+      <path fill="#509989" d="M0 12h7v1h4v2h3v2h3v8h-5v-2H9v-2H6v-1H4v2H2v2H1v-6H0z"/>
+      <path fill="#101721" d="M1 13h6v1h4v2h3v2h2v6h-3v-2H9v-2H6v-1H3v1H2v-3H1z"/>
+      <path fill="#295355" d="M3 14h3v1h3v1h2v2h2v2h-2v-1H8v-1H5v-2H3z"/>
+      <path fill="#4eda96" d="M3 14h3v1H3zm4 2h2v1H7z"/>
+    </g>
+    <g id="face">
+      <path fill="#6ab59c" d="M28 4h-3V3h-2v2h-3V3h-2V2h-2V1h-5v5h1v3h1v2h-2v-1H8v4h1v2h2v4h1v2h2v2h3v2h4v1h7z"/>
+      <path fill="#080e16" d="M28 5h-4v1h-5V4h-2V3h-2V2h-3v4h1v3h1v3h-3v-1H9v3h1v1h2v5h1v2h2v1h2v2h5v1h6z"/>
+      <path fill="#1d2836" d="M28 6h-8v1h-3V5h-2V4h-2v2h1v3h2v2h-2v3h-1v5h1v2h2v1h3v1h4v1h5z"/>
+      <path fill="#2e4251" d="M13 4h2v1h2v2h-2V6h-2zm3 6h2V8h3V7h7v2h-5v1h-4v1h-3z"/>
+      <path fill="#476574" d="M21 7h4v1h-4zm-3 1h2v1h-2zm-3-3h1v1h-1z"/>
+      <path fill="#101721" d="M15 12h2v-1h6v1h2v2h1v5h-1v2h-3v1h-5v-1h-2v-2h-1v-5h1z"/>
+      <path fill="#91f658" d="M16 13h2v-1h5v1h1v2h1v4h-2v1h-6v-1h-1v-1h-1v-4h1z"/>
+      <path fill="#d7ff86" d="M16 17h2v1h6v1h-2v1h-4v-1h-2z"/>
+      <path fill="#060b11" d="M19 13h4v1h1v4h-1v1h-4v-1h-1v-4h1z"/>
+      <rect x="18" y="13" width="2" height="2" fill="#fff"/>
+      <rect x="22" y="17" width="1" height="1" fill="#d7ff86"/>
+      <path fill="#da8397" d="M15 20h2v1h-2zm3 1h1v1h-1z"/>
+      <path fill="#05090d" d="M26 19h1v1h-1zm-3 2h2v1h3v1h-3v-1h-2z"/>
+      <rect x="24" y="22" width="1" height="1" fill="#c4e8df"/>
+    </g>
+    <g id="paw">
+      <path fill="#0c1119" d="M16 24h2v-1h5v1h2v4h-1v1h-7v-1h-1z"/>
+      <path fill="#334657" d="M17 25h2v-1h3v1h2v2h-7z"/>
+      <path fill="#9dcfbe" d="M18 26h1v2h-1zm2 0h1v2h-1zm2 0h1v2h-1z"/>
+    </g>
+  </defs>
+  <g transform="scale(7)">
+    <use href="#wing"/><use href="#wing" transform="translate(56) scale(-1 1)"/>
+    <use href="#face"/><use href="#face" transform="translate(56) scale(-1 1)"/>
+    <path fill="#37ba89" d="M10 27h3v-1h4v-1h22v1h4v1h3v3h-4v1H14v-1h-4z"/>
+    <path fill="#d1ffae" d="M11 27h5v-1h24v1h5v1H11z"/>
+    <path fill="#94ff55" d="M14 28h28v1H14z"/>
+    <rect x="18" y="29" width="20" height="1" fill="#1c554d"/>
+    <use href="#paw"/><use href="#paw" transform="translate(56) scale(-1 1)"/>
+    <path fill="#a1fa70" d="M46 1h2v1h1V2h2v3h-1v1h-1v1h-1V6h-1V5h-1z"/>
+    <path fill="#62dbc9" d="M5 4h1v2h2v1H6v2H5V7H3V6h2zm46 4h1v1h1v1h-1v1h-1v-1h-1V9h1z"/>
+  </g>
+</svg>

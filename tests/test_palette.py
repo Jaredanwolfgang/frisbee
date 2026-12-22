@@ -17,6 +17,9 @@ def luminance(rgb):
 
 class PaletteTest(unittest.TestCase):
     sheets = ('palette.css', 'styles.css')
+    on_accent = 'white'
+    field_number = 'ink'
+    masthead = 'brick'
 
     @classmethod
     def setUpClass(cls):
@@ -33,23 +36,23 @@ class PaletteTest(unittest.TestCase):
     def test_reading_and_controls(self):
         self.check_pairs([
             (fg, bg) for fg in ('ink', 'muted', 'body-ink')
-            for bg in ('white', 'surface-soft', 'paper', 'surface-muted', 'accent-soft')
+            for bg in ('surface', 'surface-soft', 'paper', 'surface-muted', 'accent-soft')
         ] + [
             ('mention', 'mention-soft'), ('timestamp', 'timestamp-soft'),
             ('warm', 'warm-soft'), ('danger', 'mention-soft'),
-            ('cream', 'brick'), ('cream', 'brick-deep'),
-            ('on-gold', 'gold'), ('on-gold', 'gold-hover'), ('white', 'danger'),
-            ('accent-ink', 'accent-soft'), ('accent', 'accent-soft'), ('white', 'accent'),
+            ('cream', self.masthead), ('cream', 'brick-deep'),
+            ('on-gold', 'gold'), ('on-gold', 'gold-hover'), (self.on_accent, 'danger'),
+            ('accent-ink', 'accent-soft'), ('accent', 'accent-soft'), (self.on_accent, 'accent'),
             ('night-ink', 'night-raised'), ('night-accent', 'night-raised'),
         ], 4.5)
 
     def test_focus_ring(self):
-        self.check_pairs([('focus', bg) for bg in ('white', 'paper', 'accent-soft')], 3)
+        self.check_pairs([('focus', bg) for bg in ('surface', 'paper', 'accent-soft')], 3)
 
     def test_board(self):
         self.check_pairs([
-            ('ink', 'field-run'), ('ink', 'field-defense'),
-            ('white', 'accent'), ('white', 'field-mini-defense'),
+            (self.field_number, 'field-run'), (self.field_number, 'field-defense'),
+            (self.on_accent, 'accent'), (self.on_accent, 'field-mini-defense'),
         ], 4.5)
         self.check_pairs([
             (route, surface) for surface in ('field', 'field-end')
@@ -65,3 +68,16 @@ class ChristmasPaletteTest(PaletteTest):
 
     def test_christmas_tabs_and_logo(self):
         self.check_pairs([('cream', 'accent'), ('gold', 'brick')], 4.5)
+
+
+class NightPaletteTest(PaletteTest):
+    sheets = PaletteTest.sheets + ('night.css',)
+    on_accent = field_number = 'on-gold'
+    masthead = 'masthead'
+
+    def test_night_code_and_review(self):
+        self.check_pairs([
+            ('accent', 'surface'), ('accent', 'surface-muted'), ('muted', 'timestamp-soft'),
+            ('timestamp', 'surface'), ('warm', 'surface'), ('danger', 'surface'),
+            ('ink', 'selection'), ('on-gold', 'timestamp'), ('brick', 'surface-soft'),
+        ], 4.5)

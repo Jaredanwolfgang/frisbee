@@ -5,42 +5,53 @@
   const key = 'tiga:theme:v1';
   const root = document.documentElement;
   const color = document.querySelector('meta[name="theme-color"]');
-  const originalColor = color.content;
-  let button;
+  const themes = [
+    {id: 'classic', label: '经典', color: color.content},
+    {id: 'christmas', label: '圣诞', color: '#11483e'},
+    {id: 'night', label: '夜龙', color: '#0a1012'}
+  ];
+  let button, current = themes[0];
 
-  function apply(christmas) {
-    if (christmas) root.dataset.theme = 'christmas';
-    else delete root.dataset.theme;
-    color.content = christmas ? '#11483e' : originalColor;
+  function next(theme) {
+    return themes[(themes.indexOf(theme) + 1) % themes.length];
+  }
+
+  function apply(id) {
+    current = themes.find(item => item.id === id) || themes[0];
+    if (current.id === 'classic') delete root.dataset.theme;
+    else root.dataset.theme = current.id;
+    color.content = current.color;
     if (button) {
-      button.setAttribute('aria-pressed', String(christmas));
-      button.title = christmas ? '切换到经典主题' : '切换到圣诞主题';
+      button.title = '切换到' + next(current).label + '主题';
+      button.setAttribute('aria-label', 'Tiga ' + current.label + '主题，' + button.title);
     }
   }
 
   function toggle() {
-    const christmas = root.dataset.theme !== 'christmas';
-    apply(christmas);
-    try { localStorage.setItem(key, christmas ? 'christmas' : 'classic'); }
+    const id = next(current).id;
+    apply(id);
+    try { localStorage.setItem(key, id); }
     catch { /* Storage may be disabled. Keep the choice for this page. */ }
     if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       button.classList.add('is-changing');
     }
   }
 
-  try { apply(localStorage.getItem(key) === 'christmas'); }
+  try { apply(localStorage.getItem(key)); }
   catch { /* Use the default theme. */ }
 
   document.addEventListener('DOMContentLoaded', () => {
     button = document.getElementById('theme-toggle');
-    apply(root.dataset.theme === 'christmas');
+    apply(root.dataset.theme);
     if (typeof bindTap === 'function') bindTap(button, toggle);
     else button.addEventListener('click', toggle);
-    button.addEventListener('animationend', event => {
+    function stopEffect(event) {
       if (event.animationName === 'tiga-sparkle') button.classList.remove('is-changing');
-    });
+    }
+    button.addEventListener('animationend', stopEffect);
+    button.addEventListener('animationcancel', stopEffect);
   });
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) apply(event.newValue === 'christmas');
+    if (event.key === key || event.key === null) apply(event.newValue);
   });
 })();

@@ -28,7 +28,7 @@
 .drill-note-form label.md-field-label{display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:6px}
 .md-field-label>.md-format-toggle{grid-column:2;grid-row:1;justify-self:end}
 .md-field-label>.md-editor{grid-column:1/-1;grid-row:2}
-.md-format-panel{position:absolute;z-index:9;left:8px;right:8px;max-height:min(260px,45dvh);overflow:auto;padding:8px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 5px 20px #24272820}
+.md-format-panel{position:absolute;z-index:9;left:8px;right:8px;max-height:min(260px,45dvh);overflow:auto;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:0 5px 20px #24272820}
 .md-format-panel.is-inline{position:relative;inset:auto;width:100%;min-height:0;flex:0 1 auto;box-shadow:none;margin:0;overscroll-behavior:contain}
 .discussion-composer>.md-format-panel.is-inline{max-width:420px;align-self:flex-end}
 .discussion-composer.is-formatting{flex-shrink:1;max-height:100%}
@@ -82,7 +82,7 @@ html.keyboard-open .discussion-composer .discussion-context:not([hidden])~.discu
 .discussion-composer .discussion-context{flex-wrap:wrap}
 .discussion-visibility{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
 .discussion-replying:not([hidden])+.discussion-visibility{order:1;flex-basis:100%}
-.discussion-visibility button{flex:none;min-height:32px;border:1px solid var(--line);background:white;color:var(--body-ink);border-radius:6px;padding:4px 8px;font:inherit;font-size:13px;touch-action:manipulation}
+.discussion-visibility button{flex:none;min-height:32px;border:1px solid var(--line);background:var(--surface);color:var(--body-ink);border-radius:6px;padding:4px 8px;font:inherit;font-size:13px;touch-action:manipulation}
 .discussion-visibility button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent-line);font-weight:650}
 .discussion-visibility button[data-d=privacy][aria-pressed=true]{background:var(--warm-soft);color:var(--warm);border-color:#ce9c68}
 .discussion-visibility button{min-width:48px}
