@@ -482,6 +482,19 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
 .drill-note-panel>[data-j=write]{font-size:13px;margin-top:10px;min-height:44px}
 .drill-note-form-actions{display:flex;justify-content:flex-end;gap:8px}
 .discussion-video-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 6px;min-height:44px;container-type:inline-size}
+.danmaku-reload{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;width:min(100%,380px);margin:0 0 8px auto;
+ padding:4px 6px 4px 10px;background:#edf3e9;border-radius:8px;color:#405b49;font-size:13px;line-height:1.45
+}
+.danmaku-reload span{flex:1;min-width:0}
+.danmaku-reload button{padding:5px 8px;min-height:36px;font-size:13px;white-space:nowrap;background:#255a40;border:0;border-radius:7px;color:white}
+.danmaku-reload button:last-child{min-width:32px;padding:4px;background:none;color:#405b49;font-size:20px}
+.review-wide .danmaku-reload{background:#263930;color:#e2ede5}
+.review-wide .danmaku-reload button:last-child{color:#e2ede5}
+@media (pointer:coarse){
+ .danmaku-reload button{min-height:44px}
+ .danmaku-reload button:last-child{min-width:40px}
+}
 .discussion-video-controls .team-link svg{display:none}
 @container (max-width:324px){
  .discussion-video-controls .team-link{justify-content:center;min-width:38px;padding:0}
@@ -833,7 +846,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
  .review-controls [data-review=help].is-synced::before{background:#52a777}
  .review-controls [data-review=help]::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
  .review-controls [data-review=help][aria-expanded=true]::after{transform:translateY(1px) rotate(225deg)}
- .review-controls .review-sent+button{margin-left:auto}
+ .review-controls .review-sent+button,.review-collapsed .review-controls [data-review=panel]{margin-left:auto}
  .review-controls button[data-review=danmaku]{padding-inline:7px}
  .review-controls button[data-review=danmaku]:hover{background:#ebf2e6}
  @container (max-width:365px){
@@ -908,7 +921,7 @@ body:not(.stats-mode):not(.trainings-mode) #team-notifications{display:none}
   grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) fit-content(70%)
  }
  .discussion-view.review-collapsed .discussion-media:not([hidden]){grid-row:1;grid-column:1;padding:0 14px;border-bottom:1px solid var(--line)}
- .review-collapsed .discussion-media>:not(.review-controls),.review-collapsed .review-divider{display:none}
+ .review-collapsed .discussion-media>:not(.review-controls),.review-collapsed .review-divider,.review-collapsed .review-controls [data-review=danmaku]{display:none}
  .team-detail .discussion-view.review-collapsed .discussion-list,
  .team-detail .discussion-view.review-collapsed :is(.discussion-composer,.discussion-login){
   grid-column:1;grid-row:2;width:min(100%,960px);margin-inline:auto

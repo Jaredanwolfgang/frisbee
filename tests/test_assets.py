@@ -44,6 +44,8 @@ class AssetTest(unittest.TestCase):
     self.assertEqual(manifest['content_scripts'][0]['matches'],['https://player.bilibili.com/player.html*'])
     self.assertEqual(manifest['content_scripts'][1]['matches'],['https://www.bilibili.com/video/*'])
     self.assertEqual(manifest['content_scripts'][2]['matches'],['https://jaredan.site/frisbee/*'])
+    for i in (0,2):
+     self.assertEqual(manifest['content_scripts'][i]['run_at'],'document_start')
     self.assertEqual(manifest['permissions'],['sidePanel'])
     self.assertEqual(manifest['host_permissions'],['https://jaredan.site/*'])
     self.assertEqual(manifest['side_panel']['default_path'],'panel.html')
