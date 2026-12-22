@@ -1,11 +1,9 @@
 /* One type scale for the UI; field SVG labels and icon glyphs keep their geometry. */
-@font-face{font-family:Tiga;src:url('fonts/oxanium-latin-700.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
 :root{
  --type-page:22px;--type-dialog:20px;--type-section:16px;--type-card:15px;
  --type-body:14px;--type-reading:15px;--type-control:14px;--type-meta:12px;--type-caption:11px;
 }
 body{font-size:var(--type-body);line-height:1.5}
-.tiga-brand>span{font-family:Tiga,'Arial Black',sans-serif;font-size:26px;font-weight:700;line-height:1;letter-spacing:.025em;display:inline-block;transform:skewX(-6deg)}
 /* Text roles deliberately override the older, per-screen size declarations. */
 .team-page-heading h1,.team-personal-banner h2,#coach-intro h3{font-size:var(--type-page)!important;font-weight:650;line-height:1.35}
 .creation-header h2,.create-form h2,.help-content h2,#auth-form h2,.share-content h2,.delete-content h2,
@@ -94,7 +92,6 @@ body small,.stats-game-heading span,.stats-game-card-main span,.stats-game-card-
 @media(max-width:600px){
  :root{--type-page:20px;--type-dialog:18px;--type-body:15px;--type-reading:16px}
  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
- .tiga-brand>span{font-size:23px}
  .topbar .workspace-nav{flex-basis:188px}
  .workspace-toggle{font-size:13px!important}
  .board-actions button,#editor.phone-viewing .board-column:not(.board-fullscreen) #fullscreen-btn{font-size:0!important}
