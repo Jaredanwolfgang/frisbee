@@ -1,12 +1,5 @@
 /* Club stationery. Display lettering is limited to short labels and scores. */
-@font-face {
- font-family:"Fugaz One";
- src:url("fonts/fugaz-one-latin.woff2") format("woff2");
- font-weight:400;
- font-display:swap;
-}
 :root {
- --sport:"Fugaz One","PingFang SC","Microsoft YaHei",sans-serif;
  --press:0 3px 0 #68351b20;
  --rail:linear-gradient(90deg,var(--brick) 33%,#ef6828 33% 66%,var(--gold) 66%);
 }
@@ -39,9 +32,6 @@ body .workspace .topbar {
  -webkit-mask-image:linear-gradient(100deg,transparent,#0007 15%,transparent 55%,#0007 85%,transparent);
  mask-image:linear-gradient(100deg,transparent,#0007 15%,transparent 55%,#0007 85%,transparent);
 }
-.tiga-brand {
- filter:url("#club-inks") drop-shadow(2px 2px 0 #471514) drop-shadow(2px 2px 0 #771c18);
-}
 .topbar .workspace-switcher { border-color:#ffd29c69 }
 .topbar .workspace-toggle,.topbar .workspace-chevron { color:var(--cream) }
 .topbar .workspace-toggle { font-weight:800 }
@@ -66,6 +56,7 @@ body .workspace .topbar {
 .topbar #new-btn { border-color:var(--gold);box-shadow:2px 3px 0 #501a16 }
 .workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu { box-shadow:3px 4px 0 #431b1540;border-color:#c8a289 }
 @media (min-width:601px) {
+ .topbar .tiga-brand { filter:url("#club-inks") drop-shadow(2px 2px 0 #471514) drop-shadow(2px 2px 0 #771c18) }
  .workspace .topbar { height:76px;min-height:76px }
  .topbar .workspace-toggle { font-size:16px!important }
  .topbar .team-user-btn>span:last-child { max-width:clamp(4em,calc(100vw - 610px),8em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
@@ -80,7 +71,6 @@ body .workspace .topbar {
  }
 }
 @media (max-width:600px) {
- .tiga-brand { filter:url("#club-inks") drop-shadow(1.5px 2px 0 #541716) }
  .topbar .header-actions :is(.team-user-btn:not([aria-expanded=true]),.team-admin-btn:not([aria-pressed=true]),.rules-header-actions .icon-btn) { background:transparent;border-color:transparent }
  .topbar .header-actions #team-notifications { border-color:transparent;background:none }
 }
@@ -178,5 +168,5 @@ body .workspace .topbar {
  }
 }
 @media (forced-colors:active) {
- .tiga-brand { filter:none }
+ .topbar .tiga-brand { filter:none }
 }

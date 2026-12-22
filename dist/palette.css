@@ -1,5 +1,12 @@
 /* Tiga club colors. Keep the saturated inks on the masthead and actions. */
-:root{
+@font-face {
+ font-family:"Fugaz One";
+ src:url("fonts/fugaz-one-latin.woff2") format("woff2");
+ font-weight:400;
+ font-display:swap;
+}
+:root {
+ --sport:"Fugaz One","PingFang SC","Microsoft YaHei",sans-serif;
  --paper:#faf4e7;
  --surface-soft:#fffcf6;
  --surface-muted:#f6efdf;
@@ -12,7 +19,6 @@
  --brick-deep:#6c1918;
  --cream:#fff5dc;
  --gold:#ffac30;
- --gold-light:#ffd079;
  --gold-hover:#ffbd54;
  --gold-edge:#d0851e;
  --on-gold:#341c13;
@@ -34,4 +40,11 @@
  --timestamp-soft:#e7f1f9;
  --timestamp-line:#86aac4;
  accent-color:var(--accent);
+}
+
+/* The side panel and the floating window use the same two inks as the site. */
+.club-filter { position:absolute;width:0;height:0 }
+.tiga-brand { filter:url("#club-inks") drop-shadow(1.5px 2px 0 #541716) }
+@media (forced-colors:active) {
+ .tiga-brand { filter:none }
 }

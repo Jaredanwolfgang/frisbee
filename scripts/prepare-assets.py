@@ -1,5 +1,6 @@
 """Create versioned asset URLs from a pushed checkout, without changing source files."""
 from pathlib import Path
+import base64
 import hashlib
 import json
 import re
@@ -42,10 +43,13 @@ def prepare(directory):
         copy.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(file,copy)
     with zipfile.ZipFile(target/'tiga-review-sync.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr('panel.html', panel)
-        for name in ('discussion-text.js','lite-markdown.js','reactions.js','palette.css','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt'):
+        # Picture-in-picture imports the panel into an about:blank document.
+        # A relative logo URL there would resolve against the host site.
+        logo = base64.b64encode((root/'tiga-logo.png').read_bytes())
+        archive.writestr('panel.html', panel.replace(b'src="tiga-logo.png"', b'src="data:image/png;base64,' + logo + b'"'))
+        for name in ('discussion-text.js','lite-markdown.js','reactions.js','palette.css','reactions.css','fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt'):
             archive.writestr(name, (root/name).read_bytes())
-        for name in ('manifest.json','clock.js','worker.js','native.js','reminders.js','panel.css','panel.js','sidebar.js','team.js','post.js','threads.js','composer.js'):
+        for name in ('manifest.json','tiga-mark.png','clock.js','worker.js','native.js','reminders.js','panel.css','panel.js','sidebar.js','team.js','post.js','threads.js','composer.js'):
             archive.writestr(name, (root/'review-sync'/name).read_bytes())
     bundle = '\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in scripts)
     (target/'bundle.js').write_text(bundle)

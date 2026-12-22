@@ -1,3 +1,4 @@
+import base64
 import importlib.util
 import json
 import re
@@ -23,7 +24,7 @@ class AssetTest(unittest.TestCase):
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())
-   club=(root/'club.css').read_text()
+   club=(root/'palette.css').read_text()+(root/'club.css').read_text()
    for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg']:
     if not name.endswith('.txt'):self.assertIn(name,club)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
@@ -41,10 +42,10 @@ class AssetTest(unittest.TestCase):
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))
    with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
-    names=['clock.js','manifest.json','native.js','panel.css','panel.html','panel.js','reminders.js','worker.js']
+    names=['clock.js','manifest.json','native.js','panel.css','tiga-mark.png','panel.js','reminders.js','worker.js']
     names.extend(['post.js','sidebar.js','team.js','threads.js','composer.js'])
-    shared=['discussion-text.js','lite-markdown.js','reactions.js','palette.css','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
-    self.assertEqual(sorted(archive.namelist()),sorted(names+shared))
+    shared=['discussion-text.js','lite-markdown.js','reactions.js','palette.css','reactions.css','fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt']
+    self.assertEqual(sorted(archive.namelist()),sorted(names+shared+['panel.html']))
     for name in shared:
      self.assertEqual(archive.read(name),(root/name).read_bytes())
     for name in names:
@@ -58,6 +59,15 @@ class AssetTest(unittest.TestCase):
      self.assertEqual(manifest['content_scripts'][i]['run_at'],'document_start')
     self.assertEqual(manifest['permissions'],['sidePanel'])
     self.assertEqual(manifest['host_permissions'],['https://jaredan.site/*'])
+    self.assertEqual(manifest['action']['default_icon'],'tiga-mark.png')
+    self.assertEqual(manifest['icons']['128'],'tiga-mark.png')
+    self.assertEqual(archive.read('tiga-mark.png')[16:24],(128).to_bytes(4,'big')*2)
+    self.assertNotIn('tiga-icon.svg',archive.namelist())
+    panel=(root/'review-sync/panel.html').read_bytes()
+    logo=base64.b64encode((root/'tiga-logo.png').read_bytes())
+    self.assertEqual(archive.read('panel.html'),panel.replace(b'src="tiga-logo.png"',b'src="data:image/png;base64,'+logo+b'"'))
+    self.assertIn(b'src="data:image/png;base64,',archive.read('panel.html'))
+    self.assertIn('下载 Tiga 同步扩展 '+manifest['version'],(root/'video-review.js').read_text())
     self.assertEqual(manifest['side_panel']['default_path'],'panel.html')
     self.assertLess(order.index('review-sync/reminders.js'),order.index('video-review.js'))
    self.assertEqual(assets.prepare(root),first)
