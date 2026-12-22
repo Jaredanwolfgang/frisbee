@@ -35,25 +35,40 @@ function load(saved, {blocked = false, reduced = false} = {}) {
 
 const page = load('unknown');
 assert.equal(page.initial, undefined);
+assert.match(page.button.title, /圣诞/);
 page.listeners.tap();
-assert.equal(page.button['aria-pressed'], 'true');
+assert.equal(page.dataset.theme, 'christmas');
 assert.equal(page.meta.content, '#11483e');
 assert.ok(page.classes.has('is-changing'));
 page.listeners.animationend({animationName: 'tiga-sparkle'});
 assert.equal(page.classes.size, 0);
+
 const restored = load(page.saved());
 assert.equal(restored.initial, 'christmas');
-assert.equal(restored.button['aria-pressed'], 'true');
+assert.match(restored.button.title, /夜龙/);
 restored.listeners.tap();
-assert.equal(restored.meta.content, '#a52d29');
-assert.equal(restored.button['aria-pressed'], 'false');
-assert.equal(load(restored.saved()).initial, undefined);
-page.listeners.storage({key: 'tiga:theme:v1', newValue: restored.saved()});
+assert.equal(restored.dataset.theme, 'night');
+assert.equal(restored.meta.content, '#0a1012');
+assert.match(restored.button['aria-label'], /夜龙.*经典/);
+restored.listeners.animationcancel({animationName: 'tiga-sparkle'});
+assert.equal(restored.classes.size, 0);
+const night = load(restored.saved());
+assert.equal(night.initial, 'night');
+night.listeners.tap();
+assert.equal(night.meta.content, '#a52d29');
+assert.equal(load(night.saved()).initial, undefined);
+
+page.listeners.storage({key: 'tiga:theme:v1', newValue: 'night'});
+assert.equal(page.dataset.theme, 'night');
+page.listeners.storage({key: 'other', newValue: null});
+assert.equal(page.dataset.theme, 'night');
+page.listeners.storage({key: null, newValue: null});
 assert.equal(page.dataset.theme, undefined);
-assert.equal(page.button['aria-pressed'], 'false');
 
 const limited = load(null, {blocked: true, reduced: true});
 limited.listeners.tap();
 assert.equal(limited.dataset.theme, 'christmas');
+limited.listeners.tap();
+assert.equal(limited.dataset.theme, 'night');
 assert.equal(limited.classes.size, 0);
-console.log('Theme switching, persistence, storage restrictions and reduced motion OK');
+console.log('Three-theme cycle, persistence, storage restrictions and reduced motion OK');

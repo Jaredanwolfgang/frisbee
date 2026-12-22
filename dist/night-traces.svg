@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 418 68" fill="none">
+  <defs>
+    <g id="bus" stroke-linejoin="round">
+      <path stroke="#245246" d="M0 33h29l10-10h29l9-9h30l10 10h23M26 50h37l10-10h23l15 15h21l9-9h8M78 57h14M98 8h13"/>
+      <path stroke="#428763" d="M44 33h36l8-8h14l9 9h38M118 46h9l7-7h10M120 14h10l5 5h11"/>
+      <path stroke="#5dce91" d="M96 40l15 15h7M57 33h18M118 24h12"/>
+      <g fill="#84ef9b"><path d="M53 31h4v4h-4zM93 38h4v4h-4zM119 12h4v4h-4zM127 53h4v4h-4z"/></g>
+      <path fill="#32765b" d="M12 48h4v4h-4zm7 0h4v4h-4zm13-31h3v3h-3zm45 38h4v4h-4z"/>
+    </g>
+  </defs>
+  <use href="#bus"/><use href="#bus" transform="translate(418) scale(-1 1)"/>
+</svg>

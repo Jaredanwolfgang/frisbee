@@ -1,0 +1,248 @@
+/* Night Dragon. Keep the phosphor colors for actions and field marks. */
+.night-banner,.night-wordmark { display:none }
+:root[data-theme=night] {
+ color-scheme:dark;
+ --sport:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+ --masthead:#0a1012;
+ --paper:#090d10;
+ --surface:#121a1f;
+ --surface-soft:#11191d;
+ --surface-muted:#192329;
+ --overlay-surface:#121a1ff7;
+ --line:#304147;
+ --divider:#233238;
+ --ink:#eef6f2;
+ --body-ink:#cbd9d6;
+ --muted:#9eafaf;
+ --brick:#9ff46c;
+ --brick-deep:#19322c;
+ --cream:#e9f8ef;
+ --gold:#a9fa68;
+ --gold-hover:#c3ff95;
+ --gold-edge:#79c94b;
+ --on-gold:#0c1a12;
+ --accent:#9bf576;
+ --accent-ink:#a6ed9f;
+ --accent-soft:#1d372b;
+ --accent-faint:#14271f;
+ --accent-line:#426e50;
+ --focus:#88ee8b;
+ --selection:#2a5944;
+ --tap:#90fa6926;
+ --warm:#ffd38b;
+ --warm-soft:#372c1f;
+ --danger:#ff909e;
+ --mention:#d7b5ff;
+ --mention-soft:#30243f;
+ --mention-line:#a586cf;
+ --timestamp:#87d7ff;
+ --timestamp-soft:#142e40;
+ --timestamp-line:#4784a1;
+ --night:#070c10;
+ --night-raised:#243139;
+ --night-ink:#e5f2ea;
+ --night-accent:#b1fc7d;
+ --field:#152629;
+ --field-end:#102022;
+ --field-line:#7a9b94;
+ --field-run:#b1ff72;
+ --field-pass:#ffe9b5;
+ --field-defense:#72caff;
+ --field-mini:#16272b;
+ --field-mini-stripe:#ffffff06;
+ --field-mini-end:#102023;
+ --field-mini-line:#597978;
+ --field-mini-pass:#ffe9b5;
+ --field-mini-defense:#72caff;
+ --press:0 2px 0 #0005;
+}
+[data-theme=night] body {
+ background-image:radial-gradient(#a1e9bd10 .85px,transparent 1px);
+ background-size:16px 16px;
+}
+[data-theme=night] :is(button,input,select,textarea) { caret-color:var(--accent) }
+
+/* Same brand footprint on every screen. Reserve the sides for navigation. */
+[data-theme=night] body .workspace .topbar { background-color:var(--masthead) }
+[data-theme=night] .workspace .topbar::before {
+ border-image:linear-gradient(var(--masthead) calc(100% - 2px),#29493b 0) 0 fill / 0 / 0 100vw;
+}
+[data-theme=night] .workspace .topbar::after {
+ bottom:0;
+ background:linear-gradient(90deg,transparent,var(--accent),transparent) center bottom / 42% 2px no-repeat;
+ -webkit-mask:none;
+ mask:none;
+}
+[data-theme=night] .theme-spark { display:none }
+[data-theme=night] .topbar .tiga-brand { filter:url("#club-inks") hue-rotate(68deg) saturate(.85) drop-shadow(0 0 6px #9ced4320) }
+[data-theme=night] .topbar .workspace-switcher { border-color:var(--line) }
+[data-theme=night] .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary) {
+ background:var(--surface);
+ border-color:var(--line);
+ border-radius:6px;
+ color:var(--body-ink);
+}
+[data-theme=night] .topbar .header-actions :is(.team-admin-btn[aria-pressed=true],.team-user-btn[aria-expanded=true],.more-menu[open]>summary) {
+ background:var(--accent-soft);
+ border-color:var(--accent-line);
+ color:var(--accent);
+}
+[data-theme=night] .topbar #new-btn:not(:active),[data-theme=night] .primary:not(:active,:disabled) {
+ border-color:var(--gold-edge);
+ box-shadow:0 0 14px #8bff4712;
+}
+[data-theme=night] :is(.workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu) {
+ border-color:var(--line);
+ box-shadow:0 10px 30px #0007;
+}
+.night-pet,.night-wordmark::before {
+ background:url("night-dragon.svg") center / contain no-repeat;
+ filter:drop-shadow(0 0 7px #7dff9230);
+}
+@media (min-width:1120px) {
+ [data-theme=night] .night-banner {
+  display:grid;
+  place-items:end center;
+  position:absolute;
+  inset:0 350px 2px min(30%,350px);
+  margin-inline:auto;
+  max-width:418px;
+  background:url("night-traces.svg") center / contain no-repeat;
+  pointer-events:none;
+ }
+ .night-pet { width:112px;height:64px }
+}
+@media (max-width:1119.98px) {
+ [data-theme=night] .theme-toggle .tiga-brand { visibility:hidden }
+ [data-theme=night] .night-wordmark {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  color:var(--gold);
+  font:800 26px/1 var(--sport);
+  letter-spacing:-.06em;
+ }
+ .night-wordmark::before { content:"";width:54%;height:100%;background-size:125% auto }
+}
+@media (max-width:600px) {
+ [data-theme=night] .night-wordmark { font-size:clamp(14px,4.5vw,18px) }
+ [data-theme=night] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications,.rules-header-actions .icon-btn) {
+  border-color:transparent;
+  background:transparent;
+ }
+}
+@media (prefers-reduced-motion:no-preference) {
+ [data-theme=night] .is-changing ~ .night-banner .night-pet { animation:night-boot .65s steps(9) }
+ [data-theme=night] .is-changing .night-wordmark { animation:night-boot .54s steps(8) }
+ [data-theme=night] .theme-toggle.is-changing::after { content:"+";font-family:var(--sport) }
+}
+@keyframes night-boot {
+ 0% { clip-path:inset(100% 0 0);transform:translateY(12px) }
+ 58% { clip-path:inset(0);transform:translateY(-6px) }
+ 82% { transform:translateY(2px) }
+ 100% { transform:translateY(0) }
+}
+
+/* Console prompt and comments. Keep long-form Chinese text in the system face. */
+[data-theme=night] .library>.search {
+ background:#0e1519;
+ border-color:var(--line);
+ border-radius:7px;
+}
+[data-theme=night] .library>.search:focus-within { border-color:var(--accent);box-shadow:0 0 0 3px var(--tap) }
+[data-theme=night] .library .search-icon { font-size:0;white-space:nowrap }
+[data-theme=night] .library .search-icon::before {
+ content:">_";
+ color:var(--accent);
+ font:700 18px/1 var(--sport);
+ letter-spacing:-.08em;
+}
+[data-theme=night] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
+ content:"//";
+ font:700 .94em/1 var(--sport);
+ color:var(--accent);
+ background:none;
+ transform:none;
+ margin-left:0;
+}
+[data-theme=night] .library .list-heading::after {
+ height:1px;
+ background:repeating-linear-gradient(to right,var(--line) 0 4px,transparent 4px 8px);
+}
+[data-theme=night] :is(.card h3,.card-meta,.team-eyebrow,.discussion-timestamp,.stats-table td,.rule-number,.search-shortcut) {
+ font-family:var(--sport);
+}
+[data-theme=night] :is(#kind-tabs [data-kind=drill],.kind-chip.drill,.team-metric>strong,.team-record-value>strong,.stats-game-card-side b,.stats-score strong) { font-weight:700 }
+[data-theme=night] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page]) {
+ color:var(--accent);
+ background:var(--accent-soft);
+ box-shadow:inset 0 0 0 1px var(--accent-line);
+}
+[data-theme=night] :is(.card,.team-card,.team-metric,.stats-game-card,.team-player-card,.rule-chapter-grid,.rule-section,.card .card-preview) {
+ border-color:var(--line);
+}
+[data-theme=night] .card { border-radius:9px }
+[data-theme=night] .card h3 { word-spacing:-.16em }
+[data-theme=night] .rx-picker { background:var(--surface) }
+[data-theme=night] .team-scope { background:var(--surface) }
+[data-theme=night] .team-scope button[aria-pressed=true] { background:var(--accent-soft);color:var(--accent) }
+[data-theme=night] [data-review=danmaku][aria-checked=true] span::before { background:var(--on-gold) }
+[data-theme=night] .card .kind-chip {
+ background:var(--accent-soft);
+ color:var(--accent);
+ box-shadow:inset 0 0 0 1px var(--accent-line);
+}
+[data-theme=night] .card .kind-chip.drill {
+ background:var(--timestamp-soft);
+ color:var(--timestamp);
+ box-shadow:inset 0 0 0 1px #29536b;
+}
+[data-theme=night] .player text { fill:var(--on-gold) }
+[data-theme=night] .card-preview .player-body { stroke:var(--field-mini-end) }
+[data-theme=night] .field-marker text { fill:var(--warm) }
+@media (hover:hover) and (pointer:fine) {
+ [data-theme=night] :is(.library .card,.team-player-card,.stats-game-card):hover {
+  border-color:var(--accent-line);
+  box-shadow:0 0 16px #79ff7910;
+ }
+ [data-theme=night] .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary):hover {
+  color:var(--accent);
+  background:var(--accent-faint);
+  border-color:var(--accent-line);
+ }
+}
+
+/* Native selectors have a custom chevron in all three workspaces. */
+[data-theme=night] :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a1b6ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+}
+/* Keep defensive lines, confirmations and warnings distinct. */
+[data-theme=night] :is(.defense-details,.rec-goal:not(:disabled),.stats-point-group em.opponent-result,#startup-error) {
+ background:var(--warm-soft);
+ color:var(--warm);
+ border-color:#705331;
+}
+[data-theme=night] :is(.coach-error p,.rec-goal:not(:disabled) strong,#rec-opponent-goal,#startup-retry,.line-person .line-remove) { color:var(--warm);border-color:#705331 }
+[data-theme=night] :is(#coach-readiness,#coach-brief #ai-review-questions) { background:var(--surface-muted) }
+[data-theme=night] :is(.stats-chip.side-b,.stats-chip.is-receiver,.scrimmage-score-b,.rec-defense:not(:disabled),.scrimmage-team-setup>button[data-pick-side=b][aria-pressed=true]) {
+ background:var(--timestamp-soft);
+ border-color:var(--timestamp-line);
+}
+[data-theme=night] :is(.stats-g.g-male,.scrimmage-score-b strong,.line-columns span:last-child) { color:var(--timestamp) }
+[data-theme=night] :is(.stats-g.g-female,#point-error,#line-error) { color:var(--danger) }
+[data-theme=night] :is(.stats-chip i,.stats-point-start button[aria-pressed=true],.danmaku-reload button,.line-row [aria-pressed=true] span,.delete-confirm) { color:var(--on-gold) }
+[data-theme=night] :is(.stats-chip.side-b i,.stats-chip.is-receiver i,.line-row [data-line-side=defense][aria-pressed=true] span) {
+ background:var(--timestamp);
+ border-color:var(--timestamp);
+}
+[data-theme=night] .delete-confirm:hover { background:#ffb5be }
+[data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { color:var(--accent) }
+@media (min-width:940px) and (hover:hover) and (pointer:fine) {
+ [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line) }
+}
+@media (forced-colors:active) {
+ [data-theme=night] .topbar .tiga-brand { filter:none }
+}
