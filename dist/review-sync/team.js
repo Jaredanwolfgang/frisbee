@@ -2,6 +2,10 @@
 // Keep the floating document on the Tiga side. The original video stays in its
 // own tab with Bilibili's normal playback controls and account quality options.
 (()=>{
+ // Answer a synchronous capability check before Tiga creates a cross-origin player.
+ document.addEventListener('tiga:probe-danmaku',event=>{
+  if(window===window.top&&chrome.runtime?.id)event.preventDefault();
+ });
  const api=window.documentPictureInPicture;
  if(!api?.requestWindow||window!==window.top)return;
  document.addEventListener('click',async event=>{

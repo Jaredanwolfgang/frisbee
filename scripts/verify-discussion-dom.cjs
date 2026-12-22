@@ -217,7 +217,10 @@ async function verifyMultipleVideos(){
  q('.discussion-media').scrollIntoView=options=>scroll=options;q('.discussion-media').animate=()=>animated=true;
  await iso.onclick({target:q('[data-action="seek"][data-comment="2"][data-ref="1"]')});
  await new Promise(setImmediate);
- q('[data-review=danmaku]').onclick();await new Promise(setImmediate);
+ const beforeSwitch=q('iframe');
+ q('[data-review=danmaku]').onclick();multi.render(iso,'trainings',clone(entry),true);
+ assert.equal(q('iframe'),beforeSwitch,'switch and polling keep P2 playing until confirmation');
+ q('[data-review=apply-danmaku]').onclick();await new Promise(setImmediate);
  assert.equal(new URL(q('iframe').src).searchParams.get('danmaku'),'1');
  const direct=q('.discussion-video-controls a[aria-label]');assert.equal(new URL(direct.href).searchParams.get('cid'),'2345');assert.equal(new URL(direct.href).searchParams.get('t'),'85');assert.equal(new URL(direct.href).searchParams.get('p'),'2');assert.equal(direct.target,'_blank');const params=new URL(q('iframe').src).searchParams;assert.equal(params.get('bvid'),'BV1B7411m7LV');assert.equal(params.get('t'),'85');assert.equal(params.get('p'),'2');assert.equal(q('[data-d="watch-video"]').value,'second-game');
  assert(q('[data-d="media-current"]').textContent.includes('第二场对抗 · 1:25'));assert.equal(scroll.behavior,'smooth');assert(animated);
@@ -242,6 +245,9 @@ async function verifyMentionsAndMobileVideo(){
  q('.discussion-video-start').onclick();assert(q('iframe'));assert(q('iframe').src.startsWith('https://player.bilibili.com/player.html?'));assert.equal(new URL(q('iframe').src).searchParams.get('autoplay'),'0');assert(!new URL(q('iframe').src).searchParams.has('high_quality'));const frame=q('iframe');ui.render(iso,'trainings',entry,true);assert.equal(q('iframe'),frame,'polling does not reload video');q('.discussion-video-controls button').onclick();assert.notEqual(q('iframe'),frame,'retry creates a fresh player');
  assert.equal(new URL(q('iframe').src).searchParams.get('danmaku'),'1','retry keeps danmaku choice');
  assert.equal(mobileSwitch.getAttribute('aria-checked'),'true');
+ const mobileFrame=q('iframe');mobileSwitch.onclick();
+ assert.equal(q('iframe'),mobileFrame);assert.equal(mobileSwitch.getAttribute('aria-checked'),'true');
+ q('.danmaku-reload').lastElementChild.onclick();assert(!q('.danmaku-reload'));assert.equal(q('iframe'),mobileFrame);
  const input=q('[data-d="text"]');input.setSelectionRange=(a,b)=>{input.selectionStart=a;input.selectionEnd=b;};input.value='@';input.selectionStart=input.selectionEnd=1;input.oninput();assert.equal(q('[data-d="mention-options"]').querySelectorAll('button').length,9,'bare @ shows all teammates');assert.equal(q('[data-d="mention-search"]'),null,'query is typed in the comment itself');input.value='@#10';input.selectionStart=input.selectionEnd=input.value.length;input.oninput();assert.equal(q('[data-d="mention-options"]').querySelectorAll('button').length,1);assert(q('[data-mention-person="10"]'));input.value='🥏请 @队';input.selectionStart=input.selectionEnd=input.value.length;input.oninput();assert(!q('[data-d="mention-picker"]').hidden);q('[data-d="mention-options"]').onclick({target:q('[data-mention-person="2"]')});assert(input.value.includes('@队友'));assert(!q('[data-d="highlight"]').hidden);assert.equal(q('.discussion-draft-mention').textContent,'@队友');assert(input.classList.contains('has-mention-highlight'));
  q('[data-d="attach"]').onclick();q('[data-d="time"]').value='00:15';q('[data-d="insert-time"]').onclick();await q('[data-d="form"]').onsubmit({preventDefault(){}});
  assert(q('[data-d="highlight"]').hidden,'successful sending clears draft decorations');assert.equal(sent.mentions.length,1);assert.equal(sent.mentions[0].player,2);assert.equal(Array.from(sent.text).slice(sent.mentions[0].start,sent.mentions[0].end).join(''),'@队友');assert.equal(sent.videoRefs.length,1);assert.equal(q('.discussion-mention').textContent,'@队友');assert(q('[data-message="11"] .discussion-timestamp'));
@@ -314,17 +320,59 @@ async function verifyMentionsAndMobileVideo(){
  tick(83.9,false,{source:newSource});
  assert(iso.classList.contains('review-full'));
  desktopSwitch.onclick();
+ assert.equal(q('iframe').contentWindow,newSource,'old companions do not cause a reload');
+ assert.equal(desktopSwitch.getAttribute('aria-checked'),'false');
+ tick(87.1,false,{source:newSource});q('[data-review=apply-danmaku]').onclick();
  const enabled=q('iframe'),params=new URL(enabled.src).searchParams;
- assert.equal(params.get('danmaku'),'1');assert.equal(params.get('t'),'83');assert.equal(params.get('high_quality'),'1');
+ assert.equal(params.get('danmaku'),'1');assert.equal(params.get('t'),'87');assert.equal(params.get('high_quality'),'1');
  assert.equal(desktopSwitch.getAttribute('aria-checked'),'true');assert.equal(input.value,'草稿');
  assert(iso.classList.contains('review-full'));assert.equal(info.textContent,'未同步');
  tick(120,false,{source:newSource});assert.equal(info.textContent,'未同步');
  await q('[data-review=full]').onclick();refresh();
  assert.equal(q('iframe'),enabled,'exiting fullscreen and polling do not reset the player');
  assert.equal(q('.review-controls [role=switch]'),desktopSwitch);
- desktopSwitch.onclick();assert.equal(new URL(q('iframe').src).searchParams.get('danmaku'),'0');
- assert.equal(new URL(q('iframe').src).searchParams.get('t'),'83','no clock falls back to last requested time');
+ desktopSwitch.onclick();q('[data-review=apply-danmaku]').onclick();
+ assert.equal(new URL(q('iframe').src).searchParams.get('danmaku'),'0');
+ assert.equal(new URL(q('iframe').src).searchParams.get('t'),'87','no clock falls back to last requested time');
+ // A new companion can toggle the existing player's overlay without a seek.
+ context.Event=window.Event;
+ context.MessageChannel=class {
+  constructor(){
+   const port=this.port1={close(){this.closed=true;}};
+   this.port2={ack:enabled=>port.onmessage({data:{enabled}})};
+  }
+ };
+ const probe=e=>e.preventDefault();
+ document.addEventListener('tiga:probe-danmaku',probe);
+ q('[data-review=retry]').onclick();
+ const live=q('iframe'),liveURL=new URL(live.src),requests=[];
+ assert.equal(liveURL.searchParams.get('danmaku'),'1');assert.equal(liveURL.searchParams.get('tiga_dm'),'0');
+ const bridge={postMessage(message,origin,[port]){
+  assert.equal(origin,'https://player.bilibili.com');
+  assert.equal(message.type,'tiga:danmaku');requests.push({enabled:message.enabled,port});
+ }};
+ Object.defineProperty(live,'contentWindow',{value:bridge});
+ tick(90,false,{source:bridge});
+ await q('[data-review=full]').onclick();
+ desktopSwitch.onclick();desktopSwitch.onclick();refresh();
+ assert.equal(requests.length,1);assert.equal(requests[0].enabled,true);
+ assert.equal(desktopSwitch.getAttribute('aria-checked'),'false','wait for acknowledgement');
+ requests[0].port.ack(true);refresh();
+ assert.equal(desktopSwitch.getAttribute('aria-checked'),'true');
+ assert.equal(q('iframe'),live);assert.equal(q('iframe').src,liveURL.href);
+ assert.equal(info.textContent,'已同步 1:30');assert.equal(input.value,'草稿');
+ await q('[data-review=full]').onclick();
+ desktopSwitch.onclick();assert.equal(requests[1].enabled,false);
+ for(const timer of [...pending])timer();
+ assert(q('.danmaku-reload'));assert.equal(q('iframe'),live,'timeout offers a choice without interrupting playback');
+ requests[1].port.ack(false);assert.equal(desktopSwitch.getAttribute('aria-checked'),'true','ignore late ack');
+ q('.danmaku-reload').lastElementChild.onclick();desktopSwitch.onclick();
+ q('[data-review=retry]').onclick();requests[2].port.ack(false);
+ assert.equal(new URL(q('iframe').src).searchParams.get('tiga_dm'),'1');
+ assert.equal(desktopSwitch.getAttribute('aria-checked'),'true','stale reply cannot change the new frame');
+ document.removeEventListener('tiga:probe-danmaku',probe);
  ui.stop(iso);assert.equal(receive,null);assert(!q('.review-controls'));assert(!q('.review-notice'));
+ console.log('PASS: live danmaku toggle, fullscreen, draft, polling, timeout, manual reload, stale reply and legacy fallback.');
  assert(!iso.classList.contains('review-full'));
  delete context.window;
  console.log('PASS: desktop layout, fullscreen draft, clock isolation, persistent cue queue, seek, replay, reply reveal and deletion.');

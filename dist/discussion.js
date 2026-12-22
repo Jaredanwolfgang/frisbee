@@ -45,23 +45,63 @@ const TeamDiscussion=(()=>{
    const sourceKey=g=>g?.videoMeta?JSON.stringify([g.id,g.videoMeta.key,g.videoMeta.page]):'';
    const partLookup=new Map(),owner=d.getMe()?.id;
    let review=null,danmaku=false;
-   // The external player accepts danmaku as a load parameter. Keep the switch
-   // outside the frame so the same control also works in Tiga fullscreen.
+   // Keep the applied state separate from the identity of the playing frame.
+   let pendingToggle=null;
+   const reloadNote=document.createElement('div');
+   reloadNote.className='danmaku-reload';
+   reloadNote.innerHTML='<span role="status"></span><button type="button" data-review="apply-danmaku">重新加载并应用</button><button type="button" aria-label="取消切换弹幕">×</button>';
    const danmakuSwitch=document.createElement('button');
    danmakuSwitch.type='button';danmakuSwitch.dataset.review='danmaku';
    danmakuSwitch.setAttribute('role','switch');danmakuSwitch.setAttribute('aria-label','B 站弹幕');
    danmakuSwitch.innerHTML='弹幕<span aria-hidden="true"></span>';
-   danmakuSwitch.onclick=()=>{
-    const focused=document.activeElement===danmakuSwitch;
+   function clearToggle(){
+    if(pendingToggle){
+     clearTimeout(pendingToggle.timer);pendingToggle.port.close();pendingToggle=null;
+     danmakuSwitch.removeAttribute('aria-busy');
+    }
+    reloadNote.remove();
+   }
+   function applyWithReload(){
+    const focused=document.activeElement===danmakuSwitch||reloadNote.contains(document.activeElement);
+    if($('.discussion-player iframe'))mediaRequested=true;
     mediaTime=review?.currentTime()??mediaTime;
-    danmaku=!danmaku;media();
+    danmaku=!danmaku;mediaKey='';media();
     if(focused)danmakuSwitch.focus({preventScroll:true});
+   }
+   reloadNote.querySelector('[data-review=apply-danmaku]').onclick=applyWithReload;
+   reloadNote.lastElementChild.onclick=()=>{clearToggle();danmakuSwitch.focus({preventScroll:true});};
+   function offerReload(){
+    clearToggle();
+    reloadNote.firstElementChild.textContent=danmaku?'关闭弹幕会中断播放':'开启弹幕会中断播放';
+    danmakuSwitch.parentElement.after(reloadNote);
+   }
+   danmakuSwitch.onclick=()=>{
+    if(pendingToggle)return;
+    if(reloadNote.parentNode){clearToggle();return;}
+    const frame=$('.discussion-player iframe');
+    if(!frame){applyWithReload();return;} // Mobile placeholder or pending part lookup.
+    if(!frame.dataset.liveDanmaku||!frame.contentWindow){offerReload();return;}
+    const enabled=!danmaku,{port1,port2}=new MessageChannel();
+    danmakuSwitch.setAttribute('aria-busy','true');
+    pendingToggle={port:port1,timer:setTimeout(offerReload,1500)};
+    port1.onmessage=event=>{
+     if(pendingToggle?.port!==port1||frame!==$('.discussion-player iframe'))return;
+     if(event.data?.enabled!==enabled){offerReload();return;}
+     clearToggle();danmaku=enabled;placeDanmakuSwitch();
+     const separate=$('.discussion-video-controls a[aria-label]');
+     separate.href=separate.href.replace(/danmaku=[01]/,'danmaku='+(enabled?'1':'0'));
+    };
+    try{frame.contentWindow.postMessage({type:'tiga:danmaku',enabled},'https://player.bilibili.com',[port2]);}
+    catch{offerReload();}
    };
    function placeDanmakuSwitch(){
     const bar=$(review?'.review-controls':'.discussion-video-controls');
     danmakuSwitch.setAttribute('aria-checked',String(danmaku));
-    danmakuSwitch.title=(danmaku?'关闭弹幕':'使用 B 站默认弹幕设置')+'，将重新加载视频，未同步时从上次定位处播放';
-    if(danmakuSwitch.parentNode!==bar)bar.insertBefore(danmakuSwitch,bar.querySelector('[data-review=panel]'));
+    danmakuSwitch.title=danmaku?'关闭 B 站弹幕':'开启 B 站弹幕';
+    if(danmakuSwitch.parentNode!==bar){
+     bar.insertBefore(danmakuSwitch,bar.querySelector('[data-review=panel]'));
+     if(reloadNote.parentNode)bar.after(reloadNote);
+    }
    }
    function fitReview(){
     if(active&&!!review!==!!(VideoReview.desktop()&&sourceKey(gameMode?entry:findVideo(selected))))media();
@@ -124,8 +164,8 @@ const TeamDiscussion=(()=>{
      review.sync(g,mediaPage,(playRequested||mediaTime)?mediaTime:null,entry.comments);
      $('.review-original').dataset.reviewTarget=kind+'/'+entry.id;
     }else if(review){review.destroy();review=null;}
-    const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested,danmaku]):'';
-    if(next!==mediaKey){review?.frameChanged();mediaKey=next;clearTimeout(mediaTimer);mediaTimer=null;
+    const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested]):'';
+    if(next!==mediaKey){clearToggle();review?.frameChanged();mediaKey=next;clearTimeout(mediaTimer);mediaTimer=null;
      if(next){
       const page=mediaPage,seconds=mediaTime,meta=g.videoMeta;
       const wrap=document.createElement('div');wrap.className='discussion-player';
@@ -161,8 +201,12 @@ const TeamDiscussion=(()=>{
         else hint.textContent='P'+page+' · 页内无法播放时，可尝试独立播放。';
        };
        frame.onerror=()=>{if(here())hint.textContent='播放器未能加载，请重试或在 B 站打开。';};
+       // Only pre-load the stream if the companion can mask it before playback.
+       const live=typeof MessageChannel!=='undefined'&&!document.dispatchEvent(new Event('tiga:probe-danmaku',{cancelable:true}));
+       if(live)frame.dataset.liveDanmaku='1';
+       const playerUrl=live?BiliVideo.embed(meta,seconds,page,false,cid,true)+'&tiga_dm='+(danmaku?'1':'0'):url;
        // Legacy quality preference only. The provider chooses the actual stream.
-       frame.src=review?url+'&high_quality=1':url;wrap.append(frame);mediaTimer=setTimeout(()=>{if(here())hint.textContent=review?'仍未显示视频？点击同步状态可重新加载。':'仍未显示视频？可独立播放，保留此时间点。';},12000);
+       frame.src=review?playerUrl+'&high_quality=1':playerUrl;wrap.append(frame);mediaTimer=setTimeout(()=>{if(here())hint.textContent=review?'仍未显示视频？点击同步状态可重新加载。':'仍未显示视频？可独立播放，保留此时间点。';},12000);
       }
       if(page===1)ready(null);
       else{

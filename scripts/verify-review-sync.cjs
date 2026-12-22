@@ -103,6 +103,30 @@ function testReminders(){
  queue.destroy();assert.equal(document.querySelector('.review-notices'),null);
 }
 
+function testEmbeddedDanmaku(){
+ const site='https://jaredan.site',parent={};
+ function load(search,origin=site){
+  const existing={},document={adoptedStyleSheets:[existing],addEventListener(){}};
+  const window={parent,addEventListener(name,fn){if(name==='message')this.receive=fn;}};
+  class CSSStyleSheet {replaceSync(text){this.css=text;}}
+  vm.runInNewContext(source('clock'),{window,document,location:{search,ancestorOrigins:[origin]},URLSearchParams,CSSStyleSheet});
+  assert.equal(document.adoptedStyleSheets[0],existing);
+  return {sheet:document.adoptedStyleSheets[1],receive:window.receive};
+ }
+ assert.equal(load('?danmaku=0').sheet,undefined);
+ assert.equal(load('?tiga_dm=0','https://other.invalid').receive,undefined);
+ assert.equal(load('?tiga_dm=1').sheet.disabled,true);
+ const {sheet,receive}=load('?tiga_dm=0');
+ assert.equal(sheet.disabled,false);assert.match(sheet.css,/bpx-player-row-dm-wrap/);
+ let ack;
+ const send=(enabled,other={})=>receive({origin:site,source:parent,data:{type:'tiga:danmaku',enabled},
+  ports:[{postMessage(data){ack=data.enabled;},close(){}}],...other});
+ send(true,{source:{}});send(true,{origin:'https://other.invalid'});send(true,{ports:[]});send('1');
+ assert.equal(ack,undefined);assert.equal(sheet.disabled,false);
+ send(true);assert.equal(ack,true);assert.equal(sheet.disabled,true);
+ send(false);assert.equal(ack,false);assert.equal(sheet.disabled,false);
+}
+testEmbeddedDanmaku();
 testNativeClock();
 testReminders();
 console.log('PASS: Bilibili main video clock, P navigation, seek guards, disconnect, marker filtering, safe persistent reminders and dismissal.');
