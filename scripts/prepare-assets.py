@@ -58,7 +58,7 @@ def prepare(directory):
         if parsed.scheme or parsed.netloc or original.startswith(('#','/')):return match.group(0)
         path = re.sub(r'^assets/[0-9a-f]{16}/','',parsed.path)
         file = (root/path).resolve()
-        if not file.is_relative_to(root) or not file.is_file() or file.suffix not in {'.js','.css','.svg','.woff2'}:return match.group(0)
+        if not file.is_relative_to(root) or not file.is_file() or file.suffix not in {'.js','.css','.svg','.png','.woff2'}:return match.group(0)
         return match.group(1)+'"assets/'+version+'/'+path+'"'
     html = re.sub(r'((?:src|href)=)"([^"]+)"', reference, html)
     first_script = True

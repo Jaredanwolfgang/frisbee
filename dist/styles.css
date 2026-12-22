@@ -58,7 +58,6 @@ html:has(#editor[open]),body:has(#editor[open]){overflow:hidden}#inspector-close
 @media(max-width:600px){#create-dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;margin:0}.creation-header{padding:14px 15px;gap:9px}.creation-header h2{font-size:18px}.creation-progress{padding:12px 15px;gap:7px}.creation-progress>span{font-size:10px;gap:5px;padding-top:8px}.creation-progress i{width:18px;height:18px;font-size:9px}.creation-page{padding:18px 15px;gap:14px}.creation-methods{gap:9px}.creation-methods>button{padding:13px 10px;grid-template-columns:22px 1fr;gap:5px;min-height:94px}.creation-methods strong{font-size:13px}.creation-methods small{font-size:10px}.creation-methods>button>span{font-size:21px}.creation-page .create-counts{gap:12px}.creation-lead{font-size:12px}.creation-page #ai-description{min-height:140px}.creation-page #ai-formal-description{min-height:160px}.creation-status{padding:10px 15px;font-size:11px}.creation-preview-heading h3{font-size:15px}.creation-preview-canvas{margin-top:12px}.creation-page{padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 @media(max-width:850px),(pointer:coarse){.keyboard-open #creation-progress,.keyboard-open .creation-page>.creation-lead,.keyboard-open #ai-tactic-form>.creation-note{display:none}.keyboard-open .creation-header{padding:9px 14px}.keyboard-open .creation-header h2{font-size:16px;margin-top:3px}.keyboard-open .creation-page{padding:10px 14px;gap:9px}.keyboard-open .creation-page #ai-description,.keyboard-open .creation-page #ai-formal-description{min-height:80px}.keyboard-open .creation-page #ai-tactic-form{gap:9px}}
 .creation-header #creation-title:focus{outline:none}@media(max-width:600px){#create-dialog{width:100%;max-width:100%}}@media(max-width:850px),(pointer:coarse){html.keyboard-open dialog#create-dialog[open]{left:0;right:0;transform:none;top:var(--mobile-visual-top,0px);width:100%;max-width:100%;height:var(--mobile-visual-height,100dvh);max-height:var(--mobile-visual-height,100dvh)}}
-.tiga-mode-icon{display:block;flex:none;width:22px;height:22px;object-fit:contain}@media(max-width:600px){.tiga-mode-icon{width:20px;height:20px}}
 
 /* Wide route hit areas and handles also work with a finger. */
 [data-route-hit]{cursor:pointer}[data-curve-handle]{cursor:grab;touch-action:none}[data-curve-handle]:active{cursor:grabbing}[data-curve-handle]:focus{outline:none}[data-curve-handle]:focus-visible>circle:nth-child(2){stroke:#fff;stroke-width:5}#roster-slot>.route-controls small{font-size:10px;color:#718366}@media(max-width:600px){#roster-slot>.route-controls small{display:none}}
@@ -347,8 +346,8 @@ body.stats-mode .library{padding-top:0}
 /* The Tiga identity stays fixed while the adjacent workspace name changes. */
 .topbar{position:relative;z-index:20}
 .workspace-nav{display:flex;align-items:center;gap:14px;flex:none;min-width:0}
-.tiga-brand{display:flex;align-items:center;gap:8px;flex:none;font-size:22px;font-weight:700;letter-spacing:-.5px;color:#315b3d;line-height:1}
-.tiga-brand .tiga-mode-icon{width:32px;height:32px}
+/* The square PNG has transparent padding around a centered 256 x 78 wordmark. */
+.tiga-brand{display:block;flex:none;width:128px;height:40px;object-fit:cover}
 .workspace-switcher{position:relative;border-left:1px solid #dce4d5;padding-left:14px}
 .workspace-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;width:132px;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#506e48;font-size:14px;font-weight:500;white-space:nowrap;touch-action:manipulation}
 .workspace-toggle:hover,.workspace-toggle[aria-expanded=true]{background:#edf3e6;border-color:#dce5d1}
@@ -364,7 +363,7 @@ body.stats-mode .library{padding-top:0}
 .workspace-check{visibility:hidden;font-size:14px;color:#63864c}
 .workspace-option.active .workspace-check{visibility:visible}
 @keyframes workspace-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){.workspace-nav{gap:10px}.tiga-brand{gap:6px;font-size:19px}.tiga-brand .tiga-mode-icon{width:26px;height:26px}.workspace-switcher{padding-left:10px}.workspace-toggle{width:104px;padding:9px 8px;gap:6px;font-size:13px;min-height:44px}.workspace-chevron{width:12px;height:12px}.workspace-menu{left:0;width:200px}.workspace-option{min-height:48px;font-size:15px}}
+@media(max-width:600px){.workspace-nav{gap:10px}.tiga-brand{width:86px;height:28px}.workspace-switcher{padding-left:10px}.workspace-toggle{width:104px;padding:9px 8px;gap:6px;font-size:13px;min-height:44px}.workspace-chevron{width:12px;height:12px}.workspace-menu{left:0;width:200px}.workspace-option{min-height:48px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.workspace-menu{animation:none}.workspace-chevron{transition:none}}
 
 /* Stats forms share a predictable header, fields, and submit area. */
@@ -475,9 +474,7 @@ input::placeholder,textarea::placeholder{color:#7b887e;opacity:1}
 }
 @media(min-width:361px) and (max-width:389px){
  body .topbar .workspace-nav{flex-basis:144px;gap:4px}
- body .tiga-brand{gap:4px}
- body .tiga-brand>span{font-size:20px}
- body .tiga-brand .tiga-mode-icon{width:22px;height:22px}
+ .tiga-brand{width:74px;height:24px}
  body .workspace-switcher{padding-left:4px}
  body .workspace-toggle{width:72px;font-size:12px!important}
  body .topbar>.header-actions{gap:5px}
@@ -486,7 +483,7 @@ input::placeholder,textarea::placeholder{color:#7b887e;opacity:1}
 @media(max-width:360px){
  body .workspace{padding-left:10px;padding-right:10px}
  body .topbar .workspace-nav{flex:1 1 150px;gap:4px}
- body .tiga-brand{gap:4px}body .tiga-brand>span{font-size:20px}body .tiga-brand .tiga-mode-icon{width:22px;height:22px}
+ .tiga-brand{width:68px;height:22px}
  body .workspace-switcher{padding-left:4px}body .workspace-toggle{width:72px;padding-left:4px;padding-right:4px;font-size:12px!important}
  body:not(.stats-mode):not(.trainings-mode) .team-account-actions{display:none}
  .card-open{grid-template-columns:108px minmax(0,1fr)}
