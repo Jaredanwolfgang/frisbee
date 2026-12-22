@@ -35,9 +35,13 @@ class PaletteTest(unittest.TestCase):
         ] + [
             ('mention', 'mention-soft'), ('timestamp', 'timestamp-soft'),
             ('warm', 'warm-soft'), ('danger', 'mention-soft'),
-            ('accent-ink', 'accent-soft'), ('white', 'accent'), ('white', 'accent-hover'),
+            ('on-gold', 'gold'), ('on-gold', 'gold-hover'), ('white', 'danger'),
+            ('accent-ink', 'accent-soft'), ('accent', 'accent-soft'), ('white', 'accent'),
             ('night-ink', 'night-raised'), ('night-accent', 'night-raised'),
         ], 4.5)
+
+    def test_focus_ring(self):
+        self.check_pairs([('focus', bg) for bg in ('white', 'paper', 'accent-soft')], 3)
 
     def test_board(self):
         self.check_pairs([

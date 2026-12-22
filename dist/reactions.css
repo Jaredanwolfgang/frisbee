@@ -18,7 +18,7 @@ button.rx-add:hover,button.rx-add[aria-expanded=true]{background:var(--accent-so
 .rx-bar button span{font-size:13px;line-height:1.2}
 .rx-float{
  position:fixed;inset:auto;z-index:2147483600;box-sizing:border-box;margin:0;
- background:#fff;color:var(--ink,#253a2b);border:1px solid var(--line,#dae4d5);box-shadow:0 5px 22px #28264426;
+ background:#fff;color:var(--ink,#253a2b);border:1px solid var(--line,#dae4d5);box-shadow:0 5px 22px #24272826;
  font:500 12px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
 }
 .rx-picker{display:flex;align-items:center;gap:1px;padding:4px;border-radius:99px;max-width:calc(100vw - 12px)}
