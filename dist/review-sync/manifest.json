@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "minimum_chrome_version": "116",
   "name": "Tiga 复盘同步",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "在 Tiga 内切换弹幕不中断播放。从 Tiga 打开 B 站，置顶浮窗跟随播放时间显示训练和比赛评论，支持全部讨论、表情回应、回复、@ 队友和私密发言。",
   "permissions": ["sidePanel"],
   "host_permissions": ["https://jaredan.site/*"],

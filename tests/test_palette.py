@@ -18,7 +18,7 @@ def luminance(rgb):
 class PaletteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        css = (DIST / 'styles.css').read_text(encoding='utf-8')
+        css = ''.join((DIST / f).read_text(encoding='utf-8') for f in ('palette.css', 'styles.css'))
         cls.colors = dict(re.findall(r'--([\w-]+)\s*:\s*#([\da-fA-F]{6})\b', css))
         cls.colors['white'] = 'ffffff'
 
@@ -35,6 +35,7 @@ class PaletteTest(unittest.TestCase):
         ] + [
             ('mention', 'mention-soft'), ('timestamp', 'timestamp-soft'),
             ('warm', 'warm-soft'), ('danger', 'mention-soft'),
+            ('cream', 'brick'), ('cream', 'brick-deep'), ('gold-light', 'brick'),
             ('on-gold', 'gold'), ('on-gold', 'gold-hover'), ('white', 'danger'),
             ('accent-ink', 'accent-soft'), ('accent', 'accent-soft'), ('white', 'accent'),
             ('night-ink', 'night-raised'), ('night-accent', 'night-raised'),

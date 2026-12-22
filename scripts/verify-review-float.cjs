@@ -32,7 +32,7 @@ async function verify(){
    const [worker,video]=ports();players.push(video);return worker;
   }};
  const chrome={runtime,tabs,sidePanel:{setPanelBehavior:opts=>assert(opts.openPanelOnActionClick)}};
- vm.runInNewContext(file('worker.js'),{chrome,URL,fetch:async name=>({ok:true,text:()=>name==='reactions.css'?fs.readFileSync('dist/reactions.css','utf8'):file(name)})});
+ vm.runInNewContext(file('worker.js'),{chrome,URL,fetch:async name=>({ok:true,text:()=>['palette.css','reactions.css'].includes(name)?fs.readFileSync('dist/'+name,'utf8'):file(name)})});
  runtime.connect=({name='tiga-float',from=sender})=>{
   const [worker,team]=ports();
   runtime.onConnect.fire(Object.assign(worker,{name,sender:from}));return team;
@@ -48,7 +48,7 @@ async function verify(){
  const link=parseHTML('<a class="review-original" data-review-target="games/abc" href="'+url+'&unused=secret">原站画质</a>').document.querySelector('a');
  const timers=new Set(),pip=Object.assign(new EventTarget(),{
   document:parseHTML('<html><head></head><body></body></html>').document,
-  CSSStyleSheet:class{replaceSync(css){assert(css.includes('#timeline'));}},
+  CSSStyleSheet:class{replaceSync(css){assert(css.includes('#timeline'));assert(css.includes('--brick:'));}},
   setInterval(fn){timers.add(fn);return fn;},clearInterval(fn){timers.delete(fn);},close(){this.closed=true;}
  });
  const window=Object.assign(new EventTarget(),{documentPictureInPicture:{requestWindow:async()=>pip}});

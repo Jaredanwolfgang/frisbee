@@ -1,0 +1,37 @@
+/* Tiga club colors. Keep the saturated inks on the masthead and actions. */
+:root{
+ --paper:#faf4e7;
+ --surface-soft:#fffcf6;
+ --surface-muted:#f6efdf;
+ --line:#deceba;
+ --divider:#efe5d6;
+ --ink:#281c1a;
+ --body-ink:#463934;
+ --muted:#685a50;
+ --brick:#a52d29;
+ --brick-deep:#6c1918;
+ --cream:#fff5dc;
+ --gold:#ffac30;
+ --gold-light:#ffd079;
+ --gold-hover:#ffbd54;
+ --gold-edge:#d0851e;
+ --on-gold:#341c13;
+ --accent:#a02d27;
+ --accent-ink:#85241f;
+ --accent-soft:#fbe8d9;
+ --accent-faint:#fff6e9;
+ --accent-line:#d99471;
+ --focus:#a3402a;
+ --selection:#ffdd97;
+ --tap:#f6ab5738;
+ --warm:#804510;
+ --warm-soft:#fff0d1;
+ --danger:#a32940;
+ --mention:#913656;
+ --mention-soft:#ffeff2;
+ --mention-line:#cd8497;
+ --timestamp:#295c80;
+ --timestamp-soft:#e7f1f9;
+ --timestamp-line:#86aac4;
+ accent-color:var(--accent);
+}

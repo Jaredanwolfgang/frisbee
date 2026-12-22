@@ -19,10 +19,14 @@ class AssetTest(unittest.TestCase):
    self.assertFalse((root/'assets'/first/'._app.js').exists())
    self.assertRegex(first,r'^[0-9a-f]{16}$')
    self.assertIn('data-assets-version="'+first+'"',html)
-   for name in ['styles.css','typography.css','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
+   for name in ['palette.css','styles.css','club.css','typography.css','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())
+   club=(root/'club.css').read_text()
+   for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg']:
+    if not name.endswith('.txt'):self.assertIn(name,club)
+    self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    logo='assets/'+first+'/tiga-logo.png'
    self.assertIn('<link rel="icon" type="image/png" sizes="256x256" href="'+logo+'">',html)
    self.assertIn('<link rel="apple-touch-icon" href="'+logo+'">',html)
@@ -39,12 +43,13 @@ class AssetTest(unittest.TestCase):
    with zipfile.ZipFile(root/'assets'/first/'tiga-review-sync.zip') as archive:
     names=['clock.js','manifest.json','native.js','panel.css','panel.html','panel.js','reminders.js','worker.js']
     names.extend(['post.js','sidebar.js','team.js','threads.js','composer.js'])
-    shared=['discussion-text.js','lite-markdown.js','reactions.js','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
+    shared=['discussion-text.js','lite-markdown.js','reactions.js','palette.css','reactions.css','tiga-icon.svg','fonts/oxanium-latin-700.woff2','fonts/Oxanium-OFL.txt']
     self.assertEqual(sorted(archive.namelist()),sorted(names+shared))
     for name in shared:
      self.assertEqual(archive.read(name),(root/name).read_bytes())
     for name in names:
      self.assertEqual(archive.read(name),(root/'review-sync'/name).read_bytes())
+    self.assertIn(b'href="palette.css"',archive.read('panel.html'))
     manifest=json.loads(archive.read('manifest.json'))
     self.assertEqual(manifest['content_scripts'][0]['matches'],['https://player.bilibili.com/player.html*'])
     self.assertEqual(manifest['content_scripts'][1]['matches'],['https://www.bilibili.com/video/*'])
