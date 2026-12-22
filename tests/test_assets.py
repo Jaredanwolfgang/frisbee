@@ -20,12 +20,14 @@ class AssetTest(unittest.TestCase):
    self.assertFalse((root/'assets'/first/'._app.js').exists())
    self.assertRegex(first,r'^[0-9a-f]{16}$')
    self.assertIn('data-assets-version="'+first+'"',html)
-   for name in ['palette.css','styles.css','club.css','typography.css','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
+   for name in ['palette.css','styles.css','club.css','christmas.css','typography.css','theme.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())
-   club=(root/'palette.css').read_text()+(root/'club.css').read_text()
-   for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg']:
+   club=(root/'palette.css').read_text()+(root/'club.css').read_text()+(root/'christmas.css').read_text()
+   for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg',
+                'fonts/berkshire-swash-latin.woff2','fonts/BerkshireSwash-OFL.txt',
+                'christmas-tiga.webp','christmas-trim.svg','holly.svg']:
     if not name.endswith('.txt'):self.assertIn(name,club)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    logo='assets/'+first+'/tiga-logo.png'
@@ -33,7 +35,10 @@ class AssetTest(unittest.TestCase):
    self.assertIn('<link rel="apple-touch-icon" href="'+logo+'">',html)
    self.assertIn('<img class="tiga-brand" src="'+logo+'"',html)
    self.assertNotIn('tiga-icon.svg',html)
-   self.assertEqual(html.count('<script src='),2)
+   self.assertEqual(html.count('<script src='),3)
+   self.assertIn('assets/'+first+'/theme.js',html)
+   self.assertLess(html.index('theme.js'),html.index('<body>'))
+   self.assertLess(html.index('club.css'),html.index('christmas.css'))
    self.assertIn('assets/'+first+'/startup.js',html)
    self.assertLess(html.index('startup.js'),html.index('bundle.js'))
    self.assertIn('assets/'+first+'/bundle.js',html)
