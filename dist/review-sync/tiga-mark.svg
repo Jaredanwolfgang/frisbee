@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Compact winged T for the browser toolbar. -->
+  <rect width="128" height="128" rx="28" fill="#a52d29"/>
+  <g fill="#fff5dc">
+    <path d="M6 29 45 39 41 56Q13 49 6 29ZM17 56 40 62 37 76Q23 72 17 56Z"/>
+    <path d="M122 23 90 34 86 51Q114 43 122 23ZM109 50 84 58 81 72Q101 67 109 50Z"/>
+  </g>
+  <path id="letter" fill="#ffac30" d="M57 15H80L76 33H89L85 53H72L67 77Q65 89 79 89H87L82 110H71Q37 110 43 78L49 53H38L42 33H53Z"/>
+</svg>

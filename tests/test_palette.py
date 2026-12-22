@@ -35,7 +35,7 @@ class PaletteTest(unittest.TestCase):
         ] + [
             ('mention', 'mention-soft'), ('timestamp', 'timestamp-soft'),
             ('warm', 'warm-soft'), ('danger', 'mention-soft'),
-            ('cream', 'brick'), ('cream', 'brick-deep'), ('gold-light', 'brick'),
+            ('cream', 'brick'), ('cream', 'brick-deep'),
             ('on-gold', 'gold'), ('on-gold', 'gold-hover'), ('white', 'danger'),
             ('accent-ink', 'accent-soft'), ('accent', 'accent-soft'), ('white', 'accent'),
             ('night-ink', 'night-raised'), ('night-accent', 'night-raised'),

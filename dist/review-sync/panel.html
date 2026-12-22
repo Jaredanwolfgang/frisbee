@@ -4,6 +4,7 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
  <title>Tiga 复盘同步</title>
+ <link rel="icon" type="image/png" href="tiga-mark.png">
  <link rel="stylesheet" href="palette.css">
  <link rel="stylesheet" href="panel.css">
  <script defer src="reminders.js"></script>
@@ -18,8 +19,17 @@
 </head>
 <body>
  <header>
+  <svg width="0" height="0" aria-hidden="true" class="club-filter"><defs>
+        <filter id="club-inks" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 0 0 0 1  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+          <feComponentTransfer>
+            <feFuncG type="table" tableValues=".65 .65 .65 .65 .65 .91 .91"/>
+            <feFuncB type="table" tableValues=".14 .14 .14 .14 .14 .68 .68"/>
+          </feComponentTransfer>
+        </filter>
+      </defs></svg>
   <div class="top">
-   <a class="brand" href="https://jaredan.site/frisbee/#team" title="打开盘队中心" target="_blank" rel="noopener noreferrer"><img src="tiga-icon.svg" alt=""><span>Tiga</span></a>
+   <a class="brand" href="https://jaredan.site/frisbee/#team" title="打开盘队中心" target="_blank" rel="noopener noreferrer"><img class="tiga-brand" src="tiga-logo.png" width="82" height="26" alt="Tiga"></a>
    <h1>视频复盘</h1>
    <span id="viewer"></span>
    <button id="refresh" aria-label="刷新评论" title="刷新评论">

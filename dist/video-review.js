@@ -22,7 +22,7 @@ const VideoReview=(()=>{
   const version=document.documentElement.dataset.assetsVersion;
   if(version){
    const link=document.createElement('a');link.href='assets/'+version+'/tiga-review-sync.zip';
-   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展 2.3';install.append(link);
+   link.download='tiga-review-sync.zip';link.textContent='下载 Tiga 同步扩展 2.3.2';install.append(link);
    install.append('，解压后打开 chrome://extensions，开启开发者模式，点击「加载已解压的扩展程序」选择解压后的目录，再刷新本页。点击「原站画质」可打开 B 站和置顶评论浮窗，观看时请保留本页。');
   }else install.textContent='开发预览请解压打包后的扩展，扩展仅连接正式站。';
   function showHelp(open){
@@ -169,7 +169,7 @@ const VideoReview=(()=>{
    install.hidden=!!player||companionReady;
    retry.hidden=!!player;
    note.textContent=player?'本地视频仅在本机播放，请使用与当前分 P 对应的原片。':
-    clock!=null?'全屏复盘会按播放进度提醒。'+(companionReady?'切换弹幕不会中断播放。':'升级到 2.3 版扩展后，切换弹幕可保持播放。'):
+    clock!=null?'全屏复盘会按播放进度提醒。'+(companionReady?'切换弹幕不会中断播放。':'升级到 2.3.2 版扩展后，切换弹幕可保持播放。'):
     '尚未收到 B 站的播放进度。请先播放视频，仍未同步时请检查 Chrome 扩展。未同步时无法自动弹出时间点评论。';
   }
   function seek(t){
