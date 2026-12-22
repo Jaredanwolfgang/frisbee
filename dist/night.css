@@ -1,15 +1,20 @@
 /* Night Dragon. Keep the phosphor colors for actions and field marks. */
+@font-face {
+ font-family:"Fusion Pixel";
+ src:url("fonts/fusion-pixel-zh-hans.woff2") format("woff2");
+ font-display:swap;
+}
 .night-banner,.night-wordmark { display:none }
 :root[data-theme=night] {
  color-scheme:dark;
- --sport:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+ --sport:"Fusion Pixel",ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
  --masthead:#0a1012;
  --paper:#090d10;
  --surface:#121a1f;
  --surface-soft:#11191d;
  --surface-muted:#192329;
  --overlay-surface:#121a1ff7;
- --line:#304147;
+ --line:#354e55;
  --divider:#233238;
  --ink:#eef6f2;
  --body-ink:#cbd9d6;
@@ -54,11 +59,16 @@
  --field-mini-line:#597978;
  --field-mini-pass:#ffe9b5;
  --field-mini-defense:#72caff;
- --press:0 2px 0 #0005;
+ --press:none;
+ --corner:#6fb3a7;
+ --hatch:repeating-linear-gradient(-60deg,currentColor 0 2px,transparent 2px 5px);
 }
 [data-theme=night] body {
- background-image:radial-gradient(#a1e9bd10 .85px,transparent 1px);
- background-size:16px 16px;
+ background-image:linear-gradient(#8adaba08 1px,transparent 1px),
+  linear-gradient(90deg,#8adaba08 1px,transparent 1px),
+  radial-gradient(#84e5c023 1px,transparent 1.2px);
+ background-size:28px 28px;
+ background-position:0 0,0 0,14.5px 14.5px;
 }
 [data-theme=night] :is(button,input,select,textarea) { caret-color:var(--accent) }
 
@@ -69,7 +79,8 @@
 }
 [data-theme=night] .workspace .topbar::after {
  bottom:0;
- background:linear-gradient(90deg,transparent,var(--accent),transparent) center bottom / 42% 2px no-repeat;
+ background:linear-gradient(90deg,transparent,var(--accent),transparent) center bottom / 42% 2px no-repeat,
+  repeating-linear-gradient(90deg,#568775 0 1px,transparent 1px 8px) left bottom / 100% 4px no-repeat;
  -webkit-mask:none;
  mask:none;
 }
@@ -79,7 +90,7 @@
 [data-theme=night] .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary) {
  background:var(--surface);
  border-color:var(--line);
- border-radius:6px;
+ border-radius:2px;
  color:var(--body-ink);
 }
 [data-theme=night] .topbar .header-actions :is(.team-admin-btn[aria-pressed=true],.team-user-btn[aria-expanded=true],.more-menu[open]>summary) {
@@ -87,9 +98,14 @@
  border-color:var(--accent-line);
  color:var(--accent);
 }
+[data-theme=night] .topbar #new-btn {
+ border-radius:0;
+ clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+}
+[data-theme=night] .topbar #new-btn:focus-visible { outline:2px solid var(--on-gold);outline-offset:-5px }
 [data-theme=night] .topbar #new-btn:not(:active),[data-theme=night] .primary:not(:active,:disabled) {
  border-color:var(--gold-edge);
- box-shadow:0 0 14px #8bff4712;
+ box-shadow:none;
 }
 [data-theme=night] :is(.workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu) {
  border-color:var(--line);
@@ -122,13 +138,13 @@
   justify-content:center;
   gap:3px;
   color:var(--gold);
-  font:800 26px/1 var(--sport);
+  font:400 30px/1 var(--sport);
   letter-spacing:-.06em;
  }
  .night-wordmark::before { content:"";width:54%;height:100%;background-size:125% auto }
 }
 @media (max-width:600px) {
- [data-theme=night] .night-wordmark { font-size:clamp(14px,4.5vw,18px) }
+ [data-theme=night] .night-wordmark { font-size:clamp(16px,5vw,20px) }
  [data-theme=night] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications,.rules-header-actions .icon-btn) {
   border-color:transparent;
   background:transparent;
@@ -146,67 +162,151 @@
  100% { transform:translateY(0) }
 }
 
-/* Console prompt and comments. Keep long-form Chinese text in the system face. */
+/* Pixel lettering for short interface labels. Leave long text, names and inputs alone. */
+[data-theme=night] :is(#workspace-name,.workspace-option,#kind-tabs button,.team-nav button,.team-scope button,
+ .stats-game-tabs button,.rule-shortcuts button,.rule-chapter-grid strong,.rule-section-title h3,
+ .team-page-heading h1,.ai-chat-shell h2,.creation-methods strong,.create-kind button,.stats-score span,.rec-btn strong,
+ .team-metric>span,.team-card h2,.team-section-heading h2,.stats-section-head h3,.creation-header h2,
+ .editor-head h2,.stats-game-heading h2,.stats-game-card-main strong,.card h3,.card-meta,
+ .kind-chip,#list-title,.discussion-timestamp,.stats-table td,.rule-number,.search-shortcut) {
+ font-family:var(--sport);
+ font-synthesis:none;
+}
+[data-theme=night] :is(#workspace-name,.card h3,.team-card h2,.creation-header h2) { letter-spacing:.015em }
+[data-theme=night] :is(.card h3,.stats-game-card-main strong,.stats-game-heading h2,.editor-head h2) { word-spacing:-.2em }
+[data-theme=night] .library #search::placeholder { font-family:var(--sport) }
+[data-theme=night] :is(.card .kind-chip,.team-metric>span,.rule-chapter-grid strong) { font-size:14px!important }
+@media (min-width:601px) {
+ [data-theme=night] :is(.team-card h2,.stats-section-head h3) { font-size:18px!important }
+ [data-theme=night] :is(#kind-tabs button,#list-title,#list-count,.team-nav button,.team-scope button,
+  .cards .card h3,.stats-game-tabs button,.workspace-option,.rule-chapter-grid strong) { font-size:16px!important }
+ [data-theme=night] .cards .card-meta { font-size:13px!important }
+}
+@media (max-width:600px) {
+ [data-theme=night] :is(.library #kind-tabs button,.library .card h3,.rule-chapter-grid strong) { font-size:16px!important }
+ [data-theme=night] :is(.team-nav button,.stats-game-tabs button) { font-size:14px!important }
+ [data-theme=night] .cards .card-meta { font-size:12px!important }
+}
+@media (min-width:375px) and (max-width:600px) {
+ [data-theme=night] #workspace-name { font-size:14px }
+}
+
+/* Square controls. Preserve round avatars, badges, switches and transport controls. */
+[data-theme=night] :is(.workspace-toggle,.workspace-menu,.workspace-option,.more-menu>div,.more-menu button,
+ .team-user-menu,.team-user-menu button,.icon-btn,.quiet-btn,.primary,.team-admin-btn,.search-shortcut,
+ .team-scope,.team-scope button,.rule-shortcuts button,.rule-section-actions button,.rule-section-actions a,
+ .tool-group,.tool-group button,.create-kind button,.formation-buttons button,.creation-methods button,
+ .stats-drill-row,.drill-picker-item,.drill-history-session,.discussion-mention-picker,.discussion-draft-highlight,
+ .discussion-composer textarea,.discussion-time-fields,.team-feed-icon,.team-message,.team-more-metrics,
+ .training-drill-card,.team-admin-note,.stats-toolbar,.creation-preview-canvas,.roster-controls,.selected-controls,
+ .board-mount,.playback,.timeline button,.stepper button,.stats-score,.stats-chip,.stats-badge,.stats-point-bar,
+ .stats-point-setup,.stats-point-group,.stats-recorder,.stats-recorder-footer,.rec-btn,.line-row [data-line-side],
+ input:not([type=range],[type=checkbox],[type=radio]),textarea,select,.coach-example,.coach-user p,.ai-user p,
+ #ai-chat-intro>button,#coach-brief,#coach-readiness) { border-radius:2px }
+@media (min-width:601px) {
+ [data-theme=night] :is(dialog#editor,dialog#create-dialog,dialog#ai-chat-dialog,dialog) { border-radius:3px }
+}
+[data-theme=night] :is(.library .tabs button,#team-overview .team-nav button,.team-detail .stats-game-tabs button) {
+ border-radius:0;
+}
+[data-theme=night] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page],
+ .team-scope button[aria-pressed=true],.workspace-option.active) {
+ color:var(--accent);
+ background:var(--accent-soft);
+ box-shadow:inset 3px 0 var(--accent),inset 0 0 0 1px var(--accent-line);
+}
+[data-theme=night] .team-scope { background:var(--surface) }
 [data-theme=night] .library>.search {
  background:#0e1519;
  border-color:var(--line);
- border-radius:7px;
+ border-radius:0;
+ box-shadow:inset 3px 0 var(--corner);
 }
-[data-theme=night] .library>.search:focus-within { border-color:var(--accent);box-shadow:0 0 0 3px var(--tap) }
+[data-theme=night] .library>.search:focus-within { border-color:var(--accent);box-shadow:inset 3px 0 var(--accent) }
 [data-theme=night] .library .search-icon { font-size:0;white-space:nowrap }
 [data-theme=night] .library .search-icon::before {
  content:">_";
  color:var(--accent);
- font:700 18px/1 var(--sport);
- letter-spacing:-.08em;
+ font:400 22px/1 var(--sport);
 }
 [data-theme=night] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
  content:"//";
- font:700 .94em/1 var(--sport);
+ font:400 1em/1 var(--sport);
  color:var(--accent);
  background:none;
  transform:none;
  margin-left:0;
 }
 [data-theme=night] .library .list-heading::after {
- height:1px;
- background:repeating-linear-gradient(to right,var(--line) 0 4px,transparent 4px 8px);
+ height:6px;
+ color:var(--accent-line);
+ background:var(--hatch) left center / 26px 100% no-repeat,
+  linear-gradient(var(--line),var(--line)) right center / calc(100% - 34px) 1px no-repeat;
 }
-[data-theme=night] :is(.card h3,.card-meta,.team-eyebrow,.discussion-timestamp,.stats-table td,.rule-number,.search-shortcut) {
- font-family:var(--sport);
-}
-[data-theme=night] :is(#kind-tabs [data-kind=drill],.kind-chip.drill,.team-metric>strong,.team-record-value>strong,.stats-game-card-side b,.stats-score strong) { font-weight:700 }
-[data-theme=night] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page]) {
- color:var(--accent);
- background:var(--accent-soft);
- box-shadow:inset 0 0 0 1px var(--accent-line);
-}
-[data-theme=night] :is(.card,.team-card,.team-metric,.stats-game-card,.team-player-card,.rule-chapter-grid,.rule-section,.card .card-preview) {
+
+/* Chassis corners. Only notch self-contained tiles to avoid clipping floating menus. */
+[data-theme=night] :is(.card,.team-metric,.stats-game-card,.team-player-card,.team-card,#team-roster-pane>.stats-section,
+ .rule-chapter-grid,.rule-section,.rule-card,.stats-section) {
  border-color:var(--line);
+ border-radius:0;
+ box-shadow:none;
 }
-[data-theme=night] .card { border-radius:9px }
-[data-theme=night] .card h3 { word-spacing:-.16em }
-[data-theme=night] .rx-picker { background:var(--surface) }
-[data-theme=night] .team-scope { background:var(--surface) }
-[data-theme=night] .team-scope button[aria-pressed=true] { background:var(--accent-soft);color:var(--accent) }
-[data-theme=night] [data-review=danmaku][aria-checked=true] span::before { background:var(--on-gold) }
+[data-theme=night] :is(.library .card,#team-dashboard>.team-metrics .team-metric) {
+ --cut:12px;
+ --edge:var(--line);
+ position:relative;
+ border-color:var(--edge);
+ clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));
+}
+[data-theme=night] :is(.library .card,#team-dashboard>.team-metrics .team-metric)::after {
+ content:"";
+ pointer-events:none;
+ position:absolute;
+ inset:-1px;
+ --pin:linear-gradient(var(--corner),var(--corner));
+ background:
+  linear-gradient(225deg,var(--edge) calc(50% + 1px),transparent 0) top right / var(--cut) var(--cut),
+  linear-gradient(45deg,var(--edge) calc(50% + 1px),transparent 0) bottom left / var(--cut) var(--cut),
+  var(--pin) left top / 11px 2px,var(--pin) left top / 2px 11px,
+  var(--pin) right bottom / 11px 2px,var(--pin) right bottom / 2px 11px;
+ background-repeat:no-repeat;
+}
+[data-theme=night] .library .card-preview { border-color:var(--line);border-radius:0 }
 [data-theme=night] .card .kind-chip {
- background:var(--accent-soft);
+ border-radius:0;
+ padding:0;
+ background:none;
  color:var(--accent);
- box-shadow:inset 0 0 0 1px var(--accent-line);
+ white-space:nowrap;
 }
-[data-theme=night] .card .kind-chip.drill {
- background:var(--timestamp-soft);
- color:var(--timestamp);
- box-shadow:inset 0 0 0 1px #29536b;
+[data-theme=night] .card .kind-chip.drill { color:var(--timestamp) }
+[data-theme=night] .kind-chip::before { content:"[";margin-right:2px }
+[data-theme=night] .kind-chip::after { content:"]";margin-left:2px }
+[data-theme=night] .library .card:focus-within { --edge:var(--focus);--corner:var(--focus) }
+[data-theme=night] .library .card-open:focus-visible { outline:2px solid var(--focus);outline-offset:-4px }
+[data-theme=night] :is(.team-card,.rule-chapter-grid,.rule-section,.stats-section) {
+ background-image:linear-gradient(var(--corner),var(--corner)),linear-gradient(var(--corner),var(--corner));
+ background-size:16px 2px,2px 16px;
+ background-position:left top;
+ background-repeat:no-repeat;
 }
+[data-theme=night] .discussion-thread>.discussion-message {
+ border-radius:2px;
+ border-left:2px solid var(--accent-line);
+}
+[data-theme=night] .discussion-replies { border-left:1px dashed var(--corner) }
+[data-theme=night] .rx-picker { background:var(--surface) }
+[data-theme=night] [data-review=danmaku][aria-checked=true] span::before { background:var(--on-gold) }
 [data-theme=night] .player text { fill:var(--on-gold) }
 [data-theme=night] .card-preview .player-body { stroke:var(--field-mini-end) }
 [data-theme=night] .field-marker text { fill:var(--warm) }
 @media (hover:hover) and (pointer:fine) {
  [data-theme=night] :is(.library .card,.team-player-card,.stats-game-card):hover {
-  border-color:var(--accent-line);
-  box-shadow:0 0 16px #79ff7910;
+  --edge:var(--accent);
+  --corner:var(--accent);
+  border-color:var(--accent);
+  transform:none;
+  box-shadow:inset 0 0 0 1px var(--accent-line);
  }
  [data-theme=night] .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary):hover {
   color:var(--accent);
@@ -215,8 +315,16 @@
  }
 }
 
-/* Native selectors have a custom chevron in all three workspaces. */
+/* Reserve a single chevron, including desktop browsers with a native arrow. */
+[data-theme=night] :is(#category-filter,#sort) {
+ -webkit-appearance:none;
+ appearance:none;
+ padding-right:32px;
+ background-position:right 10px center;
+}
 [data-theme=night] :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
+ border-radius:2px;
+ background-repeat:no-repeat;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a1b6ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
 }
 /* Keep defensive lines, confirmations and warnings distinct. */
@@ -241,7 +349,7 @@
 [data-theme=night] .delete-confirm:hover { background:#ffb5be }
 [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { color:var(--accent) }
 @media (min-width:940px) and (hover:hover) and (pointer:fine) {
- [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line) }
+ [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent),inset 0 0 0 1px var(--accent-line) }
 }
 @media (forced-colors:active) {
  [data-theme=night] .topbar .tiga-brand { filter:none }

@@ -27,6 +27,7 @@ class AssetTest(unittest.TestCase):
    club=(root/'palette.css').read_text()+(root/'club.css').read_text()+(root/'christmas.css').read_text()+(root/'night.css').read_text()
    for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg',
                 'fonts/berkshire-swash-latin.woff2','fonts/BerkshireSwash-OFL.txt',
+                'fonts/fusion-pixel-zh-hans.woff2','fonts/FusionPixel-LICENSES.txt',
                 'christmas-tiga.webp','christmas-trim.svg','holly.svg','night-dragon.svg','night-traces.svg']:
     if not name.endswith('.txt'):self.assertIn(name,club)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
