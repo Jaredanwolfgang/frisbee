@@ -39,6 +39,11 @@ class AssetTest(unittest.TestCase):
    self.assertNotIn('tiga-icon.svg',html)
    self.assertEqual(html.count('<script src='),3)
    self.assertIn('assets/'+first+'/theme.js',html)
+   self.assertIn('assets/'+first+'/tide.css',html)
+   self.assertIn('id="tide-letters"',html)
+   self.assertIn('url("#tide-letters")', (root/'tide.css').read_text())
+   self.assertIn('tide-light.svg', (root/'tide.css').read_text())
+   self.assertEqual((root/'assets'/first/'tide-light.svg').read_bytes(), (root/'tide-light.svg').read_bytes())
    self.assertIn('assets/'+first+'/dune.css',html)
    for name in ('fonts/tiga-meridian.woff2', 'dune-horizon.svg', 'dune-sun.svg',
                 'dune-basin.svg', 'dune-seal.svg', 'dune-corner.svg'):
@@ -54,6 +59,7 @@ class AssetTest(unittest.TestCase):
    self.assertIn('assets/'+first+'/theme-shop.css',html)
    self.assertLess(order.index('theme-shop.js'), order.index('stats.js'))
    self.assertLess(order.index('tap.js'),order.index('dune.js'))
+   self.assertLess(order.index('tap.js'),order.index('tide.js'))
    self.assertEqual(order[-1],'app.js')
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))

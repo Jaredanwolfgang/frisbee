@@ -81,6 +81,7 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   }
 
   function open(keyboard = false) {
+    if (logo.disabled) return;
     // On ultrawide screens anchor to the left edge of the workspace.
     dial.style.left = Math.max(0, logo.getBoundingClientRect().left - 40) + 'px';
     picker.hidden = false;
@@ -121,7 +122,7 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   }
 
   function down(event) {
-    if (event.button !== 0 || event.isPrimary === false || gesture) return;
+    if (logo.disabled || event.button !== 0 || event.isPrimary === false || gesture) return;
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
     gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, logo: target === logo};

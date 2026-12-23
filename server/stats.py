@@ -27,7 +27,7 @@ MAX_DISCUSSION = 400
 REACTIONS = ('seen', 'agree', 'question', 'teamwork', 'cheer')
 MAX_VIDEO_REFS = 20
 MAX_TRAININGS = 200
-SHOP_THEMES = ('christmas', 'night', 'chiikawa', 'dune')
+SHOP_THEMES = ('christmas', 'night', 'chiikawa', 'dune', 'tide')
 THEME_COST = 3
 MAX_WARMUP = 2000
 MAX_DRILLS = 20
@@ -506,7 +506,7 @@ class StatsStore:
             db.execute('BEGIN')
             revision = self.revision(db)
             # Preferences are private and do not invalidate the shared team snapshot.
-            themes = self.theme_profile(db, viewer)
+            themes = self.theme_profile(db, viewer) if viewer else None
             if known_revision == revision:
                 return {'unchanged': True, 'revision': revision, 'themes': themes}
             players = [self.player(r) for r in db.execute('SELECT * FROM stats_players ORDER BY number, id')]

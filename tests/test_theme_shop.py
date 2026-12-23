@@ -59,8 +59,7 @@ class ThemeShopTest(unittest.TestCase):
         for _ in range(6):
             self.practice()
         guest = self.request('GET', '/api/stats')[1]
-        self.assertEqual(guest['themes']['owned'], ['classic'])
-        self.assertEqual(guest['themes']['earned'], 0)
+        self.assertIsNone(guest['themes'])
         self.assertEqual(self.request('POST', self.url, {'playerId': self.a, 'theme':'dune', 'action':'redeem'})[0], 401)
         self.assertEqual(self.request('POST', self.url, {}, extra={'Cookie':self.cookie, 'Origin':'https://other.test'})[0], 403)
         self.assertEqual(self.change('redeem', 'dune', playerId=self.b)[0], 409)
@@ -100,3 +99,13 @@ class ThemeShopTest(unittest.TestCase):
         self.assertEqual(sorted(code for code, _ in results), [200, 409])
         wallet = self.stats.snapshot(viewer=self.a)['themes']
         self.assertEqual((wallet['spent'], wallet['balance'], len(wallet['owned'])), (3, 0, 2))
+
+    def test_dream_tide_uses_the_same_wallet_and_default(self):
+        self.assertEqual(self.change('default', 'tide')[0], 403)
+        for _ in range(3):
+            self.practice()
+        code, profile = self.change('redeem', 'tide')
+        self.assertEqual((code, profile['spent'], profile['balance']), (200, 3, 0))
+        self.assertEqual(profile['visible'], ['classic', 'tide'])
+        self.assertEqual(self.change('default', 'tide')[1]['default'], 'tide')
+        self.assertEqual(self.stats.snapshot(viewer=self.a)['themes']['default'], 'tide')

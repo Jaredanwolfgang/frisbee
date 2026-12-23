@@ -1,5 +1,5 @@
 /* The shop has its own target inside the dial, away from the draggable rim. */
-#theme-shop-open,#team-theme-shop {
+#theme-shop-open {
  display:flex;align-items:center;justify-content:center;gap:6px;
  background:var(--surface);color:var(--accent-ink);font-weight:650;
  border:1px solid var(--line);border-radius:10px;
@@ -8,8 +8,6 @@
  position:absolute;top:calc(6% + env(safe-area-inset-top));left:calc(6% + env(safe-area-inset-left));
  font-size:13px;min-height:40px;padding:0 10px;box-shadow:0 2px 6px #1727380c;
 }
-#team-theme-shop { width:100%;justify-content:space-between;min-height:48px;padding:8px 12px }
-#team-theme-shop span { font-weight:400;color:var(--muted);font-size:13px }
 #theme-shop {
  --pad:24px;
  width:min(762px,94vw);max-width:100%;background:var(--surface-soft);
@@ -119,7 +117,7 @@
 .shop-row [aria-checked=true] span { background:var(--accent) }
 .shop-row [aria-checked=true] span::after { margin-left:auto }
 @media (hover:hover) {
- #theme-shop button:enabled:hover,#theme-shop-open:hover,#team-theme-shop:hover { box-shadow:inset 0 0 0 1px var(--accent-line) }
+ #theme-shop button:enabled:hover,#theme-shop-open:hover { box-shadow:inset 0 0 0 1px var(--accent-line) }
  #theme-shop .shop-buy:enabled:hover { background:var(--gold-hover) }
 }
 @media (max-width:740px) {
@@ -163,4 +161,37 @@
  #theme-shop .shop-row svg { display:none }
  .shop-row { gap:5px }
  #theme-shop [data-shop=confirm] { min-width:48px }
+}
+
+#theme-toggle:disabled { opacity:1;pointer-events:none }
+#theme-toggle:disabled .theme-spark { display:none }
+[data-theme-id=tide] .shop-mini { background:url("tide-light.svg") center / cover }
+.shop-card[data-theme-id=tide] { grid-column:1/-1 }
+[data-theme-id=tide] .shop-art {
+ height:116px;aspect-ratio:auto;color:#fff2f8;
+ background:radial-gradient(circle at 57% 39%,#ffe3e6 0 11px,#ffbed558 12px,transparent 45px),
+  linear-gradient(#251a34,#905e89 55%,#da96ac 68%);
+}
+[data-theme-id=tide] .shop-art::before {
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:url("tide-light.svg") 83% 28% / auto 90% no-repeat,
+  radial-gradient(ellipse at center,#f9dceaaa 0 0.7px,transparent 1px) 0 0 / 73px 39px;
+}
+[data-theme-id=tide] .shop-art::after {
+ top:67%;background:repeating-linear-gradient(-2deg,transparent 0 6px,#ead2ef29 7px,transparent 8px),
+ radial-gradient(ellipse at 57% top,#ffe1ed,#d997b9 5%,transparent 31%),linear-gradient(#805881,#392849);
+}
+[data-theme-id=tide] .shop-art span {
+ font-family:"Iowan Old Style",Baskerville,Georgia,serif;font-size:29px;letter-spacing:.055em;
+ margin:0 0 30px 7%;text-shadow:0 2px 6px #26112d9e;
+}
+@media (max-width:740px) {
+ [data-theme-id=tide] .shop-info { flex-direction:row;align-items:center }
+ [data-theme-id=tide] .shop-actions { gap:12px }
+ [data-theme-id=tide] .shop-art { height:90px }
+ [data-theme-id=tide] .shop-art span { display:block;font-size:24px }
+}
+@media (max-width:440px) {
+ [data-theme-id=tide] .shop-art { height:76px }
+ [data-theme-id=tide] .shop-art span { font-size:21px;margin-bottom:20px }
 }

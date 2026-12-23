@@ -41,6 +41,11 @@ const {themes, listeners, classes, dataset, meta} = page;
 const profile = {playerId: 1, owned: ['classic', 'night', 'chiikawa', 'dune'],
   visible: ['classic', 'night', 'dune', 'christmas'], default: 'night'};
 assert.equal(page.initial, undefined);
+assert.equal(page.button.disabled, true);
+listeners.tap();
+assert.equal(page.opened(), 0);
+themes.sync({playerId:1, owned:['classic'], visible:['classic'], default:'classic'});
+assert.equal(page.button.disabled, false);
 assert.match(page.button.title, /打开主题商店/);
 listeners.tap();
 assert.equal(page.opened(), 1);
@@ -71,9 +76,15 @@ themes.sync(null);
 assert.equal(dataset.theme, undefined);
 assert.equal(page.saved(), 'dune'); // Never read or rewrite the old shared key.
 listeners.tap();
-assert.equal(page.opened(), 2);
+assert.equal(page.opened(), 1);
+assert.equal(page.button.disabled, true);
+listeners.storage({key:'tiga:tide-folded:v1',newValue:'1'});
+assert.equal(dataset.tideFolded, '1');
+listeners.storage({key:'tiga:tide-folded:v1',newValue:'0'});
+assert.equal(dataset.tideFolded, undefined);
 const limited = load(null, {blocked:true, reduced:true});
 const ids = Array.from(themes.catalog, t => t.id);
+assert.ok(ids.includes('tide'));
 limited.themes.sync({playerId:3, owned:ids, visible:ids, default:'classic'});
 for (const id of ids.slice(1).concat('classic')) {
   limited.listeners.tap();

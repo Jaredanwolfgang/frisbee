@@ -40,6 +40,11 @@ function open() {
 }
 
 emit(logo, 'pointerdown');
+assert.equal(hold, null);
+emit(logo, 'keydown', undefined, {key:'ArrowDown'});
+assert(picker.hidden);
+logo.disabled = false;
+emit(logo, 'pointerdown');
 emit(logo, 'pointerup');
 emit(logo, 'click', undefined, {detail: 1});
 assert.equal(taps, 1);

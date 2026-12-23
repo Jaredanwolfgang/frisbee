@@ -19,10 +19,9 @@ const first = {...empty, playerId:1, earned:3, spent:0, balance:3};
 const paid = {...first, owned:['classic','night'],visible:['classic','night'], balance:0, spent:3};
 const action = name => find('[data-theme-id=night] [data-shop=' + name + ']');
 const displayed = () => find('#shop-wallet b').textContent;
-let resolve, logins = 0;
+let resolve;
 const requests = [];
 shop.init({
-  login() { logins++; },
   refresh() {},
   api(path, options) {
     assert.equal(path, 'stats/themes');
@@ -35,9 +34,13 @@ shop.init({
   shop.sync(null, empty, shop.version);
   shop.open();
   assert.equal(action('confirm'), null);
-  find('[data-shop=login]').click();
-  assert.equal(logins, 1);
+  assert(!dialog.open);
+  assert(find('#theme-shop-open').hidden);
   shop.sync(member, first, shop.version);
+  shop.open();
+  assert(dialog.open);
+  assert(!find('#theme-shop-open').hidden);
+  assert(find('[data-theme-id=tide] [data-shop=confirm]'));
   const before = shop.version;
   assert.equal(displayed(), '3');
   assert.match(find('#shop-summary').textContent, /#7 甲/);
@@ -64,5 +67,9 @@ shop.init({
   assert.match(find('#shop-summary').textContent, /#8 乙/);
   assert.equal(action('use'), null);
   assert.equal(find('#shop-count').textContent, '1');
+  shop.sync(null);
+  assert(!dialog.open);
+  assert(find('#team-theme-shop').hidden);
+  assert.equal(find('#shop-items').textContent, '');
   console.log('Theme shop: guest gate, confirmation, balance, delayed polls and member switching OK');
 })().catch(error => { console.error(error); process.exitCode = 1; });

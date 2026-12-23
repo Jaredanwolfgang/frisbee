@@ -9,7 +9,8 @@ window.TigaThemes = (function () {
     {id: 'christmas', label: '圣诞', color: '#11483e'},
     {id: 'night', label: '夜龙', color: '#0a1012'},
     {id: 'chiikawa', label: 'Chiikawa 晴空', short: '晴空', color: '#cceaff'},
-    {id: 'dune', label: '沙丘', color: '#100f0d'}
+    {id: 'dune', label: '沙丘', color: '#100f0d'},
+    {id: 'tide', label: '梦幻海', color: '#271c35'}
   ];
   let button, updateWheel, member, preferred;
   let current = catalog[0], themes = [current];
@@ -21,6 +22,12 @@ window.TigaThemes = (function () {
     else root.dataset.theme = current.id;
     color.content = current.color;
     if (button) {
+      button.disabled = !member;
+      if (!member) {
+        button.title = 'Tiga';
+        button.setAttribute('aria-label', 'Tiga');
+        return;
+      }
       const tap = themes.length === 1 ? '打开主题商店' : '切换到' + next().label + '主题';
       button.title = tap + '，长按或按 ↓ 打开主题圆盘和商店';
       button.setAttribute('aria-label', 'Tiga ' + current.label + '主题，' + button.title);
@@ -49,11 +56,20 @@ window.TigaThemes = (function () {
   }
 
   apply('classic');
+  try {
+    if (localStorage.getItem('tiga:tide-folded:v1') === '1') root.dataset.tideFolded = '1';
+  } catch { /* Device storage is optional. */ }
+  window.addEventListener('storage', event => {
+    if (event.key === 'tiga:tide-folded:v1' || event.key === null) {
+      if (event.newValue === '1') root.dataset.tideFolded = '1';
+      else delete root.dataset.tideFolded;
+    }
+  });
   document.addEventListener('DOMContentLoaded', () => {
     button = document.getElementById('theme-toggle');
     apply(current.id);
     const openShop = () => window.ThemeShop?.open();
-    const toggle = () => themes.length === 1 ? openShop() : select(next());
+    const toggle = () => member && (themes.length === 1 ? openShop() : select(next()));
     if (typeof bindThemeWheel === 'function') {
       updateWheel = bindThemeWheel(button, themes, () => current, select, toggle, openShop);
     } else if (typeof bindTap === 'function') bindTap(button, toggle);

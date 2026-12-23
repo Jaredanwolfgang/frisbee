@@ -1,5 +1,5 @@
 'use strict';
-function initFrisbeeAI({requestEdit,onDraft,drawFrame,toast,prepareCreation}){
+function initFrisbeeAI({onDraft,drawFrame,toast}){
  const $=s=>document.querySelector(s),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let generated=null,generation=null,chatRequest=null,history=[],turns=new Map(),turnNumber=0;
  const endpoint=path=>new URL('api/ai/'+path,location.href.split('#')[0]);
@@ -15,8 +15,7 @@ function initFrisbeeAI({requestEdit,onDraft,drawFrame,toast,prepareCreation}){
  function mode(value){creationMode=value==='ai'&&aiAvailable?'ai':'manual';$('#ai-create-btn').setAttribute('aria-pressed',String(creationMode==='ai'));$('#manual-create-btn').setAttribute('aria-pressed',String(creationMode==='manual'));$('#create-offense').min=creationMode==='ai'?'1':'0';$('#create-name-label').hidden=creationMode==='ai';$('#preset-label').hidden=creationMode==='ai';$('#creation-start').textContent=creationMode==='ai'?'下一步：聊聊想法 →':'进入战术板 →';progress();confirmState();}
  function busy(on){for(const id of ['create-offense','create-defense','create-name','create-preset','ai-description','ai-formal-description','ai-generate-btn','creation-back','creation-start','manual-create-btn','coach-settings','coach-example'])$('#'+id).disabled=on;document.querySelectorAll('[data-create-kind]').forEach(el=>el.disabled=on);$('#ai-create-btn').disabled=on||!aiAvailable;$('#ai-tactic-form').setAttribute('aria-busy',String(on));confirmState();}
  function openSetup(value='ai'){++pageSerial;document.querySelectorAll('.creation-page').forEach(el=>el.getAnimations?.().forEach(a=>a.cancel()));clearGenerated();coachHistory=[];coachReady=false;coachSignature='';coachSummary='';$('#coach-messages').innerHTML='';$('#coach-intro').hidden=false;$('#coach-brief').hidden=true;$('#coach-brief').open=false;$('#coach-knowledge-panel').hidden=true;document.querySelectorAll('.coach-toolbar,.coach-scroll,.coach-bottom').forEach(el=>el.inert=false);$('#ai-description').value='';$('#ai-formal-description').value='';$('#ai-tactic-result').textContent='';document.querySelectorAll('.creation-page').forEach(el=>{el.hidden=true;el.inert=true;});creationPage='setup';mode(value);$('#creation-setup').hidden=false;$('#creation-setup').inert=false;if(!$('#create-dialog').open)$('#create-dialog').showModal();$('#creation-title').focus({preventScroll:true});}
- function showGeneration(){requestEdit(()=>{prepareCreation?.();openSetup('ai');});}
- $('#ai-new-btn').onclick=showGeneration;$('#ai-create-btn').onclick=()=>mode('ai');$('#manual-create-btn').onclick=()=>mode('manual');
+ $('#ai-create-btn').onclick=()=>mode('ai');$('#manual-create-btn').onclick=()=>mode('manual');
  document.querySelectorAll('[data-create-kind]').forEach(el=>el.addEventListener('click',()=>{mode(creationMode);clearGenerated();}));
  function creationBack(){if(!$('#coach-knowledge-panel').hidden){closeKnowledge();return false;}if(generation){generation.abort();return false;}if(creationPage!=='setup'){const index=pageOrder.indexOf(creationPage);page(pageOrder[index-1],-1);return false;}$('#create-dialog').close();return true;}
  MobileUI.registerBack('create-dialog',creationBack);
@@ -116,6 +115,6 @@ function initFrisbeeAI({requestEdit,onDraft,drawFrame,toast,prepareCreation}){
  });
  $('#ai-source-close').onclick=()=>$('#ai-source-dialog').close();
  fetch(endpoint('status'),{credentials:'same-origin'}).then(r=>r.json()).then(data=>{$$AIButtons(data.enabled);}).catch(()=>$$AIButtons(false));
- function $$AIButtons(enabled){aiAvailable=!!enabled;if(!aiAvailable&&creationMode==='ai')mode('manual');$('#ai-service-note').hidden=enabled;for(const id of ['ai-new-btn','ai-create-btn','ai-rules-btn']){$('#'+id).disabled=id==='ai-rules-btn'?false:!enabled;$('#'+id).title=enabled?(id==='ai-rules-btn'?'AI 问规则 · DeepSeek':'DeepSeek'):'AI 暂未配置或连接不可用';}}
+ function $$AIButtons(enabled){aiAvailable=!!enabled;if(!aiAvailable&&creationMode==='ai')mode('manual');$('#ai-service-note').hidden=enabled;for(const id of ['ai-create-btn','ai-rules-btn']){$('#'+id).disabled=id==='ai-rules-btn'?false:!enabled;$('#'+id).title=enabled?(id==='ai-rules-btn'?'AI 问规则 · DeepSeek':'DeepSeek'):'AI 暂未配置或连接不可用';}}
  return {openSetup,isAI:()=>creationMode==='ai',describe:()=>{const s=settings();$('#coach-roster').textContent=(s.kind==='drill'?'Drill':'战术')+' · '+s.offense+' 练习 / '+s.defense+' 防守';if(coachSummary&&coachSignature!==settingsSignature()){$('#coach-readiness').textContent='人数已变更，继续聊以更新方案';coachReady=false;}confirmState();page('description');$('#ai-tactic-result').textContent='';}};
 }

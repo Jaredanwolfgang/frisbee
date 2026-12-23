@@ -11,7 +11,8 @@ window.ThemeShop = (() => {
     christmas: 'Merry<br>Christmas',
     night: 'NIGHT<br>DRAGON',
     chiikawa: 'ちいかわ',
-    dune: 'DUNE'
+    dune: 'DUNE',
+    tide: 'Dream Tide'
   };
   const coin = '<svg class="shop-coin" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="10.5" fill="#ffca5d" stroke="#bb7018"/><path fill="#9e5115" d="m12 4 2.7 5.3L20 12l-5.3 2.7L12 20l-2.7-5.3L4 12l5.3-2.7z"/></svg>';
   const star = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.4-6.3 3.4 1.2-7-5.1-5 7.1-1z"/></svg>';
@@ -28,12 +29,20 @@ window.ThemeShop = (() => {
     } else if (pending || requestVersion !== version) {
       return; // A poll that started before a purchase must not undo it.
     }
-    const updated = next?.playerId === playerId ? next : null;
+    const updated = playerId && next?.playerId === playerId ? next : null;
     if (owner === name && JSON.stringify(profile) === JSON.stringify(updated)) return;
     owner = name;
     profile = updated;
     confirmId = null;
     themes.sync(profile);
+    byId('team-theme-shop').hidden = !profile;
+    byId('theme-shop-open').hidden = !profile;
+    if (!profile) {
+      if (dialog.open) dialog.close();
+      wallet.textContent = items.textContent = byId('shop-summary').textContent = '';
+      message();
+      return;
+    }
     if (dialog.open) render();
   }
 
@@ -85,12 +94,10 @@ window.ThemeShop = (() => {
   function render() {
     const managing = tab === 'manage';
     const owned = themes.catalog.filter(t => t.id === 'classic' || profile?.owned.includes(t.id));
-    const signedIn = playerId && profile;
     const focused = document.activeElement;
     const row = focused?.closest('[data-theme-id]')?.dataset.themeId;
     const action = focused?.dataset.shop;
-    wallet.innerHTML = signedIn ? `${coin}可用 <b>${profile.balance}</b> 点` :
-      playerId ? '正在同步' : '<button class="shop-buy" data-shop="login">队员登录</button>';
+    wallet.innerHTML = `${coin}可用 <b>${profile.balance}</b> 点`;
     for (const el of dialog.querySelectorAll('.shop-tabs button')) {
       el.setAttribute('aria-pressed', String(tab === el.dataset.shop));
     }
@@ -100,7 +107,7 @@ window.ThemeShop = (() => {
       : '训练出勤 1 次得 1 点，兑换后永久拥有。';
     items.className = managing ? 'shop-settings' : 'shop-grid';
     items.innerHTML = managing ? owned.map(setting).join('') : themes.catalog.slice(1).map(offer).join('');
-    byId('shop-summary').textContent = !signedIn ? '登录队员账号后即可兑换。' : managing
+    byId('shop-summary').textContent = managing
       ? '短按 Logo 切换主题，长按打开圆盘。移出后可免费加回。'
       : `${owner}　·　出勤 ${profile.earned} 次　·　已使用 ${profile.spent} 点`;
     message();
@@ -140,7 +147,7 @@ window.ThemeShop = (() => {
   }
 
   function open(initialTab = 'browse') {
-    if (!deps || dialog.open) return;
+    if (!deps || !playerId || !profile || dialog.open) return;
     tab = initialTab;
     confirmId = null;
     render();
@@ -157,7 +164,6 @@ window.ThemeShop = (() => {
       if (!button || button.disabled) return;
       const action = button.dataset.shop;
       if (action === 'close') return dialog.close();
-      if (action === 'login') return deps.login();
       if (action === 'browse' || action === 'manage') {
         tab = action;
         confirmId = null;
