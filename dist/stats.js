@@ -355,7 +355,7 @@ const StatsUI=(()=>{
   $('#stats-game-sub').textContent=gameDate(g)+(isScrimmage(g)?' · 队内对抗':g.opponent?' · vs '+g.opponent:'')+' · '+(g.status==='live'?'进行中':'已结束');
   renderVideo(g);
   $('#stats-game-status').textContent=g.status==='live'?'结束比赛':'重新开始';
-  $('#stats-game-status').hidden=!canEdit();$('#stats-game-date-edit').hidden=!canEdit();$('#stats-game-unlock').hidden=canEdit();$('.stats-game-more').hidden=!canEdit();
+  $('#stats-game-status').hidden=!canEdit();$('#stats-game-date-edit').hidden=!canEdit();$('.stats-game-more').hidden=!canEdit();
   const internal=isScrimmage(g),score=TeamMetrics.score(g);$('#stats-score-label').textContent=internal?'A 队':'我们';$('#stats-score-b-box').hidden=false;$('#stats-score-b-label').textContent=internal?'B 队':'对方';const formal=TeamMetrics.formalScore(g);$('#stats-score-b').textContent=internal?score.b:formal.opponent;$('#stats-score-us').textContent=internal?score.a:formal.us;$('#stats-score-unassigned').hidden=!internal||!score.unassigned;$('#stats-score-unassigned').textContent=score.unassigned+' 次历史得分未分队';
   $('#stats-event-count').textContent=g.events.length+' 条记录 · '+pointState(g).count+' 分';
   renderChips(editable);renderPointUI(g,editable);renderActions(editable,g);renderBoxScore(g);renderLog(g);renderComments(g);
@@ -413,8 +413,8 @@ const StatsUI=(()=>{
   if(!t){missingPage('trainings');return;}
   const editable=canEdit()&&!busy;
   $('#training-title').textContent=t.name;
-  $('#training-sub').textContent=t.heldOn+' · '+(trainingStatus[t.status]||'')+' · 出勤 '+t.attendees.length+' / '+data.players.length+' 人 · '+t.games.length+' 场训练赛';
-  $('#training-unlock').hidden=canEdit();$('#training-more').hidden=!canEdit();$('#team-training-date-edit').hidden=!canEdit();syncTrainingPane();
+  $('#training-sub').textContent=t.heldOn+' · '+(trainingStatus[t.status]||'')+' · 出勤 '+t.attendees.length+'/'+data.players.length+' 人 · '+t.games.length+' 场训练赛';
+  $('#training-more').hidden=!canEdit();$('#team-training-date-edit').hidden=!canEdit();syncTrainingPane();
   renderAttendance(t,editable);renderWarmup(t);renderDrills(t);renderTrainingGames(t);renderTrainingComments(t);
  }
  // Detail pages share the workspace header. Only short forms use the dialog stack.
@@ -422,10 +422,19 @@ const StatsUI=(()=>{
  const baseRoute=section=>section==='dashboard'?'#team':'#team/'+section;
  const trainingRoute=id=>'#team/trainings/'+encodeURIComponent(id);
  const gameRoute=id=>'#team/games/'+encodeURIComponent(id);
+ // On a phone the detail header replaces the global one. Keep the same
+ // account button so its unread badge and administrator state stay in sync.
+ const compactHeader=window.matchMedia('(max-width:600px)');
+ function placeAccount(){
+  const target=compactHeader.matches&&$('.team-detail:not([hidden]) .stats-game-head-actions');
+  const host=target||$('.topbar .header-actions'),button=$('#stats-login');
+  if(button.parentElement!==host)host.append(button);
+ }
  function showPage(id){
   for(const page of $$('.team-detail'))page.hidden=page.id!==id;
   $('#team-overview').hidden=!!id;
   document.body.classList.toggle('team-detail-open',!!id);
+  placeAccount();
   if(id!=='stats-game-page'){
    discussionUI?.stop($('#game-discussion'));
    openGameId=null;editingPoint=null;playEdit=null;pointMode=false;pointSel=new Set();sel={thrower:null,receiver:null};
@@ -444,14 +453,15 @@ const StatsUI=(()=>{
    browserHistory('replaceState',{...window.history.state,teamScroll,paneScroll},'',from);
    browserHistory('pushState',{teamFrom:from},'',hash);
   }
-  navigate(hash);
+  if(active())navigate(hash);
+  else deps.openTeam(hash);
  }
  function parentTraining(gameId){
   return data.trainings.find(t=>t.games.some(g=>g.id===gameId));
  }
  function back(){
   const from=window.history.state?.teamFrom;
-  if(from?.startsWith('#team')){browserHistory('go',-1);return;}
+  if(from?.startsWith('#team')||typeof from==='string'&&window.location.hash==='#team/messages'){browserHistory('go',-1);return;}
   const parent=openGameId&&parentTraining(openGameId);
   const section=window.location.hash.split('/')[1];
   const target=parent?trainingRoute(parent.id)+'/games':['games','trainings'].includes(section)?baseRoute(section):'#team';
@@ -538,7 +548,7 @@ const StatsUI=(()=>{
   if(!loaded&&!inflight)refresh();
  }
  let identityEpoch=0;
- function setMember(next){
+ function setMember(next, themes, themeVersion){
   if((me?.id||0)!==(next?.id||0)){
    identityEpoch++;
    revision=-1;
@@ -549,6 +559,7 @@ const StatsUI=(()=>{
    notifications={unread:0,trainings:{}};
   }
   me=next;
+  window.ThemeShop?.sync(me, themes, themeVersion);
  }
  function signalMemberChange(){
   try{localStorage.setItem('tiga:member-changed',String(Date.now()));}catch{}
@@ -557,14 +568,16 @@ const StatsUI=(()=>{
   if(inflight){await inflight;if(!force)return;}
   if(force)revision=-1;
   inflight=(async()=>{try{
-   const epoch=identityEpoch;
+   const epoch=identityEpoch,themeVersion=window.ThemeShop?.version,editorAtStart=canEdit();
    const d=await deps.api('stats'+(revision>=0?'?revision='+revision+'&viewer='+(me?.id||0):''));
    if(epoch!==identityEpoch)return;
    error='';
-   if('me' in d)setMember(d.me);notifications=d.notifications||{unread:0,trainings:{}};
-   if(typeof d.canEdit==='boolean'&&deps.syncCanEdit)deps.syncCanEdit(d.canEdit);
+   if('me' in d)setMember(d.me,d.themes,themeVersion);notifications=d.notifications||{unread:0,trainings:{}};
+   if(editorAtStart===canEdit()&&typeof d.canEdit==='boolean'&&deps.syncCanEdit)deps.syncCanEdit(d.canEdit);
    if(!d.unchanged){data={players:d.players||[],games:d.games||[],trainings:d.trainings||[]};revision=d.revision;}
-   loaded=true;renderAll();if(pendingRoute)navigate(pendingRoute);
+   loaded=true;
+   if(d.unchanged&&!active()&&!pendingRoute){teamHub?.renderHeader();messagesUI?.update();return;}
+   renderAll();if(pendingRoute)navigate(pendingRoute);
   }catch(e){error=e.message;if(!loaded)renderAll();}finally{inflight=null;}})();
   return inflight;
  }
@@ -825,6 +838,8 @@ const StatsUI=(()=>{
 
  function init(deps_){
   deps=deps_;
+  if(compactHeader.addEventListener)compactHeader.addEventListener('change',placeAccount);
+  else compactHeader.addListener?.(placeAccount);
   bindViewTabs('#stats-game-page .stats-game-tabs','[data-stats-tab]','statsTab',changePane);
   bindViewTabs('#training-page .stats-game-tabs','[data-training-tab]','trainingTab',changePane);
   if(window.ResizeObserver)new ResizeObserver(fitAverageViewport).observe($('#stats-averages'));else window.addEventListener('resize',fitAverageViewport);
@@ -865,7 +880,6 @@ const StatsUI=(()=>{
   $('#stats-chip-search').oninput=event=>{chipQuery=event.target.value.trim().toLowerCase();const g=currentGame();renderChips(!!g&&canEdit()&&g.status==='live'&&!busy);};
   $('#stats-show-all').onclick=()=>{showAllPlayers=!showAllPlayers;clearChipSearch();$('#stats-chips').scrollTop=0;renderGame();};
   $$('[data-stats-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.statsClose).close());
-  $('#stats-unlock').onclick=()=>deps.requestEdit();
   $('#stats-players-btn').onclick=()=>deps.requestEdit(openPlayers);
   $('#stats-new-game').onclick=()=>deps.requestEdit(()=>{
    editingGameId=null;scrimmageTrainingId=null;$('#stats-video-field').hidden=true;$('#stats-opponent-field').hidden=false;$('#stats-game-opponent').disabled=false;
@@ -946,8 +960,8 @@ const StatsUI=(()=>{
    if(!name){$('#stats-login-error').textContent='请输入盘名。';return;}
    try{
     const res=await deps.api('stats/login',{method:'POST',body:JSON.stringify({name,password:$('#stats-login-password').value})});
-    setMember(res.me);renderAll();signalMemberChange();await refresh(true);$('#stats-login-password').value='';$('#stats-login-dialog').close();renderAll();if(!$('#team-overview').hidden)teamHub?.afterLogin();
-    deps.toast('已登录为 #'+me.number+' '+me.name+'，已进入个人看板。');
+    setMember(res.me);renderAll();signalMemberChange();await refresh(true);$('#stats-login-password').value='';$('#stats-login-dialog').close();renderAll();if(active()&&!$('#team-overview').hidden)teamHub?.afterLogin();
+    deps.toast('已登录为 #'+me.number+' '+me.name+'。');
    }catch(err){$('#stats-login-error').textContent=err.message;}
   };
   $('#stats-logout').onclick=async()=>{
@@ -956,7 +970,6 @@ const StatsUI=(()=>{
   };
   $('#stats-new-game-cancel').onclick=()=>{editingGameId=null;$('#stats-new-game-dialog').close();};
   $('#stats-game-close').onclick=back;
-  $('#stats-game-unlock').onclick=()=>deps.requestEdit(()=>renderGame());
   $('#stats-game-video-link').onclick=event=>{event.preventDefault();changePane('comments');};
   $('#stats-game-edit').onclick=$('#stats-game-date-edit').onclick=openGameInfo;
   $('#stats-game-status').onclick=()=>{
@@ -1026,7 +1039,6 @@ const StatsUI=(()=>{
    if(res){openTraining(res.training.id);deps.toast('已创建训练，先记录出勤。');}
   });
   $('#training-close').onclick=back;
-  $('#training-unlock').onclick=()=>deps.requestEdit(()=>renderTraining());
   $('#training-attendance-save').onclick=async()=>{
    const t=currentTraining();
    if(!t||!canEdit())return;
@@ -1095,13 +1107,17 @@ const StatsUI=(()=>{
     if(p)mutate('stats/players/'+p.id,{method:'DELETE'},r=>{data.players=data.players.filter(x=>x.id!==r.deleted);deps.toast('已删除 #'+p.number+' '+p.name);});
    }
   });
+  window.ThemeShop?.init({api:deps.api, refresh});
   drillJournal=DrillJournal.init({api:deps.api,toast:deps.toast,getMe:()=>me,login,refresh});
   discussionUI=TeamDiscussion.init({getSummary:()=>notifications,api:deps.api,toast:deps.toast,canEdit,getMe:()=>me,getPlayers:()=>data.players,login,refresh});
   teamHub=TeamHub.init({api:deps.api,toast:deps.toast,requestEdit:deps.requestEdit,canEdit,refresh,getState:()=>({data,me,loaded,error,busy,notifications}),login,toggleEdit:deps.toggleEdit,openTeam:deps.openTeam,currentTraining,
    openTraining:id=>MobileUI.afterDialogClose(()=>openTraining(id)),
    openReview:id=>visit(gameRoute(id)+'/comments'),openTrainingReview:id=>visit(trainingRoute(id)+'/comments')});
   messagesUI=TeamMessages.init({getRevision:()=>revision,api:deps.api,toast:deps.toast,getMe:()=>me,getSummary:()=>notifications,onSummary:applyNotifications,
-   show:()=>visit('#team/messages'),back,openMessage:async message=>{
+   show:()=>{
+    const actor=me?.id;
+    teamHub.leaveProfile(()=>{if(actor&&me?.id===actor&&$('#team-notifications-page').hidden)visit('#team/messages');});
+   },back,openMessage:async message=>{
     const actor=me?.id;
     await refresh(true);
     if(!actor||actor!==me?.id||$('#team-notifications-page').hidden)return;
@@ -1124,9 +1140,12 @@ const StatsUI=(()=>{
   refresh();
   window.addEventListener('storage',event=>{
    if(event.key==='tiga:member-changed'){identityEpoch++;setMember(null);renderAll();refresh(true);}
+   if(event.key==='tiga:themes-changed')refresh(true);
   });
-  timer=setInterval(()=>{if(active()&&!document.hidden&&!busy)refresh();},8000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active())refresh();});
+  // Reuse the conditional team snapshot outside the team workspace at a slower cadence.
+  let ticks=0;
+  timer=setInterval(()=>{if(!document.hidden&&!busy&&(active()||me&&++ticks%3===0))refresh();},8000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(active()||me))refresh();});
  }
  let timer=0;
  function localDate(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}

@@ -13,7 +13,8 @@ body .workspace .topbar {
  background-color:var(--brick);
  border-bottom:0;
  align-content:center;
- padding-bottom:14px;
+ padding-block:10px;
+ padding-top:max(10px,env(safe-area-inset-top));
 }
 .workspace .topbar::before,.workspace .topbar::after {
  content:"";
@@ -59,7 +60,6 @@ body .workspace .topbar {
  .topbar .tiga-brand { filter:url("#club-inks") drop-shadow(2px 2px 0 #471514) drop-shadow(2px 2px 0 #771c18) }
  .workspace .topbar { height:76px;min-height:76px }
  .topbar .workspace-toggle { font-size:16px!important }
- .topbar .team-user-btn>span:last-child { max-width:clamp(4em,calc(100vw - 610px),8em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 }
 /* Leave space for the account name and edit controls on compact laptops. */
 @media (min-width:1120px) {

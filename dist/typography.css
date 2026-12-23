@@ -34,7 +34,7 @@ input,select,textarea{font-size:var(--type-body)!important;font-weight:400;line-
 /* Reading and conversations use the same readable size in either language. */
 #rules-panel .rule-copy p,#rules-panel .rule-copy p.rule-en,.rule-card p,.rule-context p,
 #rule-visual-dialog figcaption,.ai-answer,.ai-user p,.coach-message p,#ai-source-body p,
-#rules-sources .help-content p,#help .help-content p,#help .help-content li,
+#rules-sources .help-content p,
 #coach-knowledge-results article p,#coach-knowledge-results blockquote,.frame-notes-preview p,
 .stats-comment p,.team-written-review p,.creation-page .creation-step-notes{
  font-size:var(--type-reading)!important;line-height:1.8
@@ -92,7 +92,6 @@ body small,.stats-game-heading span,.stats-game-card-main span,.stats-game-card-
 @media(max-width:600px){
  :root{--type-page:20px;--type-dialog:18px;--type-body:15px;--type-reading:16px}
  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
- .topbar .workspace-nav{flex-basis:188px}
  .workspace-toggle{font-size:13px!important}
  .board-actions button,#editor.phone-viewing .board-column:not(.board-fullscreen) #fullscreen-btn{font-size:0!important}
  .stats-game-heading span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4;overflow:hidden}

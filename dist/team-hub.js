@@ -10,7 +10,28 @@ const TeamHub=(()=>{
   let section='dashboard',scope='personal',practice=false,averages=false,lastId=null,trainingEdit=null,profileSaving=false,image=null,photoURL=null,zoom=1,offset={x:0,y:0},drag=null;
   const state=d.getState;
   function navigate(next,updateURL=true){section=labels[next]?next:'dashboard';$$('[data-team-pane]').forEach(el=>el.hidden=el.dataset.teamPane!==section);$$('[data-team-tab]').forEach(el=>{if(el.dataset.teamTab===section)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(updateURL&&document.body.classList.contains('stats-mode'))browserHistory('replaceState',window.history.state,'',section==='dashboard'?'#team':'#team/'+section);render();}
-  function renderHeader(){const {me}=state(),admin=d.canEdit(),button=$('#stats-login');$('#stats-unlock').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m8 12 3 3 5-6"/></svg><span>'+(admin?'管理中':'开启编辑')+'</span>';$('#stats-unlock').hidden=false;$('#stats-unlock').setAttribute('aria-label',admin?'退出管理模式':'开启编辑');$('#stats-unlock').setAttribute('aria-pressed',String(admin));$('#stats-unlock').title=admin?'退出管理模式':'开启编辑';button.hidden=false;button.innerHTML=avatar(me,'team-avatar-small')+'<span>'+esc(me?.name||'队员登录')+'</span>';button.setAttribute('aria-label',me?'编辑个人资料：'+me.name:'队员登录');button.setAttribute('aria-controls','team-profile-dialog');button.setAttribute('aria-haspopup','dialog');$('#team-user-name').textContent=me?'#'+me.number+' '+me.name:'';if(!me){$('#team-user-menu').hidden=true;button.setAttribute('aria-expanded','false');}}
+  function renderHeader(){
+   const {me}=state(),admin=d.canEdit(),button=$('#stats-login');
+   const host=me?$('#member-admin'):$('#guest-admin'),panel=$('#account-admin-panel');
+   if(panel.parentElement!==host)host.append(panel);
+   const control=panel.querySelector('.account-admin');
+   control.setAttribute('aria-checked',String(admin));
+   control.querySelector('small').textContent=admin?'已开启':'已关闭';
+   $('#admin-tools').hidden=!admin;
+   $('#ai-chat-speed').hidden=!admin;
+   if(!admin&&$('#speed-dialog').open)$('#speed-dialog').close();
+   button.classList.toggle('is-admin',admin);
+   const identity=$('#team-identity');
+   const name=me?'#'+me.number+' '+me.name:'队员登录';
+   const content=me?avatar(me,'team-avatar-small'):
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 7 0 0 1 16 0v1"/></svg><span>队员登录</span>';
+   if(identity.innerHTML!==content)identity.innerHTML=content;
+   button.classList.toggle('is-member',!!me);
+   button.title=me?name+' · 我的账号':name;
+   button.setAttribute('aria-controls',me?'team-profile-dialog':'stats-login-dialog');
+   $('#team-user-name').textContent=me?name:'';
+   TeamMessages.updateAvatar(me,state().notifications?.unread);
+  }
   function card(label,value,note=''){return '<article class="team-metric"><span>'+label+'</span><strong>'+value+'</strong>'+(note?'<small>'+note+'</small>':'')+'</article>';}
   function gameButton(g){return '<button type="button" class="team-feed-row" data-stats-game="'+esc(g.id)+'"><span class="team-feed-icon">◉</span><span><strong>'+esc(g.name)+'</strong><small>'+esc(g.heldOn||'日期未设置')+' · '+(g.status==='live'?'进行中':'已结束')+(g.opponent?' · vs '+esc(g.opponent):'')+'</small></span>'+TeamMessages.badge(state().notifications?.games?.[g.id])+'<span>›</span></button>';}
   function trainingButton(t,personal=false){const p=state().me;return '<button type="button" class="team-feed-row" data-training-card="'+esc(t.id)+'"><span class="team-feed-icon">◷</span><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.heldOn)+' · '+stateLabel(t)+(personal&&p&&TeamMetrics.eligible(t,p,today())?' · '+(t.attendees.includes(p.id)?'已出勤':'未出勤'):'')+'</small></span>'+TeamMessages.badge(state().notifications?.trainings?.[t.id])+'<span>›</span></button>';}
@@ -69,7 +90,7 @@ const TeamHub=(()=>{
    }
    $('#team-dashboard').innerHTML=html;fitPersonalFeeds();for(const list of $$('#team-dashboard [data-team-feed]'))list.scrollTop=feedScroll.get(list.dataset.teamFeed)||0;if(moreOpen&&$('.team-more-metrics'))$('.team-more-metrics').open=true;
   }
-  function openProfile(){if(!state().me){d.login();return;}$('#team-user-menu').hidden=true;$('#team-password-form').reset();$('#team-profile-status').textContent='';$('#team-profile-current').innerHTML=avatar(state().me,'team-avatar-large');$('#team-profile-dialog').showModal();$('#team-profile-title').focus({preventScroll:true});}
+  function openProfile(){if(!state().me){d.login();return;}$('#account-password').open=false;$('#team-password-form').reset();$('#team-profile-status').textContent='';$('#team-profile-current').innerHTML=avatar(state().me,'team-avatar-large');$('#team-profile-dialog').showModal();$('#team-profile-title').focus({preventScroll:true});}
   function releasePhoto(){image?.close?.();image=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;$('#team-avatar-editor').hidden=true;$('#team-avatar-file').value='';}
   function draw(){if(!image)return;const canvas=$('#team-avatar-canvas'),ctx=canvas.getContext('2d'),base=Math.max(256/image.width,256/image.height)*zoom,w=image.width*base,h=image.height*base;offset.x=Math.max(-(w-256)/2,Math.min((w-256)/2,offset.x));offset.y=Math.max(-(h-256)/2,Math.min((h-256)/2,offset.y));ctx.fillStyle='#fff';ctx.fillRect(0,0,256,256);ctx.drawImage(image,(256-w)/2+offset.x,(256-h)/2+offset.y,w,h);}
   async function loadPhoto(file){releasePhoto();if(!file)return;if(!file.type.startsWith('image/')||file.size>30*1024*1024){d.toast('请选择 30MB 以内的照片。');return;}try{photoURL=URL.createObjectURL(file);const img=new Image();img.src=photoURL;await img.decode();if(!img.width||!img.height)throw new Error();image=img;zoom=1;offset={x:0,y:0};$('#team-avatar-zoom').value='1';$('#team-avatar-status').textContent='';$('#team-avatar-editor').hidden=false;draw();}catch{releasePhoto();d.toast('无法读取照片，请转为 JPG、PNG 或 WebP 后重试。');}}
@@ -78,22 +99,42 @@ const TeamHub=(()=>{
   function syncRosterHint(){const roster=$('#team-roster-grid');$('#team-roster-hint').hidden=roster.scrollWidth<=roster.clientWidth+1;}
   if(window.ResizeObserver)new ResizeObserver(syncRosterHint).observe($('#team-roster-grid'));else window.addEventListener('resize',syncRosterHint);
   $('#team-roster-grid').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const roster=event.currentTarget,card=roster.querySelector('.team-player-card'),step=(card?.getBoundingClientRect().width||240)+(parseFloat(getComputedStyle(roster).columnGap)||0),left=event.key==='Home'?0:event.key==='End'?roster.scrollWidth:roster.scrollLeft+(event.key==='ArrowRight'?step:-step);roster.scrollTo({left,behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});});
-  $('#stats-unlock').onclick=d.toggleEdit;
-  $('#stats-login').onclick=openProfile;
-  $('#team-my-board').onclick=()=>{scope='personal';$('#team-user-menu').hidden=true;d.openTeam();navigate('dashboard');};
-  $('#team-profile-open').onclick=openProfile;$('#team-switch-player').onclick=()=>{if(profileSaving)return;$('#team-user-menu').hidden=true;$('#team-profile-dialog').close();d.login();};
+  $('#admin-tools').addEventListener('click',event=>{
+   if(!d.canEdit()){event.preventDefault();event.stopImmediatePropagation();}
+  },true);
+  $('.account-admin').onclick=async event=>{
+   const control=event.currentTarget;
+   const status=control.closest('dialog').querySelector('.admin-error');
+   status.textContent='';
+   control.disabled=true;
+   try{await d.toggleEdit();}
+   catch(error){status.textContent=error.message;}
+   finally{control.disabled=false;}
+  };
+  $('#stats-login').onclick=()=>{
+   $$('.admin-error').forEach(el=>el.textContent='');
+   openProfile();
+  };
+  $('#team-switch-player').onclick=()=>{if(profileSaving)return;$('#team-profile-dialog').close();MobileUI.afterDialogClose(d.login);};
   const logout=$('#stats-logout').onclick;$('#stats-logout').onclick=()=>{if(profileSaving)return;$('#team-profile-dialog').close();logout();};
-  document.addEventListener('click',event=>{if(!event.target.closest('.team-user')){$('#team-user-menu').hidden=true;$('#stats-login').setAttribute('aria-expanded','false');}const tab=event.target.closest('[data-team-tab],[data-team-goto]');if(tab){navigate(tab.dataset.teamTab||tab.dataset.teamGoto);return;}const s=event.target.closest('[data-team-scope]');if(s){scope=s.dataset.teamScope;render();return;}const a=event.target.closest('[data-team-average]');if(a){averages=a.dataset.teamAverage==='average';render();return;}if(event.target.closest('[data-team-profile]'))openProfile();const create=event.target.closest('[data-team-create]');if(create){({game:()=>$('#stats-new-game').click(),training:()=>d.requestEdit(()=>openTrainingInfo()),player:()=>$('#stats-players-btn').click()})[create.dataset.teamCreate]();}const review=event.target.closest('[data-team-review]');if(review){if(review.dataset.teamReview==='game')d.openReview(review.dataset.entry);else d.openTrainingReview(review.dataset.entry);} });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){$('#team-user-menu').hidden=true;$('#stats-login').setAttribute('aria-expanded','false');}});
+  document.addEventListener('click',event=>{const tab=event.target.closest('[data-team-tab],[data-team-goto]');if(tab){navigate(tab.dataset.teamTab||tab.dataset.teamGoto);return;}const s=event.target.closest('[data-team-scope]');if(s){scope=s.dataset.teamScope;render();return;}const a=event.target.closest('[data-team-average]');if(a){averages=a.dataset.teamAverage==='average';render();return;}if(event.target.closest('[data-team-profile]'))openProfile();const create=event.target.closest('[data-team-create]');if(create){({game:()=>$('#stats-new-game').click(),training:()=>d.requestEdit(()=>openTrainingInfo()),player:()=>$('#stats-players-btn').click()})[create.dataset.teamCreate]();}const review=event.target.closest('[data-team-review]');if(review){if(review.dataset.teamReview==='game')d.openReview(review.dataset.entry);else d.openTrainingReview(review.dataset.entry);} });
   $('#team-dashboard').addEventListener('change',event=>{if(event.target.id==='team-game-source'){practice=event.target.value==='practice';render();}});
   $$('[data-team-close]').forEach(b=>b.onclick=()=>{if(b.dataset.teamClose==='team-profile-dialog'&&profileSaving){d.toast('头像正在保存，请稍候。');return;}$('#'+b.dataset.teamClose).close();});
   $('#team-avatar-file').onchange=event=>loadPhoto(event.target.files[0]);$('#team-avatar-zoom').oninput=event=>{zoom=Number(event.target.value);draw();};$('#team-avatar-cancel').onclick=releasePhoto;$('#team-avatar-save').onclick=savePhoto;
   const canvas=$('#team-avatar-canvas');canvas.addEventListener('pointerdown',event=>{if(!image)return;drag={x:event.clientX,y:event.clientY,ox:offset.x,oy:offset.y,id:event.pointerId};canvas.setPointerCapture(event.pointerId);});canvas.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;const scale=256/canvas.getBoundingClientRect().width;offset={x:drag.ox+(event.clientX-drag.x)*scale,y:drag.oy+(event.clientY-drag.y)*scale};draw();});['pointerup','pointercancel','lostpointercapture'].forEach(type=>canvas.addEventListener(type,()=>drag=null));
   $('#team-profile-dialog').addEventListener('cancel',event=>{if(profileSaving){event.preventDefault();d.toast('头像正在保存，请稍候。');}});$('#team-profile-dialog').addEventListener('close',()=>{releasePhoto();$('#team-password-form').reset();});
-  $('#team-password-form').onsubmit=async event=>{event.preventDefault();if($('#team-new-password').value!==$('#team-confirm-password').value){$('#team-profile-status').textContent='两次新口令不一致。';return;}const button=$('#team-password-form button');button.disabled=true;try{await d.api('stats/me',{method:'PUT',body:JSON.stringify({password:$('#team-new-password').value,currentPassword:$('#team-current-password').value})});$('#team-profile-dialog').close();await d.refresh();d.login();d.toast('个人口令已更新，请重新登录。');}catch(error){$('#team-profile-status').textContent=error.message;}finally{button.disabled=false;}};
+  $('#team-password-form').onsubmit=async event=>{event.preventDefault();if($('#team-new-password').value!==$('#team-confirm-password').value){$('#team-profile-status').textContent='两次新口令不一致。';return;}const button=$('#team-password-form button');button.disabled=true;try{await d.api('stats/me',{method:'PUT',body:JSON.stringify({password:$('#team-new-password').value,currentPassword:$('#team-current-password').value})});leaveProfile(async()=>{await d.refresh(true);d.login();d.toast('个人口令已更新，请重新登录。');});}catch(error){$('#team-profile-status').textContent=error.message;}finally{button.disabled=false;}};
   $('#trainings-new').onclick=()=>openTrainingInfo();$('#team-training-edit').onclick=$('#team-training-date-edit').onclick=()=>openTrainingInfo(d.currentTraining());
   $('#team-training-info-form').onsubmit=async event=>{event.preventDefault();const button=$('#team-training-info-form button[type="submit"]');button.disabled=true;try{const body={name:$('#team-training-name').value.trim(),heldOn:$('#team-training-date').value,status:$('#team-training-status').value};const result=await d.api('stats/trainings'+(trainingEdit?'/'+trainingEdit.id:''),{method:trainingEdit?'PUT':'POST',body:JSON.stringify(body)});$('#team-training-info-dialog').close();await d.refresh();if(!trainingEdit)d.openTraining(result.training.id);d.toast('训练信息已保存。');}catch(error){d.toast(error.message);}finally{button.disabled=false;}};
-  return{render,renderHeader,navigate,openProfile,afterLogin:()=>{scope='personal';d.openTeam();navigate('dashboard');}};
+  function leaveProfile(fn){
+   const dialog=$('#team-profile-dialog');
+   if(!dialog.open){fn();return;}
+   if(profileSaving){d.toast('头像正在保存，请稍候。');return;}
+   dialog.close();
+   MobileUI.afterDialogClose(fn);
+  }
+  renderHeader();
+  return{render,renderHeader,navigate,openProfile,leaveProfile,afterLogin:()=>{scope='personal';d.openTeam();navigate('dashboard');}};
  }
  return{init};
 })();

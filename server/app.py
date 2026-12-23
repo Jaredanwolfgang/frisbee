@@ -476,6 +476,15 @@ def make_handler(store, edit_key, cookie_path='/frisbee/', secure=True, public_o
             if segments == ['logout'] and self.command == 'POST':
                 self.require_same_origin()
                 return self.stats_logout()
+            if segments == ['themes'] and self.command == 'POST':
+                self.require_same_origin()
+                pid = self.player_identity()
+                if pid is None:
+                    raise APIError(401, '请先登录队员账号。')
+                try:
+                    return self.send(200, stats_store.change_theme(pid, self.body()))
+                except STATS_MODULE.StatsError as error:
+                    raise APIError(error.status, error.message) from None
             if segments in (['notifications'],['notifications','read']):
                 pid=self.player_identity()
                 if pid is None: raise APIError(401,'请先登录队员身份查看消息。')

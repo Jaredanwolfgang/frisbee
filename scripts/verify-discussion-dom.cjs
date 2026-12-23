@@ -66,22 +66,47 @@ async function verifyStartup(){
  win.HTMLElement.prototype.getBoundingClientRect=function(){return{top:0,bottom:60,left:0,right:390,width:390,height:60};};
  win.HTMLElement.prototype.scrollTo=function(){};win.HTMLElement.prototype.showModal=function(){this.open=true;};win.HTMLElement.prototype.close=function(){this.open=false;this.dispatchEvent(new win.Event('close'));};
  doc.body.classList.add('stats-mode');
- win.history={replaceState(){}};win.matchMedia=()=>({matches:false});
+ win.history={replaceState(){}};
+ const size={matches:true,addEventListener(type,fn){this.onchange=fn;}};
+ win.matchMedia=q=>q==='(max-width:600px)'?size:{matches:false};
  const g={id:'fixture-game',name:'训练赛',status:'finished',created:stamp,heldOn:'2026-10-28',events:[],comments:clone(data.comments),video:video.video,videoMeta:video.videoMeta};
  const t={id:'fixture-training',name:'训练',status:'completed',created:stamp,heldOn:'2026-10-28',games:[g],comments:clone(data.comments),warmup:'热身',attendees:[1],drills:[]};
  const state={players:[{id:1,number:1,name:'测试队员',gender:'male',avatar:'',loginReady:true}],games:[],trainings:[t],me:{id:1,name:'测试队员',number:1},revision:1};
- const errors=[];let poll;let inboxRows=[];let signedOut=false;
- const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false},bindTap:(el,fn)=>el.onclick=fn};
+ const errors=[];let poll;let inboxRows=[];let signedOut=false,editor=false;
+ const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false,afterDialogClose:fn=>fn()},bindTap:(el,fn)=>el.onclick=fn};
  require('./team-page-history.cjs')(cx);
  cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','reactions.js','discussion.js','drill-journal.js','team-metrics.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
  cx.stats.init({api:async(path,options)=>{
   if(path==='stats/logout'){signedOut=true;return{me:null};}
   if(signedOut)throw new Error('offline after logout');
-  if(path.startsWith('stats/notifications?'))return{messages:clone(inboxRows),summary:clone(state.notifications),nextOffset:null};if(path==='stats/notifications/read'){const body=JSON.parse(options.body);inboxRows.forEach(m=>{if(body.all||m.id===body.id||m.gameId===body.gameId||(!m.gameId&&m.trainingId===body.trainingId))m.unread=false;});const summary={unread:0,trainings:{},games:{},trainingComments:{}};for(const m of inboxRows.filter(m=>m.unread)){summary.unread++;if(m.trainingId)summary.trainings[m.trainingId]=(summary.trainings[m.trainingId]||0)+1;if(m.gameId)summary.games[m.gameId]=(summary.games[m.gameId]||0)+1;else if(m.trainingId)summary.trainingComments[m.trainingId]=(summary.trainingComments[m.trainingId]||0)+1;}state.notifications=summary;return{summary:clone(summary)};}return clone(state);},toast:e=>errors.push(e),canEdit:()=>true,toggleEdit(){},openTeam(){},requestEdit:fn=>fn?.(),getDrills:()=>[]});
+  if(path.startsWith('stats/notifications?'))return{messages:clone(inboxRows),summary:clone(state.notifications),nextOffset:null};if(path==='stats/notifications/read'){const body=JSON.parse(options.body);inboxRows.forEach(m=>{if(body.all||m.id===body.id||m.gameId===body.gameId||(!m.gameId&&m.trainingId===body.trainingId))m.unread=false;});const summary={unread:0,trainings:{},games:{},trainingComments:{}};for(const m of inboxRows.filter(m=>m.unread)){summary.unread++;if(m.trainingId)summary.trainings[m.trainingId]=(summary.trainings[m.trainingId]||0)+1;if(m.gameId)summary.games[m.gameId]=(summary.games[m.gameId]||0)+1;else if(m.trainingId)summary.trainingComments[m.trainingId]=(summary.trainingComments[m.trainingId]||0)+1;}state.notifications=summary;return{summary:clone(summary)};}return clone(state);},toast:e=>errors.push(e),canEdit:()=>editor,toggleEdit(){editor=!editor;cx.stats.syncHeader();},openTeam(){},requestEdit:fn=>fn?.(),getDrills:()=>[]});
  await new Promise(setImmediate);
+ const adminSwitch=doc.querySelector('#member-admin .account-admin'),tools=doc.querySelector('#admin-tools');
+ assert.equal(doc.querySelector('.header-actions').lastElementChild.id,'stats-login');
+ assert.equal(doc.querySelector('#access-btn,#stats-unlock,.topbar .more-menu,#help-btn,#ai-new-btn'),null);
+ assert(doc.querySelector('#ai-create-btn'),'AI creation remains in the new tactic flow');
+ assert.deepEqual([...tools.querySelectorAll('button')].map(el=>el.id),['speed-btn','export-btn','import-btn']);
+ function checkTools(enabled){
+  assert.equal(adminSwitch.getAttribute('aria-checked'),String(enabled));
+  assert.equal(tools.hidden,!enabled);
+  assert.equal(doc.querySelector('#ai-chat-speed').hidden,!enabled);
+  assert.equal(doc.querySelector('#stats-login').classList.contains('is-admin'),enabled);
+ }
+ checkTools(false);
+ await adminSwitch.onclick({currentTarget:adminSwitch});checkTools(true);
+ await adminSwitch.onclick({currentTarget:adminSwitch});checkTools(false);
+ editor=true;cx.stats.syncHeader();checkTools(true);
+ cx.stats.render();
  assert.equal(doc.querySelector('#stats-meta').textContent.includes('测试'),false);
  assert.equal(doc.querySelector('#trainings-list [data-training-card]')?.textContent.includes('训练'),true,'stats must initialize against real HTML IDs');
  doc.querySelector('#trainings-list [data-training-card]').click();
+ const account=doc.querySelector('#training-page .stats-game-head-actions #stats-login');
+ assert(account,'mobile detail keeps the same account control');
+ size.matches=false;size.onchange();
+ assert.equal(doc.querySelector('.topbar .header-actions').lastElementChild,account);
+ size.matches=true;size.onchange();
+ assert.equal(doc.querySelector('#training-page .stats-game-head-actions').lastElementChild,account);
+ size.matches=false;size.onchange(); // Resume the desktop playback scenario.
  assert(doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'training discussion tab advertises unseen comments');
  doc.querySelector('#training-tab-comments').click();
  assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'entering discussion clears its dot');
@@ -129,7 +154,11 @@ async function verifyStartup(){
  assert.equal(doc.querySelector('[data-team-tab=games]').dataset.unread,'1','scrimmage is only counted under training');
  assert.equal(doc.querySelector('[data-team-tab=trainings]').dataset.unread,'1');
  assert.equal(doc.querySelector('#trainings-list .unread-count').textContent,'1');
+ doc.querySelector('#team-password-form').reset=()=>{};
+ doc.querySelector('#stats-login').click();
+ assert(doc.querySelector('#team-profile-dialog').open);
  doc.querySelector('#team-notifications').click();await new Promise(setImmediate);
+ assert(!doc.querySelector('#team-profile-dialog').open);
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="501"]')});await new Promise(setImmediate);
  assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#game-discussion [data-message="901"]'));
  const input=doc.querySelector('#game-discussion [data-d="text"]');input.value='@#2';input.selectionStart=input.selectionEnd=3;input.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden);assert(doc.querySelector('#game-discussion [data-mention-person="2"]'));assert.equal(doc.querySelector('#game-discussion [data-d="mention-search"]'),null);

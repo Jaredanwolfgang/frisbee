@@ -55,7 +55,7 @@ function syncSelectionToolbar(){
 }
 function permissions(){
  $$('#discard-dialog button').forEach(b=>b.disabled=saving);const modify=canModifyDraft();$('#editor').classList.toggle('phone-viewing',MobileUI.isPhone()&&!mobileEdit);$('#mobile-edit-btn').disabled=saving||cacheShown&&!connected;$('#mobile-edit-btn').hidden=!MobileUI.isPhone()||mobileEdit;$('#close-editor').setAttribute('aria-label',MobileUI.isPhone()&&mobileEdit?'返回查看':!$('#training-page').hidden?'返回训练':'返回战术库');
- document.body.classList.toggle('read-only',!canEdit);StatsUI.syncHeader();$('#access-btn').textContent=canEdit?'关闭编辑':'开启编辑';
+ document.body.classList.toggle('read-only',!canEdit);StatsUI.syncHeader();
  $('#editor-unlock-btn').hidden=canEdit;$('#save-btn').hidden=!modify;$('#save-btn').disabled=saving;$('#save-btn').textContent=saving?'保存中…':'保存';
  $('#delete-tactic').hidden=!modify||!draft||!state.tactics.some(t=>t.id===draft.id);
  $('#route-controls').hidden=!modify||playing||!draft?.frames[frameIndex]?.routes.some(r=>r.id===selectedRoute);
@@ -73,11 +73,14 @@ function cacheLibrary(){if(connected&&serverRevision>=0)LibraryReadCache.write(s
 function restoreLibraryCache(){const cached=LibraryReadCache.read(validTactic);if(!cached)return;state.tactics=cached.tactics;serverRevision=cached.revision;loaded=true;cacheShown=true;SpeedInfo.cached=true;const id=new URLSearchParams(location.hash.slice(1)).get('tactic');if(id&&state.tactics.some(t=>t.id===id)){openedSharedLink=true;openTactic(id);}}
 async function loadLibrary({quiet=false}={}){
  if(libraryRequest)return libraryRequest;
- libraryRequest=(async()=>{const started=performance.now();try{
+ libraryRequest=(async()=>{const started=performance.now(),editorAtStart=canEdit;try{
   const data=await api('tactics'+(connected&&serverRevision>=0?'?revision='+serverRevision:'')),wasLoaded=loaded,wasCached=cacheShown;
   const changed=serverRevision!==data.revision||wasCached&&JSON.stringify(state.tactics)!==JSON.stringify(data.tactics);
   if(!data.unchanged){if(!Array.isArray(data.tactics)||!data.tactics.every(validTactic))throw new Error('服务器中的战术格式无效。');state.tactics=data.tactics;}
-  if(!SpeedInfo.library)SpeedInfo.library={duration:performance.now()-started};serverRevision=data.revision;canEdit=!!data.canEdit;loaded=true;connected=true;cacheShown=false;
+  if(!SpeedInfo.library)SpeedInfo.library={duration:performance.now()-started};serverRevision=data.revision;
+  // A poll started before an admin toggle must not restore the old privileges.
+  if(editorAtStart===canEdit)canEdit=!!data.canEdit;
+  loaded=true;connected=true;cacheShown=false;
   if(changed||!wasLoaded)render();
   if(changed&&draft&&!dirty&&!saving){const remote=state.tactics.find(t=>t.id===draft.id);if(remote&&remote._version!==draft._version){stop();draft=clone(remote);frameIndex=Math.min(frameIndex,draft.frames.length-1);fillDraftForm();renderBoard();}else if(!remote){closeEditor();toast('这套战术已从共享战术库移除。');}}
   if(changed||!wasLoaded||wasCached)cacheLibrary();permissions();syncStatus();
@@ -132,7 +135,7 @@ function svgField(frame,{mini=false,hero=false,interactive=false,markers=[]}={})
 function routeHandle(frame){const r=frame.routes.find(r=>r.id===selectedRoute&&r.kind==='pass');if(!r)return '';const p=frame.players.find(p=>p.id===r.player),b=RouteGeometry.middle(p,r);return `<g data-curve-handle="${esc(r.id)}" tabindex="0" role="button" aria-label="传盘弧度点，拖动或用方向键调整" transform="translate(${b.x},${b.y})"><circle r="12" fill="transparent" stroke="transparent" stroke-width="24" vector-effect="non-scaling-stroke"/><circle r="12" fill="#fff" stroke="#e8ba60" stroke-width="3"/><path d="M-4 2 Q0 -5 4 2" fill="none" stroke="#805d27" stroke-width="2"/></g>`;}
 function pathD(p,r){return RouteGeometry.path(p,r);}
 function render(){
- const rules=kindFilter==='rules',statsMode=kindFilter==='stats',trainingsMode=kindFilter==='trainings',mode=statsMode?'stats':trainingsMode?'trainings':rules?'rules':'tactics';$$('[data-mode]').forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-checked',String(active));});const workspaceName={tactics:'战术库',rules:'懂WFDF',stats:'盘队中心',trainings:'盘队中心'}[mode];$('#workspace-name').textContent=workspaceName;$('#workspace-toggle').setAttribute('aria-label','切换工作区，当前：Tiga '+workspaceName);$('.filterbar').hidden=rules||statsMode||trainingsMode;$('.top-actions').hidden=rules||statsMode||trainingsMode;$('#new-btn').hidden=rules||statsMode||trainingsMode;if(!statsMode||!document.body.classList.contains('team-detail-open'))document.title=statsMode?'盘队中心 · Tiga':rules?'WFDF 规则 · Tiga':'Tiga战术库';document.body.classList.toggle('rules-mode',rules);document.body.classList.toggle('stats-mode',statsMode);document.body.classList.toggle('trainings-mode',trainingsMode);$('#rules-panel').hidden=!rules;$('#rules-filters').hidden=!rules;$('#rules-header-actions').hidden=!rules;$('#stats-panel').hidden=!statsMode;$('#cards').hidden=rules||statsMode||trainingsMode;$('#tactic-filters').hidden=rules||statsMode||trainingsMode;$('#search').placeholder=rules?'搜索规则：走步、Pick、18.2.1…':'搜索战术、Drill、标签或执行要点';$('#search').setAttribute('aria-label',rules?'搜索 WFDF 规则':'搜索战术与 Drill');
+ const rules=kindFilter==='rules',statsMode=kindFilter==='stats',trainingsMode=kindFilter==='trainings',mode=statsMode?'stats':trainingsMode?'trainings':rules?'rules':'tactics';$$('[data-mode]').forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-checked',String(active));});const workspaceName={tactics:'战术库',rules:'懂WFDF',stats:'盘队中心',trainings:'盘队中心'}[mode];$('#workspace-name').textContent=workspaceName;$('#workspace-toggle').setAttribute('aria-label','切换工作区，当前：Tiga '+workspaceName);$('.filterbar').hidden=rules||statsMode||trainingsMode;$('#new-btn').hidden=rules||statsMode||trainingsMode;if(!statsMode||!document.body.classList.contains('team-detail-open'))document.title=statsMode?'盘队中心 · Tiga':rules?'WFDF 规则 · Tiga':'Tiga战术库';document.body.classList.toggle('rules-mode',rules);document.body.classList.toggle('stats-mode',statsMode);document.body.classList.toggle('trainings-mode',trainingsMode);$('#rules-panel').hidden=!rules;$('#rules-filters').hidden=!rules;$('#rules-header-actions').hidden=!rules;$('#stats-panel').hidden=!statsMode;$('#cards').hidden=rules||statsMode||trainingsMode;$('#tactic-filters').hidden=rules||statsMode||trainingsMode;$('#search').placeholder=rules?'搜索规则：走步、Pick、18.2.1…':'搜索战术、Drill、标签或执行要点';$('#search').setAttribute('aria-label',rules?'搜索 WFDF 规则':'搜索战术与 Drill');
  if(statsMode||trainingsMode){$('#list-title').textContent='';$('#list-count').textContent='';$('#footer-count').textContent='盘队中心';$('footer>span:last-child').textContent='服务器共享';StatsUI.render();return;}
  if(rules){$$('#kind-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.kind==='rules'));renderRules();return;}
  $$('#kind-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.kind===kindFilter));
@@ -284,8 +287,7 @@ $('#delete-form').onsubmit=async e=>{
  saving=true;permissions();try{const result=await api('tactics/'+encodeURIComponent(id),{method:'DELETE',body:JSON.stringify({baseVersion:draft._version})});state.tactics=state.tactics.filter(t=>t.id!==id);serverRevision=result.revision;dirty=false;saving=false;$('#delete-dialog').close();closeEditor();cacheLibrary();render();toast('已从Tiga 战术库移除。');}catch(error){toast(error.message);if(error.status===401)canEdit=false;}finally{saving=false;$('#delete-confirm').disabled=false;$('#delete-cancel').disabled=false;permissions();}
 };
 ['#new-btn','#empty-new'].forEach(id=>$(id).onclick=newTactic);
-function showSpeedInfo(){closeMenus();$('#speed-data').innerHTML=SpeedInfo.text().map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');$('#speed-dialog').showModal();}$('#speed-btn').onclick=showSpeedInfo;$('#ai-chat-speed').onclick=showSpeedInfo;$('#speed-close').onclick=()=>$('#speed-dialog').close();$('#speed-copy').onclick=async()=>{if(await copyText(SpeedInfo.report()))toast('已复制本机速度诊断。');else toast('复制未成功，请查看上方耗时。');};
-$('#help-btn').onclick=()=>{closeMenus();$('#help').showModal();};$$('.help-close').forEach(b=>b.onclick=()=>$('#help').close());
+function showSpeedInfo(){if(!canEdit)return;closeMenus();$('#speed-data').innerHTML=SpeedInfo.text().map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');$('#speed-dialog').showModal();}$('#speed-btn').onclick=showSpeedInfo;$('#ai-chat-speed').onclick=showSpeedInfo;$('#speed-close').onclick=()=>$('#speed-dialog').close();$('#speed-copy').onclick=async()=>{if(await copyText(SpeedInfo.report()))toast('已复制本机速度诊断。');else toast('复制未成功，请查看上方耗时。');};
 $('#export-btn').onclick=()=>{closeMenus();const blob=new Blob([JSON.stringify({format:'disc-playbook',version:1,...state},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`飞盘战术备份-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('战术备份已导出。');};
 async function importToServer(tactics){
  const result=await api('import',{method:'POST',body:JSON.stringify({tactics})});await loadLibrary({quiet:true});toast('已上传 '+result.added+' 套；保留冲突副本 '+result.copied+' 套；跳过相同内容 '+result.skipped+' 套。');return result;
@@ -294,9 +296,14 @@ $('#import-btn').onclick=()=>{closeMenus();requestEdit(()=>$('#import-file').cli
 $('#import-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5*1024*1024)throw Error('文件过大，请选择 5MB 以下的备份。');const data=JSON.parse(await f.text());if(data.format!=='disc-playbook'||data.version!==1||!Array.isArray(data.tactics)||data.tactics.length>500||!data.tactics.every(validTactic))throw Error('请选择本站导出的有效 JSON 备份。');if(!confirm('将 '+data.tactics.length+' 套战术合并到队内服务器？相同内容会跳过，发生冲突时另存副本，队友也能查看上传内容。'))return;await importToServer(data.tactics);}catch(error){toast(error instanceof SyntaxError?'无法读取 JSON 备份。':error.message);}finally{e.target.value='';}};
 $('#migrate-local').onclick=()=>requestEdit(async()=>{const pending=migrationCandidates();if(!pending.length)return;$('#migrate-local').disabled=true;try{await importToServer(pending);pending.forEach(t=>migrated[t.id]=String(t.updated||0));try{localStorage.setItem(MIGRATION_KEY,JSON.stringify(migrated));}catch{}syncStatus();}catch(error){toast(error.message);}finally{$('#migrate-local').disabled=false;}});
 $('#retry-sync').onclick=()=>loadLibrary();
-$('#access-btn').onclick=async()=>{if(!canEdit){requestEdit();return;}try{await api('logout',{method:'POST',body:'{}'});canEdit=false;permissions();render();toast('编辑已关闭，仍可查看和分享。');}catch(error){toast(error.message);}};
+async function toggleEdit(){
+ if(!canEdit){requestEdit();return;}
+ await api('logout',{method:'POST',body:'{}'});
+ canEdit=false;permissions();render();
+ toast('已关闭管理员模式。');
+}
 $('#editor-unlock-btn').onclick=()=>requestEdit();
-$('#auth-form').onsubmit=async e=>{e.preventDefault();$('#auth-submit').disabled=true;$('#auth-error').textContent='';try{await api('login',{method:'POST',body:JSON.stringify({password:$('#edit-password').value})});canEdit=true;$('#auth-dialog').close();$('#edit-password').value='';await loadLibrary({quiet:true});if(draft)renderBoard();if(kindFilter==='stats')render();const action=pendingAuthAction;pendingAuthAction=null;await action?.();toast('编辑已解锁，保存后会同步给队友。');}catch(error){$('#auth-error').textContent=error.message;}finally{$('#auth-submit').disabled=false;}};
+$('#auth-form').onsubmit=async e=>{e.preventDefault();$('#auth-submit').disabled=true;$('#auth-error').textContent='';try{await api('login',{method:'POST',body:JSON.stringify({password:$('#edit-password').value})});canEdit=true;permissions();$('#auth-dialog').close();$('#edit-password').value='';await loadLibrary({quiet:true});if(draft)renderBoard();if(kindFilter==='stats')render();const action=pendingAuthAction;pendingAuthAction=null;await action?.();toast('编辑已解锁，保存后会同步给队友。');}catch(error){$('#auth-error').textContent=error.message;}finally{$('#auth-submit').disabled=false;}};
 $('#auth-cancel').onclick=()=>{$('#auth-dialog').close();pendingAuthAction=null;};
 async function copyText(value){
  try{if(navigator.clipboard?.writeText){await Promise.race([navigator.clipboard.writeText(value),new Promise((_,reject)=>setTimeout(()=>reject(Error('copy timeout')),1200))]);return true;}}catch{}
@@ -339,7 +346,8 @@ function workspaceAction(label,action){
  catch(error){window.frisbeeReportIssue?.(error?.message||String(error),label);console.error(label,error);}
 }
 bindTap($('#workspace-toggle'),event=>workspaceAction('打开工作区菜单',()=>{event.preventDefault();const open=$('#workspace-menu').hidden;closeMenus();if(open)openWorkspaceMenu();}));
-$$('[data-mode]').forEach(b=>bindTap(b,()=>workspaceAction('切换工作区',()=>{switchMode(b.dataset.mode);$('#workspace-toggle').focus({preventScroll:true});})));
+// Wait for the native click before moving the header, so a touch cannot also hit the new controls.
+$$('[data-mode]').forEach(b=>b.addEventListener('click',()=>workspaceAction('切换工作区',()=>{switchMode(b.dataset.mode);$('#workspace-toggle').focus({preventScroll:true});})));
 $('#workspace-switcher').addEventListener('keydown',event=>{
  const open=!$('#workspace-menu').hidden,fromToggle=event.target===$('#workspace-toggle'),options=$$('[data-mode]');
  if(fromToggle&&['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();closeMenus();openWorkspaceMenu(event.key==='ArrowUp'?'last':'current');return;}
@@ -420,8 +428,8 @@ document.addEventListener('click',async e=>{
  const visual=e.target.closest('[data-rule-visual]');if(visual){const v=rulesVisuals.find(x=>x.id===visual.dataset.ruleVisual);if(v){$('#visual-title').textContent=v.title;$('#visual-subtitle').textContent=v.en;$('#visual-image').src=staticAsset(v.image);$('#visual-image').alt=v.title+' · WFDF 官方示意';$('#visual-description').textContent=v.description;$('#visual-source').href=v.source;$('#rule-visual-dialog').showModal();}}
  const copy=e.target.closest('[data-copy-rule]');if(copy){const url=new URL('.',location.href);url.hash='rule='+encodeURIComponent(copy.dataset.copyRule);if(await copyText(url.href))toast('已复制规则条款链接。');else{$('#share-url').value=url.href;$('#share-copy-status').textContent='可长按链接手动复制。';$('#share-dialog').showModal();}}
 });
-creationUI=initFrisbeeAI({requestEdit,toast,prepareCreation:()=>{setCreateKind(kindFilter==='tactic'?'tactic':'drill');$('#create-name').value='';},drawFrame:(frame,markers)=>svgField(frame,{mini:true,markers}),onDraft:tactic=>requestEdit(()=>{if(!validTactic(tactic)){toast('AI 草稿格式无效，请重新生成。');return;}draft=clone(tactic);openDraft();checkpoint();permissions();})});
-StatsUI.init({api,toast,requestEdit,canEdit:()=>canEdit,toggleEdit:()=>$('#access-btn').click(),openTeam:()=>switchMode('stats'),openDrill:id=>openTactic(id),onUnauthorized:()=>{canEdit=false;permissions();},syncCanEdit:v=>{if(canEdit!==v){canEdit=v;permissions();}},getDrills:()=>state.tactics.filter(t=>Roster.kind(t)==='drill')});
+creationUI=initFrisbeeAI({toast,drawFrame:(frame,markers)=>svgField(frame,{mini:true,markers}),onDraft:tactic=>requestEdit(()=>{if(!validTactic(tactic)){toast('AI 草稿格式无效，请重新生成。');return;}draft=clone(tactic);openDraft();checkpoint();permissions();})});
+StatsUI.init({api,toast,requestEdit,canEdit:()=>canEdit,toggleEdit,openTeam:hash=>switchMode('stats',hash),openDrill:id=>openTactic(id),onUnauthorized:()=>{canEdit=false;permissions();},syncCanEdit:v=>{if(canEdit!==v){canEdit=v;permissions();}},getDrills:()=>state.tactics.filter(t=>Roster.kind(t)==='drill')});
 if(location.hash==='#rules'||location.hash.startsWith('#rule='))showRulesLink();else if(location.hash==='#stats'||location.hash==='#trainings'||location.hash==='#team'||location.hash.startsWith('#team/')){const hash=location.hash;kindFilter='stats';StatsUI.navigate(hash);}
 window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
 restoreLibraryCache();render();syncStatus();window.frisbeeMarkReady?.();loadLibrary();

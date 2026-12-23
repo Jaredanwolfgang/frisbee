@@ -8,7 +8,10 @@ const msg={type:'reply',id:1,trainingId:'training-a',trainingName:'训练',heldO
  ui.update();assert(!$('#team-notifications').hidden);assert(!$('.notification-dot').hidden);$('#team-notifications').onclick();nextResolve({messages:[msg,{...msg,id:2,type:'mention'}],nextOffset:null,summary});await tick();assert.equal($('[data-messages-list] img'),null);assert($('[data-messages-list]').textContent.includes('<队友>'));assert($('[data-messages-list]').textContent.includes('回复了你'));assert($('[data-messages-list]').textContent.includes('@ 了你'));
  await $('[data-messages-list]').onclick({target:$('[data-message-open]')});assert.equal(opened.trainingId,'training-a');assert.equal(reads,1);assert($('.notification-dot').hidden);assert.equal($('[data-messages-list] .has-alert'),null);assert(!$('#team-notifications-page').hidden);$('[data-messages-close]').onclick();assert($('#team-notifications-page').hidden);
  summary={unread:103,commentIds:[3],trainings:{'training-a':103}};ui.update();
- assert.equal($('.notification-dot').textContent,'99+');
+ assert.equal($('#stats-login .notification-dot').textContent,'99+');
+ assert.equal($('#team-profile-dialog #team-profile-unread').textContent,'99+');
+ assert.equal($('.topbar #team-notifications'),null);
+ assert($('#stats-login').matches('.header-actions > :last-child'));
  assert.equal($('#team-notifications').getAttribute('aria-label'),'我的消息，103 条未读消息');
  $('#team-notifications').onclick();assert.equal($('[data-messages-list]').textContent,'');
  nextResolve({messages:[{...msg,commentId:3}],nextOffset:null,summary});await tick();
