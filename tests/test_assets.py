@@ -20,7 +20,7 @@ class AssetTest(unittest.TestCase):
    self.assertFalse((root/'assets'/first/'._app.js').exists())
    self.assertRegex(first,r'^[0-9a-f]{16}$')
    self.assertIn('data-assets-version="'+first+'"',html)
-   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','chiikawa.css','typography.css','theme.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
+   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','chiikawa.css','theme-wheel.css','typography.css','theme.js','theme-wheel.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())
@@ -45,6 +45,7 @@ class AssetTest(unittest.TestCase):
    self.assertLess(html.index('startup.js'),html.index('bundle.js'))
    self.assertIn('assets/'+first+'/bundle.js',html)
    order=json.loads((root/'assets'/first/'entrypoints.json').read_text())
+   self.assertIn('theme-wheel.js',order)
    self.assertEqual(order[-1],'app.js')
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))

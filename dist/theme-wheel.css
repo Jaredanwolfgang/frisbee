@@ -1,0 +1,162 @@
+/* The page behind the quadrant stays sharp and keeps its scroll position. */
+#theme-toggle,#theme-picker {
+ touch-action:none;
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+ -webkit-tap-highlight-color:transparent;
+}
+#theme-toggle img { -webkit-user-drag:none }
+#theme-picker {
+ position:fixed;
+ inset:0;
+ z-index:2100;
+}
+.theme-dial {
+ --size:min(290px,calc(100vw - 20px),calc(100vh - 20px));
+ --size:min(290px,calc(100vw - env(safe-area-inset-left) - 20px),calc(100dvh - env(safe-area-inset-top) - 20px));
+ position:absolute;
+ top:0;
+ padding:env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
+ border-bottom-right-radius:var(--size);
+ background:var(--surface-soft);
+ box-shadow:0 10px 28px #17273826,0 2px 7px #14243a12,
+  inset -1px -1px 0 #fff9,inset -3px -3px 8px #ffffff26;
+ overflow:hidden;
+}
+@media (max-width:600px) {
+ .theme-dial {
+  --size:min(260px,calc(100vw - 20px),calc(100vh - 20px));
+  --size:min(260px,calc(100vw - env(safe-area-inset-left) - 20px),calc(100dvh - env(safe-area-inset-top) - 20px));
+ }
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+ .theme-dial {
+  background:linear-gradient(126deg,#fff5,transparent 64%),#fffaf09e;
+  -webkit-backdrop-filter:blur(16px) saturate(130%);
+  backdrop-filter:blur(16px) saturate(130%);
+ }
+ [data-theme=night] .theme-dial {
+  background:linear-gradient(135deg,#39565159,transparent 70%),#0b151dd1;
+  box-shadow:0 10px 28px #0005,inset -1px -1px 0 #9aff9366,inset -3px -3px 8px #9aff9314;
+ }
+ [data-theme=chiikawa] .theme-dial { background:linear-gradient(135deg,#fff6,transparent 70%),#e4f4ff8a }
+}
+#theme-wheel {
+ position:relative;
+ width:var(--size);
+ height:var(--size);
+ outline:none;
+ cursor:grab;
+}
+#theme-wheel.turning { cursor:grabbing }
+#theme-wheel::before,#theme-wheel::after {
+ content:"";
+ position:absolute;
+ inset:0;
+ border-bottom-right-radius:100%;
+ pointer-events:none;
+}
+#theme-wheel::before {
+ background:repeating-conic-gradient(from 90deg at 0 0,var(--accent) 0deg .45deg,transparent .45deg 4.5deg);
+ opacity:.38;
+ -webkit-mask:radial-gradient(circle var(--size) at 0 0,transparent 94%,black 94.3% 96.4%,transparent 96.7%);
+ mask:radial-gradient(circle var(--size) at 0 0,transparent 94%,black 94.3% 96.4%,transparent 96.7%);
+}
+#theme-wheel::after {
+ width:78.5%;
+ height:78.5%;
+ border:1px solid var(--accent);
+ border-width:0 1px 1px 0;
+ opacity:.2;
+}
+.theme-hub {
+ position:absolute;
+ left:7%;
+ top:7%;
+ display:grid;
+ gap:2px;
+ color:var(--ink);
+ pointer-events:none;
+}
+.theme-hub img {
+ object-fit:cover;
+ margin:0 0 7px;
+ filter:url("#club-inks") drop-shadow(1px 1px 0 #8b251e) drop-shadow(1px 1px 0 #701c1a);
+}
+[data-theme=night] .theme-hub img { filter:url("#club-inks") hue-rotate(68deg) saturate(.85) }
+[data-theme=chiikawa] .theme-hub img { filter:url("#sky-inks") drop-shadow(0 1px 0 #6fa6d1) }
+.theme-hub strong { font-size:21px;line-height:1.25;max-width:94px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+.theme-hub small { font-size:12px;color:var(--body-ink) }
+#theme-wheel .theme-option {
+ position:absolute;
+ left:0;
+ top:0;
+ z-index:1;
+ width:21%;
+ aspect-ratio:1;
+ min-width:44px;
+ margin:0;
+ padding:0;
+ transform:translate(-50%,-50%) rotate(var(--angle)) translateX(var(--orbit)) rotate(calc(-1 * var(--angle)));
+ border:0;
+ border-radius:50%;
+ box-shadow:0 3px 7px #08152726,0 0 0 2px var(--surface-soft);
+ color:var(--ink);
+ background:var(--surface-muted);
+}
+.theme-option span {
+ display:grid;
+ place-items:center;
+ position:absolute;
+ inset:0;
+ border-radius:inherit;
+ background:center / 78% no-repeat;
+ font-size:20px;
+ font-weight:bold;
+ pointer-events:none;
+}
+.theme-option[data-icon=classic] span {
+ font-size:0;
+ background-image:url("tiga-logo.png");
+ background-size:88% auto;
+ filter:url("#club-inks") drop-shadow(0 1px 0 #621d19);
+}
+.theme-option[data-icon=christmas] span { font-size:0;background-image:url("christmas-tiga.webp");background-size:81% }
+.theme-option[data-icon=night] span { font-size:0;background-image:url("night-dragon.svg");background-size:100% auto }
+.theme-option[data-icon=chiikawa] span { font-size:0;background-image:url("chiikawa.svg");background-size:auto 78% }
+#theme-wheel .theme-option[aria-checked=true]::after {
+ content:"";
+ position:absolute;
+ width:30%;
+ aspect-ratio:1;
+ right:-4%;
+ bottom:-2%;
+ border-radius:50%;
+ background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3 3 7-7' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;
+ box-shadow:0 0 0 2px var(--surface-soft);
+}
+[data-theme=night] #theme-wheel .theme-option[aria-checked=true]::after { background-color:#267143 }
+#theme-wheel .theme-option.aimed {
+ box-shadow:0 0 0 3px var(--surface-soft),0 0 0 5px var(--accent),0 6px 12px #0815272e;
+}
+@media (prefers-reduced-motion:no-preference) {
+ #theme-toggle.is-holding::before {
+  content:"";
+  position:absolute;
+  inset:auto 8% -2px;
+  height:2px;
+  border-radius:2px;
+  background:currentColor;
+  transform-origin:left;
+  animation:theme-hold .32s linear .1s both;
+ }
+ @keyframes theme-hold { from { transform:scaleX(0) } }
+ #theme-picker:not([hidden]) .theme-dial { animation:theme-open .16s ease-out }
+ @keyframes theme-open { from { opacity:0;clip-path:circle(25% at 0 0) } to { opacity:1;clip-path:circle(101% at 0 0) } }
+ #theme-wheel:not(.turning) .theme-option { transition:box-shadow .1s ease-out }
+}
+@media (forced-colors:active) {
+ #theme-wheel .theme-option { border:1px solid ButtonText }
+ #theme-wheel .theme-option.aimed { outline:3px solid Highlight }
+}
