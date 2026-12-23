@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 330" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="sand" x2="0" y2="1">
+   <stop stop-color="#c08a43" stop-opacity=".24"/><stop offset=".36" stop-color="#5e371a" stop-opacity=".24"/><stop offset="1" stop-color="#19130f" stop-opacity=".06"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffac4a" stop-opacity=".12"/><stop offset="1" stop-color="#c1752b" stop-opacity="0"/></radialGradient>
+  <g id="contours" stroke="#c49351" stroke-width=".8">
+   <path d="M-2 0C164 16 234 86 310 109S440 129 621 192"/>
+   <path d="M-2 6C164 22 221 85 305 114S433 131 612 196"/>
+   <path d="M-2 12C161 28 209 83 300 119S436 136 606 202"/>
+   <path d="M-2 18C140 34 208 94 295 124S440 143 606 207"/>
+  </g>
+  <g id="bank">
+   <path fill="url(#sand)" d="M0 56C165 72 235 142 310 165C398 192 604 210 907 380H0Z"/>
+   <path stroke="#b58248" d="M0 56C165 72 235 142 310 165C398 192 604 210 907 380"/>
+   <g opacity=".34">
+    <use href="#contours" y="56"/>
+    <use href="#contours" transform="translate(0 80) scale(.94 1)"/>
+    <use href="#contours" transform="translate(0 104) scale(.87 1)"/>
+    <use href="#contours" transform="translate(0 128) scale(.79 1)"/>
+    <use href="#contours" transform="translate(0 152) scale(.7 1)"/>
+   </g>
+  </g>
+  <path id="ridge" d="M-10 342Q115 312 267 239Q342 200 465 196C402 204 395 261 595 345Z"/>
+ </defs>
+ <ellipse cx="735" cy="298" rx="815" ry="258" fill="url(#glow)"/>
+ <g stroke="#ba8c51" opacity=".6">
+  <path d="M0 183Q188 131 330 182T581 210C915 161 975 285 1440 112"/>
+  <path d="M0 180Q184 129 330 179T581 208C915 159 975 275 1440 110" opacity=".45"/>
+  <path d="M240 329C532 219 718 285 932 174Q1141 83 1440 200"/>
+ </g>
+ <use href="#bank"/><use href="#bank" transform="translate(1440 -18) scale(-1.14 1.08)"/>
+ <path fill="#100f0e" d="M0 329C150 320 308 198 465 196S725 298 873 241 1329 176 1440 278V330Z"/>
+ <path stroke="#987345" d="M0 329C150 320 308 198 465 196S725 298 873 241 1329 176 1440 278"/>
+ <g fill="url(#sand)" stroke="#976f3d">
+  <use href="#ridge"/><use href="#ridge" transform="translate(1505 78) scale(-1.3 .78)"/>
+ </g>
+ <path fill="#100f0d" stroke="#b7884e" d="M-1 268Q168 182 424 289T868 312Q1205 278 1441 162V340H-1Z"/>
+ <path stroke="#c49351" opacity=".45" d="M0 274Q149 189 406 287T860 320Q1207 288 1440 169M0 282C241 181 373 313 508 325M888 325Q1234 293 1440 175"/>
+</svg>

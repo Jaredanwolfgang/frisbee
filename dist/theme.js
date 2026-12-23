@@ -9,7 +9,8 @@
     {id: 'classic', label: '经典', color: color.content},
     {id: 'christmas', label: '圣诞', color: '#11483e'},
     {id: 'night', label: '夜龙', color: '#0a1012'},
-    {id: 'chiikawa', label: 'Chiikawa 晴空', short: '晴空', color: '#cceaff'}
+    {id: 'chiikawa', label: 'Chiikawa 晴空', short: '晴空', color: '#cceaff'},
+    {id: 'dune', label: '沙丘', color: '#100f0d'}
   ];
   let button, current = themes[0];
 
