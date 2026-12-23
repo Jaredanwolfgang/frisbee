@@ -93,3 +93,16 @@ class ChiikawaPaletteTest(PaletteTest):
             ('brick', 'paper'), ('brick', 'accent-soft'), ('on-gold', 'gold-edge'),
             ('mention', 'mention-soft'), ('muted', 'selection'),
         ], 4.5)
+
+
+class DunePaletteTest(PaletteTest):
+    sheets = PaletteTest.sheets + ('dune.css',)
+    on_accent = field_number = 'on-gold'
+    masthead = 'masthead'
+
+    def test_dune_accents_and_discussions(self):
+        self.check_pairs([
+            ('gold', 'masthead'), ('accent', 'surface-muted'), ('ink', 'selection'),
+            ('muted', 'timestamp-soft'), ('danger', 'surface'), ('on-gold', 'timestamp'),
+            ('brick', 'surface-soft'), ('warm', 'surface-soft'), ('mention', 'surface-soft'),
+        ], 4.5)

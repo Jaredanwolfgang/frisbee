@@ -295,11 +295,12 @@
  border-left:2px solid var(--accent-line);
 }
 [data-theme=night] .discussion-replies { border-left:1px dashed var(--corner) }
-[data-theme=night] .rx-picker { background:var(--surface) }
-[data-theme=night] [data-review=danmaku][aria-checked=true] span::before { background:var(--on-gold) }
-[data-theme=night] .player text { fill:var(--on-gold) }
-[data-theme=night] .card-preview .player-body { stroke:var(--field-mini-end) }
-[data-theme=night] .field-marker text { fill:var(--warm) }
+/* Both dark palettes use light markers, so their labels need dark ink. */
+:is([data-theme=night],[data-theme=dune]) .rx-picker { background:var(--surface) }
+:is([data-theme=night],[data-theme=dune]) [data-review=danmaku][aria-checked=true] span::before { background:var(--on-gold) }
+:is([data-theme=night],[data-theme=dune]) .player text { fill:var(--on-gold) }
+:is([data-theme=night],[data-theme=dune]) .card-preview .player-body { stroke:var(--field-mini-end) }
+:is([data-theme=night],[data-theme=dune]) .field-marker text { fill:var(--warm) }
 @media (hover:hover) and (pointer:fine) {
  [data-theme=night] :is(.library .card,.team-player-card,.stats-game-card):hover {
   --edge:var(--accent);
@@ -316,37 +317,37 @@
 }
 
 /* Reserve a single chevron, including desktop browsers with a native arrow. */
-[data-theme=night] :is(#category-filter,#sort) {
+:is([data-theme=night],[data-theme=dune]) :is(#category-filter,#sort) {
  -webkit-appearance:none;
  appearance:none;
  padding-right:32px;
  background-position:right 10px center;
 }
-[data-theme=night] :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
- border-radius:2px;
+:is([data-theme=night],[data-theme=dune]) :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
+ border-radius:var(--select-corner,2px);
  background-repeat:no-repeat;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a1b6ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+ background-image:var(--select-arrow,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23a1b6ae' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E"));
 }
 /* Keep defensive lines, confirmations and warnings distinct. */
-[data-theme=night] :is(.defense-details,.rec-goal:not(:disabled),.stats-point-group em.opponent-result,#startup-error) {
+:is([data-theme=night],[data-theme=dune]) :is(.defense-details,.rec-goal:not(:disabled),.stats-point-group em.opponent-result,#startup-error) {
  background:var(--warm-soft);
  color:var(--warm);
  border-color:#705331;
 }
-[data-theme=night] :is(.coach-error p,.rec-goal:not(:disabled) strong,#rec-opponent-goal,#startup-retry,.line-person .line-remove) { color:var(--warm);border-color:#705331 }
-[data-theme=night] :is(#coach-readiness,#coach-brief #ai-review-questions) { background:var(--surface-muted) }
-[data-theme=night] :is(.stats-chip.side-b,.stats-chip.is-receiver,.scrimmage-score-b,.rec-defense:not(:disabled),.scrimmage-team-setup>button[data-pick-side=b][aria-pressed=true]) {
+:is([data-theme=night],[data-theme=dune]) :is(.coach-error p,.rec-goal:not(:disabled) strong,#rec-opponent-goal,#startup-retry,.line-person .line-remove) { color:var(--warm);border-color:#705331 }
+:is([data-theme=night],[data-theme=dune]) :is(#coach-readiness,#coach-brief #ai-review-questions) { background:var(--surface-muted) }
+:is([data-theme=night],[data-theme=dune]) :is(.stats-chip.side-b,.stats-chip.is-receiver,.scrimmage-score-b,.rec-defense:not(:disabled),.scrimmage-team-setup>button[data-pick-side=b][aria-pressed=true]) {
  background:var(--timestamp-soft);
  border-color:var(--timestamp-line);
 }
-[data-theme=night] :is(.stats-g.g-male,.scrimmage-score-b strong,.line-columns span:last-child) { color:var(--timestamp) }
-[data-theme=night] :is(.stats-g.g-female,#point-error,#line-error) { color:var(--danger) }
-[data-theme=night] :is(.stats-chip i,.stats-point-start button[aria-pressed=true],.danmaku-reload button,.line-row [aria-pressed=true] span,.delete-confirm) { color:var(--on-gold) }
-[data-theme=night] :is(.stats-chip.side-b i,.stats-chip.is-receiver i,.line-row [data-line-side=defense][aria-pressed=true] span) {
+:is([data-theme=night],[data-theme=dune]) :is(.stats-g.g-male,.scrimmage-score-b strong,.line-columns span:last-child) { color:var(--timestamp) }
+:is([data-theme=night],[data-theme=dune]) :is(.stats-g.g-female,#point-error,#line-error) { color:var(--danger) }
+:is([data-theme=night],[data-theme=dune]) :is(.stats-chip i,.stats-point-start button[aria-pressed=true],.danmaku-reload button,.line-row [aria-pressed=true] span,.delete-confirm) { color:var(--on-gold) }
+:is([data-theme=night],[data-theme=dune]) :is(.stats-chip.side-b i,.stats-chip.is-receiver i,.line-row [data-line-side=defense][aria-pressed=true] span) {
  background:var(--timestamp);
  border-color:var(--timestamp);
 }
-[data-theme=night] .delete-confirm:hover { background:#ffb5be }
+:is([data-theme=night],[data-theme=dune]) .delete-confirm:hover { background:#ffb5be }
 [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { color:var(--accent) }
 @media (min-width:940px) and (hover:hover) and (pointer:fine) {
  [data-theme=night] .team-detail .stats-game-tabs button[aria-selected=true] { background:var(--accent-soft);box-shadow:inset 3px 0 var(--accent),inset 0 0 0 1px var(--accent-line) }

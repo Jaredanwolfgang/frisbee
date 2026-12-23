@@ -39,6 +39,10 @@ class AssetTest(unittest.TestCase):
    self.assertNotIn('tiga-icon.svg',html)
    self.assertEqual(html.count('<script src='),3)
    self.assertIn('assets/'+first+'/theme.js',html)
+   self.assertIn('assets/'+first+'/dune.css',html)
+   for name in ('fonts/tiga-meridian.woff2', 'dune-horizon.svg', 'dune-sun.svg'):
+    self.assertIn(name, (root/'dune.css').read_text())
+    self.assertEqual((root/'assets'/first/name).read_bytes(), (root/name).read_bytes())
    self.assertLess(html.index('theme.js'),html.index('<body>'))
    self.assertLess(html.index('club.css'),html.index('christmas.css'))
    self.assertIn('assets/'+first+'/startup.js',html)
