@@ -5,6 +5,8 @@ const vm = require('node:vm');
 const {parseHTML} = require('linkedom');
 const {window,document} = parseHTML(fs.readFileSync('dist/index.html','utf8'));
 const find = selector => document.querySelector(selector);
+// The Christmas entry animation uses the adjacent sibling selector.
+assert.ok(find('#theme-toggle + .holiday-card .holiday-mascot'));
 const seal = find('#dune-seal'), tab = find('#training-tab-games');
 const media = {matches:true, addEventListener(type,fn) { this.change = fn; }};
 window.matchMedia = () => media;
