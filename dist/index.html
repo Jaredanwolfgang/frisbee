@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="chiikawa.css">
   <link rel="stylesheet" href="theme-wheel.css">
   <link rel="stylesheet" href="dune.css">
+  <link rel="stylesheet" href="theme-shop.css">
   <script src="theme.js" data-theme-bootstrap></script>
 </head>
 <body>
@@ -18,13 +19,34 @@
     <div class="theme-dial">
       <div id="theme-wheel" role="menu" tabindex="-1" aria-label="选择主题" aria-describedby="theme-wheel-help">
         <div class="theme-hub" aria-hidden="true">
-          <img src="tiga-logo.png" width="86" height="32" alt="" draggable="false">
           <strong></strong><small></small>
         </div>
         <span id="theme-wheel-help" class="sr-only">拖到图标松开或点选主题，沿弧线滑动旋转。也可用方向键选择，回车确认，Esc 取消。</span>
       </div>
+      <button type="button" id="theme-shop-open" aria-haspopup="dialog">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 14H3zm4 3V6a4 4 0 0 1 8 0v4"/></svg>主题商店
+      </button>
     </div>
   </div>
+  <dialog id="theme-shop" aria-labelledby="theme-shop-title">
+    <header class="shop-heading">
+      <h2 id="theme-shop-title" tabindex="-1" autofocus>主题商店</h2>
+      <div id="shop-wallet"></div>
+      <button type="button" data-shop="close" aria-label="关闭主题商店">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <nav class="shop-tabs" aria-label="主题栏目">
+      <button type="button" data-shop="browse" aria-pressed="true">兑换主题</button>
+      <button type="button" data-shop="manage" aria-pressed="false">我的圆盘 <span id="shop-count"></span></button>
+    </nav>
+    <div class="shop-scroll">
+      <p id="shop-hint"></p>
+      <div id="shop-items"></div>
+      <p id="shop-summary"></p>
+    </div>
+    <footer id="shop-feedback" role="status" hidden></footer>
+  </dialog>
   <aside id="startup-error" hidden role="alert"><span id="startup-error-detail"></span><button id="startup-retry">重新加载</button></aside><main class="workspace">
     <header class="topbar"><nav class="workspace-nav" aria-label="Tiga 工作区">
       <!-- Use the logo's two brightness levels as the two inks. The original image is the fallback. -->
@@ -45,7 +67,7 @@
           </feComponentTransfer>
         </filter>
       </defs></svg>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Tiga 经典主题，切换到圣诞主题" title="切换到圣诞主题">
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Tiga 经典飞盘主题，打开主题商店" title="打开主题商店">
         <img class="tiga-brand" src="tiga-logo.png" width="128" height="40" alt="Tiga" draggable="false">
         <span class="holiday-wordmark" aria-hidden="true">Tiga</span>
         <span class="night-wordmark" aria-hidden="true">Tiga</span>
@@ -196,8 +218,8 @@
 
   <dialog id="drill-picker-dialog" aria-labelledby="drill-picker-title"><div class="drill-picker-shell"><header class="drill-picker-header"><h2 id="drill-picker-title" tabindex="-1">从训练库选择 Drill</h2><button type="button" class="icon-btn" id="drill-picker-close" aria-label="关闭选择器"><span class="phone-only">← 返回</span><span class="desktop-only">✕</span></button></header><div id="drill-picker-list" class="stats-drill-picker"></div></div></dialog>
   <dialog id="stats-delete-dialog"><form class="delete-content" id="stats-delete-form"><h2>删除这场比赛？</h2><p id="stats-delete-name"></p><p>删除后不再计入场均数据，队友也看不到这场记录。</p><div class="auth-actions"><button class="quiet-btn" type="button" id="stats-delete-cancel">取消</button><button class="primary delete-confirm" type="submit" id="stats-delete-confirm">确认删除</button></div></form></dialog>
-  <dialog id="team-profile-dialog" aria-labelledby="team-profile-title"><div class="team-profile-shell"><header class="stats-form-header"><button type="button" class="quiet-btn" data-team-close="team-profile-dialog">← 返回</button><h2 id="team-profile-title" tabindex="-1">个人资料</h2></header><div class="stats-form-fields"><section class="team-profile-avatar"><div id="team-profile-current"></div><label class="team-upload-btn">更换头像<input id="team-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label><p class="muted">大图会自动裁剪、压缩为 256 × 256 头像，原图不会上传。</p></section><section id="team-avatar-editor" hidden><canvas id="team-avatar-canvas" width="256" height="256" aria-label="拖动照片调整头像裁剪位置"></canvas><label>缩放<input id="team-avatar-zoom" type="range" min="1" max="3" step="0.01" value="1"></label><small>拖动照片调整位置</small><div class="team-avatar-actions"><button type="button" id="team-avatar-cancel" class="quiet-btn">取消裁剪</button><button type="button" id="team-avatar-save" class="primary">保存头像</button></div><p id="team-avatar-status" role="status"></p></section><form id="team-password-form" class="team-password-form"><h3>修改个人口令</h3><label>当前个人口令<input id="team-current-password" type="password" autocomplete="current-password" required></label><label>新个人口令<input id="team-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><label>确认新口令<input id="team-confirm-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><button type="submit" class="quiet-btn">更新个人口令</button><p id="team-profile-status" role="status"></p></form><div class="team-profile-account-actions"><button type="button" id="team-switch-player">切换队员</button><button type="button" id="stats-logout">退出队员登录</button></div></div></div></dialog>
+  <dialog id="team-profile-dialog" aria-labelledby="team-profile-title"><div class="team-profile-shell"><header class="stats-form-header"><button type="button" class="quiet-btn" data-team-close="team-profile-dialog">← 返回</button><h2 id="team-profile-title" tabindex="-1">个人资料</h2></header><div class="stats-form-fields"><section class="team-profile-avatar"><div id="team-profile-current"></div><label class="team-upload-btn">更换头像<input id="team-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"></label><p class="muted">大图会自动裁剪、压缩为 256 × 256 头像，原图不会上传。</p></section><section id="team-avatar-editor" hidden><canvas id="team-avatar-canvas" width="256" height="256" aria-label="拖动照片调整头像裁剪位置"></canvas><label>缩放<input id="team-avatar-zoom" type="range" min="1" max="3" step="0.01" value="1"></label><small>拖动照片调整位置</small><div class="team-avatar-actions"><button type="button" id="team-avatar-cancel" class="quiet-btn">取消裁剪</button><button type="button" id="team-avatar-save" class="primary">保存头像</button></div><p id="team-avatar-status" role="status"></p></section><button type="button" class="quiet-btn" id="team-theme-shop" aria-haspopup="dialog">主题商店<span>管理圆盘与默认主题 →</span></button><form id="team-password-form" class="team-password-form"><h3>修改个人口令</h3><label>当前个人口令<input id="team-current-password" type="password" autocomplete="current-password" required></label><label>新个人口令<input id="team-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><label>确认新口令<input id="team-confirm-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label><button type="submit" class="quiet-btn">更新个人口令</button><p id="team-profile-status" role="status"></p></form><div class="team-profile-account-actions"><button type="button" id="team-switch-player">切换队员</button><button type="button" id="stats-logout">退出队员登录</button></div></div></div></dialog>
 <dialog id="team-training-info-dialog" aria-labelledby="team-training-info-title"><form id="team-training-info-form" class="stats-new-game-form"><header class="stats-form-header"><button type="button" class="quiet-btn" data-team-close="team-training-info-dialog">← 返回</button><h2 id="team-training-info-title" tabindex="-1">训练信息</h2></header><div class="stats-form-fields"><label>训练名称<input id="team-training-name" maxlength="100" required></label><label>训练日期<input id="team-training-date" type="date" required></label><label>训练状态<select id="team-training-status"><option value="planned">计划中</option><option value="completed">已完成</option><option value="cancelled">已取消</option></select></label><p class="muted">调整日期会保留出勤、Drill、训练赛与总结。仅已完成、日期已到且在入队日期之后的训练计入个人出勤率。</p></div><div class="stats-form-footer"><button type="submit" class="primary">保存训练信息</button></div></form></dialog>
 
-<script src="startup.js" data-bootstrap></script><script src="tap.js"></script><script src="hold-gesture.js"></script><script src="theme-wheel.js"></script><script src="dune.js"></script><script src="mobile-viewport.js"></script><script src="read-cache.js"></script><script src="speed-info.js"></script><script src="mobile-ui.js"></script><script src="catalog.js"></script><script src="roster.js?v=formations"></script><script src="rules-search.js"></script><script src="playback.js"></script><script src="ai-ui.js"></script><script src="lite-markdown.js"></script><script src="markdown-editor.js"></script><script src="team-metrics.js"></script><script src="team-hub.js"></script><script src="bili-video.js"></script><script src="discussion-text.js"></script><script src="review-sync/reminders.js"></script><script src="video-review.js"></script><script src="reactions.js"></script><script src="discussion.js"></script><script src="drill-journal.js"></script><script src="team-messages.js"></script><script src="stats.js"></script><script src="drill-preview.js"></script><script src="app.js"></script>
+<script src="startup.js" data-bootstrap></script><script src="tap.js"></script><script src="hold-gesture.js"></script><script src="theme-wheel.js"></script><script src="dune.js"></script><script src="mobile-viewport.js"></script><script src="read-cache.js"></script><script src="speed-info.js"></script><script src="mobile-ui.js"></script><script src="catalog.js"></script><script src="roster.js?v=formations"></script><script src="rules-search.js"></script><script src="playback.js"></script><script src="ai-ui.js"></script><script src="lite-markdown.js"></script><script src="markdown-editor.js"></script><script src="team-metrics.js"></script><script src="team-hub.js"></script><script src="bili-video.js"></script><script src="discussion-text.js"></script><script src="review-sync/reminders.js"></script><script src="video-review.js"></script><script src="reactions.js"></script><script src="discussion.js"></script><script src="drill-journal.js"></script><script src="team-messages.js"></script><script src="theme-shop.js"></script><script src="stats.js"></script><script src="drill-preview.js"></script><script src="app.js"></script>
 </body></html>

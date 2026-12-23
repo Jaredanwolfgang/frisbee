@@ -538,7 +538,7 @@ const StatsUI=(()=>{
   if(!loaded&&!inflight)refresh();
  }
  let identityEpoch=0;
- function setMember(next){
+ function setMember(next, themes, themeVersion){
   if((me?.id||0)!==(next?.id||0)){
    identityEpoch++;
    revision=-1;
@@ -549,6 +549,7 @@ const StatsUI=(()=>{
    notifications={unread:0,trainings:{}};
   }
   me=next;
+  window.ThemeShop?.sync(me, themes, themeVersion);
  }
  function signalMemberChange(){
   try{localStorage.setItem('tiga:member-changed',String(Date.now()));}catch{}
@@ -557,11 +558,11 @@ const StatsUI=(()=>{
   if(inflight){await inflight;if(!force)return;}
   if(force)revision=-1;
   inflight=(async()=>{try{
-   const epoch=identityEpoch;
+   const epoch=identityEpoch,themeVersion=window.ThemeShop?.version;
    const d=await deps.api('stats'+(revision>=0?'?revision='+revision+'&viewer='+(me?.id||0):''));
    if(epoch!==identityEpoch)return;
    error='';
-   if('me' in d)setMember(d.me);notifications=d.notifications||{unread:0,trainings:{}};
+   if('me' in d)setMember(d.me,d.themes,themeVersion);notifications=d.notifications||{unread:0,trainings:{}};
    if(typeof d.canEdit==='boolean'&&deps.syncCanEdit)deps.syncCanEdit(d.canEdit);
    if(!d.unchanged){data={players:d.players||[],games:d.games||[],trainings:d.trainings||[]};revision=d.revision;}
    loaded=true;renderAll();if(pendingRoute)navigate(pendingRoute);
@@ -1095,6 +1096,7 @@ const StatsUI=(()=>{
     if(p)mutate('stats/players/'+p.id,{method:'DELETE'},r=>{data.players=data.players.filter(x=>x.id!==r.deleted);deps.toast('已删除 #'+p.number+' '+p.name);});
    }
   });
+  window.ThemeShop?.init({api:deps.api, login, refresh});
   drillJournal=DrillJournal.init({api:deps.api,toast:deps.toast,getMe:()=>me,login,refresh});
   discussionUI=TeamDiscussion.init({getSummary:()=>notifications,api:deps.api,toast:deps.toast,canEdit,getMe:()=>me,getPlayers:()=>data.players,login,refresh});
   teamHub=TeamHub.init({api:deps.api,toast:deps.toast,requestEdit:deps.requestEdit,canEdit,refresh,getState:()=>({data,me,loaded,error,busy,notifications}),login,toggleEdit:deps.toggleEdit,openTeam:deps.openTeam,currentTraining,
@@ -1124,6 +1126,7 @@ const StatsUI=(()=>{
   refresh();
   window.addEventListener('storage',event=>{
    if(event.key==='tiga:member-changed'){identityEpoch++;setMember(null);renderAll();refresh(true);}
+   if(event.key==='tiga:themes-changed')refresh(true);
   });
   timer=setInterval(()=>{if(active()&&!document.hidden&&!busy)refresh();},8000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active())refresh();});

@@ -28,68 +28,56 @@ function load(saved, {blocked = false, reduced = false} = {}) {
   };
   vm.runInNewContext(source, context);
   const initial = dataset.theme;
+  let opened = 0;
+  context.window.ThemeShop = {open: () => opened++};
   listeners.DOMContentLoaded();
   assert.equal(classes.size, 0);
-  return {initial, dataset, meta, button, classes, listeners, saved: () => saved};
+  return {initial, dataset, meta, button, classes, listeners, saved: () => saved, themes: context.window.TigaThemes, opened: () => opened};
 }
 
-const page = load('unknown');
+
+const page = load('dune');
+const {themes, listeners, classes, dataset, meta} = page;
+const profile = {playerId: 1, owned: ['classic', 'night', 'chiikawa', 'dune'],
+  visible: ['classic', 'night', 'dune', 'christmas'], default: 'night'};
 assert.equal(page.initial, undefined);
-assert.match(page.button.title, /圣诞/);
-page.listeners.tap();
-assert.equal(page.dataset.theme, 'christmas');
-assert.equal(page.meta.content, '#11483e');
-assert.ok(page.classes.has('is-changing'));
-page.listeners.animationend({animationName: 'tiga-sparkle'});
-assert.equal(page.classes.size, 0);
-
-const restored = load(page.saved());
-assert.equal(restored.initial, 'christmas');
-assert.match(restored.button.title, /夜龙/);
-restored.listeners.tap();
-assert.equal(restored.dataset.theme, 'night');
-assert.equal(restored.meta.content, '#0a1012');
-assert.match(restored.button['aria-label'], /夜龙.*Chiikawa/);
-restored.listeners.animationcancel({animationName: 'tiga-sparkle'});
-assert.equal(restored.classes.size, 0);
-const night = load(restored.saved());
-assert.equal(night.initial, 'night');
-night.listeners.tap();
-assert.equal(night.dataset.theme, 'chiikawa');
-assert.equal(night.meta.content, '#cceaff');
-const sky = load(night.saved());
-assert.equal(sky.initial, 'chiikawa');
-assert.match(sky.button['aria-label'], /Chiikawa.*沙丘/);
-sky.listeners.tap();
-assert.equal(sky.meta.content, '#100f0d');
-const dune = load(sky.saved());
-assert.equal(dune.initial, 'dune');
-assert.match(dune.button['aria-label'], /沙丘.*经典/);
-dune.listeners.tap();
-assert.equal(dune.meta.content, '#a52d29');
-assert.equal(load(dune.saved()).initial, undefined);
-
-page.listeners.storage({key: 'tiga:theme:v1', newValue: 'night'});
-assert.equal(page.dataset.theme, 'night');
-page.listeners.storage({key: 'other', newValue: null});
-assert.equal(page.dataset.theme, 'night');
-page.listeners.storage({key: 'tiga:theme:v1', newValue: 'chiikawa'});
-assert.equal(page.dataset.theme, 'chiikawa');
-page.listeners.storage({key: 'tiga:theme:v1', newValue: 'dune'});
-assert.equal(page.dataset.theme, 'dune');
-page.listeners.storage({key: null, newValue: null});
-assert.equal(page.dataset.theme, undefined);
-
-const limited = load(null, {blocked: true, reduced: true});
-limited.listeners.tap();
-assert.equal(limited.dataset.theme, 'christmas');
-limited.listeners.tap();
-assert.equal(limited.dataset.theme, 'night');
-limited.listeners.tap();
-assert.equal(limited.dataset.theme, 'chiikawa');
-limited.listeners.tap();
-assert.equal(limited.dataset.theme, 'dune');
-assert.equal(limited.classes.size, 0);
-limited.listeners.tap();
-assert.equal(limited.dataset.theme, undefined);
-console.log('Five-theme cycle, persistence, storage restrictions and reduced motion OK');
+assert.match(page.button.title, /打开主题商店/);
+listeners.tap();
+assert.equal(page.opened(), 1);
+assert.equal(dataset.theme, undefined);
+themes.sync(profile);
+assert.equal(dataset.theme, 'night');
+assert.equal(meta.content, '#0a1012');
+assert.match(page.button['aria-label'], /夜龙.*沙丘/);
+themes.select(themes.catalog[1]); // Unowned, even with a stale visibility flag.
+assert.equal(dataset.theme, 'night');
+listeners.tap();
+assert.equal(dataset.theme, 'dune');
+assert.equal(meta.content, '#100f0d');
+assert.ok(classes.has('is-changing'));
+listeners.animationend({animationName: 'tiga-sparkle'});
+assert.equal(classes.size, 0);
+themes.sync({...profile, balance: 10});
+assert.equal(dataset.theme, 'dune'); // Polling preserves a session choice.
+themes.sync({...profile, visible:['classic', 'night']});
+assert.equal(dataset.theme, 'night'); // Hiding the active theme restores the default.
+listeners.tap();
+assert.equal(meta.content, '#a52d29');
+listeners.animationcancel({animationName: 'tiga-sparkle'});
+assert.equal(classes.size, 0);
+themes.sync({...profile, playerId:2});
+assert.equal(dataset.theme, 'night');
+themes.sync(null);
+assert.equal(dataset.theme, undefined);
+assert.equal(page.saved(), 'dune'); // Never read or rewrite the old shared key.
+listeners.tap();
+assert.equal(page.opened(), 2);
+const limited = load(null, {blocked:true, reduced:true});
+const ids = Array.from(themes.catalog, t => t.id);
+limited.themes.sync({playerId:3, owned:ids, visible:ids, default:'classic'});
+for (const id of ids.slice(1).concat('classic')) {
+  limited.listeners.tap();
+  assert.equal(limited.themes.current(), id);
+  assert.equal(limited.classes.size, 0);
+}
+console.log('Member defaults, private wheels, classic fallback, full theme cycle and reduced motion OK');

@@ -4,7 +4,7 @@ from pathlib import Path
 import json
 import hashlib
 import importlib.util
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import re
 import sqlite3
 import time
@@ -27,6 +27,8 @@ MAX_DISCUSSION = 400
 REACTIONS = ('seen', 'agree', 'question', 'teamwork', 'cheer')
 MAX_VIDEO_REFS = 20
 MAX_TRAININGS = 200
+SHOP_THEMES = ('christmas', 'night', 'chiikawa', 'dune')
+THEME_COST = 3
 MAX_WARMUP = 2000
 MAX_DRILLS = 20
 EVENT_KINDS = {'pass', 'goal', 'opponent_goal', 'turnover', 'defense', 'point'}
@@ -202,6 +204,11 @@ class StatsStore:
             db.execute("""CREATE TABLE IF NOT EXISTS stats_reactions (
                 comment_id INTEGER NOT NULL, player_id INTEGER NOT NULL, kind TEXT NOT NULL,
                 PRIMARY KEY (comment_id,player_id))""")
+            # Classic is always visible and is the fallback when no row is starred.
+            db.execute("""CREATE TABLE IF NOT EXISTS stats_theme_unlocks (
+                player_id INTEGER NOT NULL, theme TEXT NOT NULL, cost INTEGER NOT NULL,
+                visible INTEGER NOT NULL DEFAULT 1, is_default INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (player_id,theme))""")
             db.execute("INSERT OR IGNORE INTO metadata VALUES ('stats_revision', 1)")
 
     def connect(self):
@@ -438,17 +445,74 @@ class StatsStore:
                 'created': row['created'], 'updated': row['updated'],
                 'games': games, 'comments': self.comments(db, training_id=row['id'], viewer=viewer)}
 
+    def theme_profile(self, db, pid):
+        profile = {'playerId': pid, 'cost': THEME_COST, 'earned': 0, 'spent': 0, 'balance': 0,
+                   'owned': ['classic'], 'visible': ['classic'], 'default': 'classic'}
+        if not pid:
+            return profile
+        # Count the same completed, due practices as the attendance dashboard.
+        # A corrected roll call affects available credit, never past purchases.
+        today = datetime.fromtimestamp(self.now() / 1000, timezone(timedelta(hours=8))).date().isoformat()
+        profile['earned'] = db.execute("""
+            SELECT count(*) FROM stats_trainings t
+            WHERE t.deleted=0 AND t.status='completed' AND t.held_on<>'' AND t.held_on<=?
+              AND EXISTS (SELECT 1 FROM json_each(t.attendees) WHERE value=?)
+        """, (today, pid)).fetchone()[0]
+        for row in db.execute('SELECT * FROM stats_theme_unlocks WHERE player_id=? ORDER BY rowid', (pid,)):
+            profile['spent'] += row['cost']
+            profile['owned'].append(row['theme'])
+            if row['visible']:
+                profile['visible'].append(row['theme'])
+                if row['is_default']:
+                    profile['default'] = row['theme']
+        profile['balance'] = max(0, profile['earned'] - profile['spent'])
+        return profile
+
+    def change_theme(self, pid, raw):
+        if not isinstance(raw, dict) or type(raw.get('playerId')) is not int or raw['playerId'] != pid:
+            raise StatsError(409, '登录队员已改变，请重新打开主题商店。')
+        action, theme = raw.get('action'), raw.get('theme')
+        if action not in ('redeem', 'show', 'hide', 'default') or not (
+                theme in SHOP_THEMES or (theme == 'classic' and action == 'default')):
+            raise StatsError(400, '无效的主题操作。')
+        # BEGIN IMMEDIATE serializes the balance check and debit across devices.
+        with self.transaction() as db:
+            if not db.execute('SELECT 1 FROM stats_players WHERE id=?', (pid,)).fetchone():
+                raise StatsError(401, '请重新登录队员账号。')
+            profile = self.theme_profile(db, pid)
+            if action == 'redeem':
+                if theme in profile['owned']:
+                    return profile
+                if profile['balance'] < THEME_COST:
+                    raise StatsError(409, '出勤点不足，请核对最新出勤记录。')
+                db.execute('INSERT INTO stats_theme_unlocks(player_id,theme,cost) VALUES (?,?,?)',
+                           (pid, theme, THEME_COST))
+            elif theme not in profile['owned']:
+                raise StatsError(403, '请先兑换这个主题。')
+            elif action == 'default':
+                db.execute('UPDATE stats_theme_unlocks SET is_default=0 WHERE player_id=?', (pid,))
+                db.execute('UPDATE stats_theme_unlocks SET visible=1,is_default=1 WHERE player_id=? AND theme=?',
+                           (pid, theme))
+            else:
+                if action == 'hide' and profile['default'] == theme:
+                    raise StatsError(409, '请先选择其他默认主题。')
+                db.execute('UPDATE stats_theme_unlocks SET visible=? WHERE player_id=? AND theme=?',
+                           (int(action == 'show'), pid, theme))
+            return self.theme_profile(db, pid)
+
     def snapshot(self, known_revision=None, viewer=None):
         db = self.connect()
         try:
             db.execute('BEGIN')
             revision = self.revision(db)
+            # Preferences are private and do not invalidate the shared team snapshot.
+            themes = self.theme_profile(db, viewer)
             if known_revision == revision:
-                return {'unchanged': True, 'revision': revision}
+                return {'unchanged': True, 'revision': revision, 'themes': themes}
             players = [self.player(r) for r in db.execute('SELECT * FROM stats_players ORDER BY number, id')]
             games = [self.game(db, r, viewer) for r in db.execute('SELECT * FROM stats_games WHERE deleted=0 AND training_id IS NULL ORDER BY held_on DESC, created DESC, rowid DESC')]
             trainings = [self.training(db, r, viewer) for r in db.execute('SELECT * FROM stats_trainings WHERE deleted=0 ORDER BY created DESC, rowid DESC')]
-            return {'players': players, 'games': games, 'trainings': trainings, 'revision': revision}
+            return {'players': players, 'games': games, 'trainings': trainings, 'revision': revision, 'themes': themes}
         finally:
             db.commit()
             db.close()
@@ -512,6 +576,7 @@ class StatsStore:
                     raise StatsError(409, '这名队员在未删除比赛的上场阵容里，不能删除；可先删除相关比赛，或修改盘名与号码。')
             db.execute('DELETE FROM stats_game_lines WHERE player_id=?', (id_,))
             db.execute('DELETE FROM stats_reactions WHERE player_id=?', (id_,))
+            db.execute('DELETE FROM stats_theme_unlocks WHERE player_id=?', (id_,))
             db.execute('DELETE FROM stats_players WHERE id=?', (id_,))
             db.execute('DELETE FROM stats_avatars WHERE player_id=?', (id_,))
             return {'deleted': id_, 'revision': self.revision(db, True)}

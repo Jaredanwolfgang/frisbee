@@ -51,6 +51,8 @@ class AssetTest(unittest.TestCase):
    self.assertIn('assets/'+first+'/bundle.js',html)
    order=json.loads((root/'assets'/first/'entrypoints.json').read_text())
    self.assertIn('theme-wheel.js',order)
+   self.assertIn('assets/'+first+'/theme-shop.css',html)
+   self.assertLess(order.index('theme-shop.js'), order.index('stats.js'))
    self.assertLess(order.index('tap.js'),order.index('dune.js'))
    self.assertEqual(order[-1],'app.js')
    bundle=(root/'assets'/first/'bundle.js').read_text()

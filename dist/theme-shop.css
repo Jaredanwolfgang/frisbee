@@ -1,0 +1,166 @@
+/* The shop has its own target inside the dial, away from the draggable rim. */
+#theme-shop-open,#team-theme-shop {
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ background:var(--surface);color:var(--accent-ink);font-weight:650;
+ border:1px solid var(--line);border-radius:10px;
+}
+#theme-shop-open {
+ position:absolute;top:calc(6% + env(safe-area-inset-top));left:calc(6% + env(safe-area-inset-left));
+ font-size:13px;min-height:40px;padding:0 10px;box-shadow:0 2px 6px #1727380c;
+}
+#team-theme-shop { width:100%;justify-content:space-between;min-height:48px;padding:8px 12px }
+#team-theme-shop span { font-weight:400;color:var(--muted);font-size:13px }
+#theme-shop {
+ --pad:24px;
+ width:min(762px,94vw);max-width:100%;background:var(--surface-soft);
+ color:var(--ink);border-radius:20px;overflow:hidden;
+}
+#theme-shop[open] { display:flex;flex-direction:column }
+#theme-shop button {
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ margin:0;padding:0 12px;min-height:38px;color:var(--accent-ink);background:var(--accent-soft);
+ font-size:14px;font-weight:650;line-height:1.3;border:0;border-radius:9px;white-space:nowrap;
+}
+#theme-shop button:disabled { opacity:1;color:var(--muted);background:var(--surface-muted) }
+#theme-shop .shop-buy:enabled { background:var(--gold);color:var(--on-gold) }
+#theme-shop button:focus-visible { outline-offset:-2px }
+#theme-shop .shop-heading,.shop-tabs,#shop-wallet,.shop-info,.shop-actions,.shop-price {
+ display:flex;align-items:center;gap:10px;
+}
+#theme-shop .shop-heading {
+ flex:none;background:none;border:none;padding:17px calc(var(--pad) - 8px) 6px var(--pad);
+}
+#theme-shop-title { margin:0;outline:none;font-size:22px;font-weight:750;line-height:1.4 }
+#shop-wallet { margin-left:auto;gap:5px;font-size:14px;color:var(--body-ink) }
+#shop-wallet b { font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink) }
+#theme-shop [data-shop=close] { color:var(--body-ink);width:42px;height:42px;padding:0;background:none }
+.shop-tabs { flex:none;padding:0 var(--pad);gap:26px;border-bottom:1px solid var(--line) }
+#theme-shop .shop-tabs button {
+ background:none;padding:0 2px;min-height:46px;color:var(--muted);font-size:15px;
+ border-bottom:3px solid transparent;border-radius:0;
+}
+#theme-shop .shop-tabs button[aria-pressed=true] { border-color:var(--accent);color:var(--accent-ink) }
+#shop-count { min-width:21px;line-height:20px;border-radius:6px;background:var(--surface-muted);font-size:12px }
+.shop-scroll { overflow:auto;overscroll-behavior:contain;padding:0 var(--pad) }
+#shop-hint,#shop-summary { margin:16px 0;font-size:14px;color:var(--muted);line-height:1.6 }
+#shop-summary { font-size:13px;text-align:center;margin:18px 0 20px;overflow-wrap:anywhere }
+#shop-feedback { flex:none;text-align:center;padding:12px var(--pad);color:var(--accent-ink);background:var(--accent-soft);font-size:14px }
+.shop-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px }
+.shop-card,.shop-settings {
+ background:var(--surface);border-radius:14px;overflow:hidden;
+ border:1px solid var(--line);box-shadow:0 2px 3px #32161306;
+}
+.shop-info { justify-content:space-between;padding:11px 13px;flex-wrap:wrap }
+#theme-shop h3 { margin:0;font-size:16px;line-height:1.4;font-weight:680;color:var(--ink) }
+.shop-actions { margin-left:auto }
+/* Keep a rapid second tap on the original target from spending points. */
+#theme-shop [data-shop=cancel] { order:1;min-width:46px }
+.shop-price,.shop-owned { gap:4px;font-size:13px;font-weight:550;color:var(--body-ink) }
+.shop-owned { color:var(--muted) }
+.shop-art {
+ position:relative;aspect-ratio:2.68;display:flex;align-items:center;isolation:isolate;overflow:hidden;
+}
+.shop-art span { margin-left:8%;font-size:clamp(18px,3.4vw,29px);line-height:1.02 }
+.shop-art::after { content:"";position:absolute;inset:0;z-index:-1 }
+[data-theme-id=christmas] .shop-art {
+ color:#fff2ce;
+ background:url("christmas-trim.svg") center 96% / 96% auto no-repeat,
+  radial-gradient(ellipse at 75% 40%,#41846c,#103e36 76%);
+}
+[data-theme-id=christmas] .shop-art span {
+ font-family:"Berkshire Swash",Georgia,serif;margin-bottom:5%;text-shadow:1px 2px #70212c;transform:rotate(-5deg);
+}
+[data-theme-id=christmas] .shop-art::after {
+ background:url("christmas-tiga.webp") 94% 42% / auto 78% no-repeat,
+  radial-gradient(circle,#fff9 1px,transparent 1.6px) 1px 2px / 39px 43px;
+}
+[data-theme-id=night] .shop-art {
+ color:#c1ff96;background:url("night-traces.svg") 54% 98% / 112% auto no-repeat,
+  linear-gradient(#92ffb609 1px,transparent 1px) 0 0 / 15px 15px,
+  linear-gradient(90deg,#92ffb609 1px,transparent 1px) 0 0 / 15px 15px,
+  radial-gradient(circle at 70% 60%,#21423f,#09141d 80%);
+}
+[data-theme-id=night] .shop-art::after { background:url("night-dragon.svg") 98% center / 55% auto no-repeat }
+[data-theme-id=night] .shop-art span { font-family:"Fusion Pixel",monospace;text-shadow:2px 3px #227859 }
+[data-theme-id=chiikawa] .shop-art {
+ background:url("sky-flower.svg") 9% 16% / 7% auto no-repeat,url("sky-disc.svg") -30% 93% / 64% auto no-repeat,
+  radial-gradient(ellipse 90% 50% at 20% 120%,white 97%,transparent 100%),
+  radial-gradient(ellipse 78% 43% at 98% 110%,white 98%,transparent 100%),
+  linear-gradient(#a4d9ff,#eaf9ff);
+}
+[data-theme-id=chiikawa] .shop-art::after {
+ background:url("chiikawa.svg") 72% 72% / auto 68% no-repeat,url("sky-hachiware.svg") 99% 94% / auto 53% no-repeat;
+}
+[data-theme-id=chiikawa] .shop-art span {
+ font-family:"Hiragino Maru Gothic ProN",sans-serif;font-weight:900;color:#386796;text-shadow:0 2px white;
+ transform:rotate(-6deg);margin-left:6%;
+}
+[data-theme-id=dune] .shop-art {
+ background:url("dune-horizon.svg") 40% bottom / auto 95% no-repeat,linear-gradient(#100f0d,#211609);
+ color:#f8d99e;
+}
+[data-theme-id=dune] .shop-art span { font-family:"Tiga Meridian",serif;letter-spacing:.12em;margin-bottom:14% }
+.shop-row { padding:14px 18px;display:grid;align-items:center;grid-template-columns:48px 1fr auto auto;gap:14px }
+.shop-row+.shop-row { border-top:1px solid var(--divider) }
+.shop-row small { color:var(--muted);font-size:13px }
+.shop-mini { aspect-ratio:1;border-radius:50%;background:center / 84% auto no-repeat }
+[data-theme-id=classic] .shop-mini { background-image:url("tiga-logo.png");background-color:#a52d29 }
+[data-theme-id=christmas] .shop-mini { background-image:url("christmas-tiga.webp");background-color:#11483e }
+[data-theme-id=night] .shop-mini { background-image:url("night-dragon.svg");background-color:#0a1012;background-size:100% auto }
+[data-theme-id=chiikawa] .shop-mini { background-image:url("chiikawa.svg");background-color:#cceaff;background-size:auto 80% }
+[data-theme-id=dune] .shop-mini { background-image:url("dune-sun.svg");background-color:#100f0d }
+#theme-shop .shop-row button { background:none;min-height:44px }
+#theme-shop [aria-pressed=true][data-shop=default] { color:var(--accent-ink) }
+#theme-shop [aria-pressed=true] svg { fill:var(--gold) }
+#theme-shop button[role=switch] { padding:0;width:46px }
+#theme-shop button[role=switch]:disabled { opacity:.48 }
+.shop-row [role=switch] span { display:block;width:42px;padding:3px;background:var(--muted);border-radius:20px }
+.shop-row [role=switch] span::after { content:"";display:block;width:18px;height:18px;border-radius:50%;background:var(--surface) }
+.shop-row [aria-checked=true] span { background:var(--accent) }
+.shop-row [aria-checked=true] span::after { margin-left:auto }
+@media (hover:hover) {
+ #theme-shop button:enabled:hover,#theme-shop-open:hover,#team-theme-shop:hover { box-shadow:inset 0 0 0 1px var(--accent-line) }
+ #theme-shop .shop-buy:enabled:hover { background:var(--gold-hover) }
+}
+@media (max-width:740px) {
+ .shop-info { align-items:stretch;flex-direction:column;padding:11px;gap:8px }
+ .shop-actions { margin:0;justify-content:space-between;gap:4px }
+ #theme-shop .shop-actions button { padding:0 9px;min-height:42px }
+}
+@media (max-width:600px) {
+ #theme-shop {
+  --pad:16px;position:fixed;inset:0;margin:0;width:100%;height:100vh;height:100dvh;max-height:100dvh;
+  border:none;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+ }
+ #theme-shop .shop-heading { padding-top:10px }
+ #theme-shop-title { font-size:20px }
+ .shop-tabs { gap:20px }
+ .shop-grid { gap:12px }
+ #theme-shop [data-shop=confirm] { min-width:56px }
+ .shop-card { border-radius:12px }
+ #theme-shop h3 { font-size:15px }
+ .shop-art { aspect-ratio:1.52 }
+ .shop-art span { display:none }
+ [data-theme-id=night] .shop-art::after { background-position:center;background-size:82% auto }
+ [data-theme-id=christmas] .shop-art::after { background-position:center 32%,0 0 }
+ [data-theme-id=chiikawa] .shop-art::after { background-position:48% 80%,95% 91%;background-size:auto 65%,auto 53% }
+ [data-theme-id=chiikawa] .shop-art { background-size:7% auto,0,auto,auto,auto }
+ [data-theme-id=chiikawa] .shop-art::before {
+  content:"";position:absolute;inset:0;background:url("sky-usagi.svg") 6% 84% / auto 76% no-repeat;z-index:-1;
+ }
+ [data-theme-id=dune] .shop-art { background-position:50% bottom }
+ #shop-hint,#shop-summary { font-size:13px;line-height:1.6;text-align:left }
+ .shop-row { grid-template-columns:40px 1fr auto auto;gap:8px;padding:13px 10px }
+ #theme-shop .shop-row button { padding:0 4px;font-size:13px }
+ #theme-shop .shop-actions [data-shop=redeem] { white-space:normal;padding:0 6px;font-size:13px }
+ #theme-shop .shop-actions [data-shop=cancel] { padding:0 6px;font-size:13px }
+}
+@media (max-width:365px) {
+ #theme-shop { --pad:10px }
+ .shop-grid { gap:8px }
+ .shop-info { padding:9px 7px }
+ #theme-shop .shop-actions button { font-size:13px;padding:0 7px }
+ #theme-shop .shop-row svg { display:none }
+ .shop-row { gap:5px }
+ #theme-shop [data-shop=confirm] { min-width:48px }
+}

@@ -179,7 +179,6 @@
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  [data-theme=dune] .theme-dial { background:linear-gradient(135deg,#85623242,transparent 70%),#14120fd9 }
 }
-[data-theme=dune] .theme-hub img { filter:grayscale(1) sepia(1) saturate(1.4) }
 [data-theme=dune] #theme-wheel .theme-option[aria-checked=true]::after { background-color:#876127 }
 
 /* Fine rules, discrete section marks, and serif headings on a quiet ground. */

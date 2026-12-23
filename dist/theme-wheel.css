@@ -73,19 +73,12 @@
 .theme-hub {
  position:absolute;
  left:7%;
- top:7%;
+ top:calc(7% + 48px);
  display:grid;
  gap:2px;
  color:var(--ink);
  pointer-events:none;
 }
-.theme-hub img {
- object-fit:cover;
- margin:0 0 7px;
- filter:url("#club-inks") drop-shadow(1px 1px 0 #8b251e) drop-shadow(1px 1px 0 #701c1a);
-}
-[data-theme=night] .theme-hub img { filter:url("#club-inks") hue-rotate(68deg) saturate(.85) }
-[data-theme=chiikawa] .theme-hub img { filter:url("#sky-inks") drop-shadow(0 1px 0 #6fa6d1) }
 .theme-hub strong { font-size:21px;line-height:1.25;max-width:94px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
 .theme-hub small { font-size:12px;color:var(--body-ink) }
 #theme-wheel .theme-option {

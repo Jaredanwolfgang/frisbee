@@ -2,19 +2,20 @@
 
 // Only a quadrant is visible. The logo owns the first stroke; after releasing
 // in place, a second stroke along the rim rotates the available themes.
-function bindThemeWheel(logo, themes, current, select, toggle) {
+function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   const picker = document.getElementById('theme-picker');
   const dial = picker.querySelector('.theme-dial');
   const wheel = document.getElementById('theme-wheel');
   const caption = wheel.querySelector('small');
   const name = wheel.querySelector('strong');
-  const slots = Math.min(4, themes.length);
-  const step = Math.PI / 2 / slots;
+  const shop = document.getElementById('theme-shop-open');
+  let slots = Math.min(4, themes.length);
+  let step = Math.PI / 2 / slots;
   const wrap = i => (i % themes.length + themes.length) % themes.length;
   let position = 0, active = -1, gesture, timer, animation;
 
   // One spare slot slides into view while the opposite end slides out.
-  const options = Array.from({length: slots + 1}, (_, slot) => {
+  const options = Array.from({length: 5}, (_, slot) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.id = 'theme-slot-' + slot;
@@ -33,12 +34,12 @@ function bindThemeWheel(logo, themes, current, select, toggle) {
     position = value;
     const first = Math.floor(value);
     options.forEach((item, slot) => {
-      item.hidden = slot === slots && value === first;
+      item.hidden = slot > slots || (slot === slots && value === first);
       if (item.hidden) return;
       const i = wrap(first + slot);
       const theme = themes[i];
+      item.dataset.index = i;
       if (item.dataset.icon !== theme.id) {
-        item.dataset.index = i;
         item.dataset.icon = theme.id;
         item.style.backgroundColor = theme.color;
         item.firstChild.textContent = (theme.short || theme.label).slice(0, 1);
@@ -151,7 +152,7 @@ function bindThemeWheel(logo, themes, current, select, toggle) {
       return;
     }
     const point = polar(event);
-    if (gesture.angle != null && point.radius >= .55) {
+    if (themes.length > slots && gesture.angle != null && point.radius >= .55) {
       const delta = point.angle - gesture.angle;
       if (gesture.turning || (distance > 10 && Math.abs(delta) > .08)) {
         gesture.turning = true;
@@ -206,19 +207,29 @@ function bindThemeWheel(logo, themes, current, select, toggle) {
   picker.addEventListener('click', event => {
     if (event.target === picker || event.target === dial) finish();
   });
+  shop.addEventListener('click', () => {
+    finish();
+    openShop?.();
+  });
   picker.addEventListener('wheel', event => {
     if (event.ctrlKey) return;
     event.preventDefault();
-    if (gesture || animation) return;
+    if (gesture || animation || themes.length <= slots) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if (delta) spin(position + Math.sign(delta));
   }, {passive: false});
   picker.addEventListener('keydown', event => {
+    if (event.key === 'Tab' && (event.target === shop) === event.shiftKey) {
+      event.preventDefault();
+      (event.shiftKey ? wheel : shop).focus({preventScroll: true});
+      return;
+    }
     if (event.key === 'Tab' || event.key === 'Escape') {
       if (event.key === 'Escape') event.preventDefault();
       finish();
       return;
     }
+    if (event.target === shop) return;
     const arrows = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1};
     if (arrows[event.key]) {
       cancelAnimationFrame(animation);
@@ -234,7 +245,12 @@ function bindThemeWheel(logo, themes, current, select, toggle) {
   });
   window.addEventListener('blur', () => finish());
   window.addEventListener('resize', () => finish());
-  window.addEventListener('storage', event => {
-    if (event.key === 'tiga:theme:v1' || event.key === null) finish();
-  });
+  return available => {
+    finish();
+    themes = available;
+    slots = Math.min(4, themes.length);
+    step = Math.PI / 2 / slots;
+    layout(0);
+    highlight(-1);
+  };
 }

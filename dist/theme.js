@@ -1,53 +1,62 @@
-// Apply the local preference before the body paints. This script stays outside
-// the app bundle so changing the stationery never restarts a play or a video.
-(function () {
+// The page starts in classic. Only a verified member snapshot can populate
+// the wheel. A device's old shared theme key never grants another user access.
+window.TigaThemes = (function () {
   'use strict';
-  const key = 'tiga:theme:v1';
   const root = document.documentElement;
   const color = document.querySelector('meta[name="theme-color"]');
-  const themes = [
-    {id: 'classic', label: '经典', color: color.content},
+  const catalog = [
+    {id: 'classic', label: '经典飞盘', short: '经典', color: color.content},
     {id: 'christmas', label: '圣诞', color: '#11483e'},
     {id: 'night', label: '夜龙', color: '#0a1012'},
     {id: 'chiikawa', label: 'Chiikawa 晴空', short: '晴空', color: '#cceaff'},
     {id: 'dune', label: '沙丘', color: '#100f0d'}
   ];
-  let button, current = themes[0];
-
-  function next(theme) {
-    return themes[(themes.indexOf(theme) + 1) % themes.length];
-  }
+  let button, updateWheel, member, preferred;
+  let current = catalog[0], themes = [current];
+  const next = () => themes[(themes.indexOf(current) + 1) % themes.length];
 
   function apply(id) {
-    current = themes.find(item => item.id === id) || themes[0];
+    current = themes.find(item => item.id === id) || catalog[0];
     if (current.id === 'classic') delete root.dataset.theme;
     else root.dataset.theme = current.id;
     color.content = current.color;
     if (button) {
-      button.title = '切换到' + next(current).label + '主题，长按或按 ↓ 选择主题';
+      const tap = themes.length === 1 ? '打开主题商店' : '切换到' + next().label + '主题';
+      button.title = tap + '，长按或按 ↓ 打开主题圆盘和商店';
       button.setAttribute('aria-label', 'Tiga ' + current.label + '主题，' + button.title);
     }
   }
 
+  function sync(profile) {
+    const allowed = catalog.filter(t => t.id === 'classic' ||
+      (profile?.playerId && profile.owned.includes(t.id) && profile.visible.includes(t.id)));
+    const reset = member !== profile?.playerId || preferred !== profile?.default;
+    if (reset || themes.length !== allowed.length || themes.some((t, i) => t !== allowed[i])) {
+      themes = allowed;
+      member = profile?.playerId;
+      preferred = profile?.default;
+      apply(reset || !themes.includes(current) ? preferred : current.id);
+      updateWheel?.(themes);
+    }
+  }
+
   function select(theme) {
-    if (theme === current) return;
+    if (theme === current || !themes.includes(theme)) return;
     apply(theme.id);
-    try { localStorage.setItem(key, theme.id); }
-    catch { /* Storage may be disabled. Keep the choice for this page. */ }
-    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    if (button && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       button.classList.add('is-changing');
     }
   }
 
-  try { apply(localStorage.getItem(key)); }
-  catch { /* Use the default theme. */ }
-
+  apply('classic');
   document.addEventListener('DOMContentLoaded', () => {
     button = document.getElementById('theme-toggle');
-    apply(root.dataset.theme);
-    const toggle = () => select(next(current));
-    if (typeof bindThemeWheel === 'function') bindThemeWheel(button, themes, () => current, select, toggle);
-    else if (typeof bindTap === 'function') bindTap(button, toggle);
+    apply(current.id);
+    const openShop = () => window.ThemeShop?.open();
+    const toggle = () => themes.length === 1 ? openShop() : select(next());
+    if (typeof bindThemeWheel === 'function') {
+      updateWheel = bindThemeWheel(button, themes, () => current, select, toggle, openShop);
+    } else if (typeof bindTap === 'function') bindTap(button, toggle);
     else button.addEventListener('click', toggle);
     function stopEffect(event) {
       if (event.animationName === 'tiga-sparkle') button.classList.remove('is-changing');
@@ -55,7 +64,5 @@
     button.addEventListener('animationend', stopEffect);
     button.addEventListener('animationcancel', stopEffect);
   });
-  window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) apply(event.newValue);
-  });
+  return {catalog, sync, select, current: () => current.id};
 })();
