@@ -1,0 +1,303 @@
+/* Sky stationery. The local Mochiy Pop One subset covers Latin and kana. */
+@font-face {
+ font-family:"Mochiy Pop One";
+ src:url("fonts/mochiy-pop-sky.woff2") format("woff2");
+ font-display:swap;
+}
+.sky-wordmark,.sky-banner,.sky-caption { display:none }
+:root[data-theme=chiikawa] {
+ --sport:"Mochiy Pop One",ui-rounded,"PingFang SC","Microsoft YaHei",sans-serif;
+ --masthead:#cceaff;
+ --paper:#f3faff;
+ --surface-soft:#ffffff;
+ --surface-muted:#edf6fd;
+ --line:#bfd7ea;
+ --divider:#dcebf6;
+ --ink:#243c57;
+ --body-ink:#36526b;
+ --muted:#4e6880;
+ --brick:#255f91;
+ --brick-deep:#acd8f7;
+ --cream:#24466b;
+ --gold:#a5d8ff;
+ --gold-hover:#bce6ff;
+ --gold-edge:#83b9e3;
+ --on-gold:#173d62;
+ --accent:#27669f;
+ --accent-ink:#235787;
+ --accent-soft:#dfefff;
+ --accent-faint:#f1f9ff;
+ --accent-line:#9bc6e8;
+ --focus:#3678b6;
+ --selection:#d3ebff;
+ --tap:#4477c327;
+ --mention:#913f63;
+ --mention-soft:#ffedf4;
+ --mention-line:#e5a0b7;
+ --timestamp:#235b98;
+ --timestamp-soft:#e4f1ff;
+ --timestamp-line:#86b6e6;
+ --warm:#785522;
+ --warm-soft:#fff6d9;
+ --danger:#aa354f;
+ --night:#24384e;
+ --night-raised:#374f68;
+ --night-ink:#fbfcff;
+ --night-accent:#ffe59d;
+ --field:#334d66;
+ --field-end:#29415b;
+ --field-line:#b2d2e5;
+ --field-run:#ffdb85;
+ --field-pass:#fffefa;
+ --field-defense:#ffbad1;
+ --field-mini:#e2f4ff;
+ --field-mini-end:#cfe7f9;
+ --field-mini-line:#709fbf;
+ --field-mini-stripe:#ffffff40;
+ --field-mini-pass:#34517c;
+ --field-mini-defense:#ad4766;
+ --press:0 3px 0 #96b9d432,0 4px 12px #5891c209;
+}
+[data-theme=chiikawa] body {
+ background-image:linear-gradient(90deg,#86c1f012 50%,transparent 50%),
+  linear-gradient(#86c1f012 50%,transparent 50%);
+ background-size:28px 28px;
+}
+[data-theme=chiikawa] :is(button,input,select,textarea) { caret-color:var(--accent) }
+
+/* The full-bleed sky and scalloped hem sit behind the same fixed-size controls. */
+[data-theme=chiikawa] body .workspace .topbar { background-color:var(--masthead) }
+[data-theme=chiikawa] .workspace .topbar::before {
+ border-image:linear-gradient(var(--masthead),#dff3ff) 0 1 / 0 100vw / 0 100vw;
+ background:radial-gradient(#ffffffa6 1.4px,transparent 1.8px) 5px 5px / 40px 40px,
+  radial-gradient(#ffffff9e 1.1px,transparent 1.5px) 23px 18px / 40px 40px,
+  linear-gradient(var(--masthead),#dff3ff);
+}
+[data-theme=chiikawa] .workspace .topbar::after {
+ inset:auto 0 -5px;
+ height:12px;
+ -webkit-mask:none;
+ mask:none;
+ background:radial-gradient(ellipse 13px 9px at 50% 0,#dff3ff 90%,#afd4ee 94% 99%,transparent 105%) center top / 24px 12px repeat-x;
+}
+[data-theme=chiikawa] .theme-spark { display:none }
+[data-theme=chiikawa] .theme-toggle:focus-visible { outline-color:var(--focus) }
+[data-theme=chiikawa] .theme-toggle.is-changing::after {
+ color:#fff8ad;
+ text-shadow:-27px -10px white,27px -10px #f59fba,21px 12px white,-19px 12px #5fa4de;
+}
+[data-theme=chiikawa] .topbar .tiga-brand { filter:url("#sky-inks") drop-shadow(0 1.5px 0 #6fa6d1) }
+[data-theme=chiikawa] .topbar .workspace-switcher { border-color:#86b7d780 }
+[data-theme=chiikawa] .workspace-toggle:is(:hover,[aria-expanded=true]) { background:#fff9 }
+[data-theme=chiikawa] .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary) {
+ background:#ffffffc9;
+ border-color:#abcce6;
+ color:var(--accent-ink);
+ border-radius:16px;
+}
+[data-theme=chiikawa] .topbar .header-actions :is(.team-admin-btn[aria-pressed=true],.team-user-btn[aria-expanded=true],.more-menu[open]>summary) {
+ background:var(--accent-ink);
+ color:white;
+ border-color:var(--accent-ink);
+}
+[data-theme=chiikawa] .topbar .team-avatar { color:var(--accent-ink);background:var(--accent-soft) }
+[data-theme=chiikawa] :is(.workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu) {
+ box-shadow:0 6px 20px #375d8029;
+ border-color:var(--line);
+ border-radius:16px;
+}
+[data-theme=chiikawa] .topbar :is(.theme-toggle,.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,#new-btn,.more-menu>summary):focus-visible {
+ outline-color:var(--focus);
+}
+@media (min-width:1120px) {
+ [data-theme=chiikawa] .sky-banner {
+  display:block;
+  position:absolute;
+  inset:0 350px 4px min(30%,350px);
+  max-width:432px;
+  margin-inline:auto;
+  pointer-events:none;
+  background:url("chiikawa.svg") 50% bottom / 14% auto no-repeat,
+   url("sky-hachiware.svg") 31% bottom / 13.9% auto no-repeat,
+   url("sky-usagi.svg") 67.6% bottom / 11.4% auto no-repeat,
+   url("sky-disc.svg") center bottom / 100% auto no-repeat;
+ }
+ .sky-cheer {
+  display:grid;
+  place-items:center;
+  position:absolute;
+  left:0;
+  bottom:39%;
+  width:25%;
+  height:30px;
+  border:1.5px solid #8ab2d1;
+  border-radius:55% 45% 52% 48% / 49% 49% 51% 51%;
+  background:white;
+  font:400 11px/1.2 var(--sport);
+  color:var(--accent-ink);
+  transform:rotate(-5deg);
+ }
+ .sky-cheer::after {
+  content:"";
+  position:absolute;
+  right:5%;
+  bottom:0;
+  width:10px;
+  height:7px;
+  background:white;
+  border:solid #8ab2d1;
+  border-width:0 1.5px 1.5px 0;
+  transform:skew(38deg) rotate(14deg);
+ }
+ .sky-cheer span { display:none }
+ body:not(.rules-mode,.stats-mode,.trainings-mode) .sky-cheer span:first-child,
+ body.rules-mode .sky-cheer span:nth-child(2),
+ body:is(.stats-mode,.trainings-mode) .sky-cheer span:last-child { display:block }
+}
+/* The compact lockup fits in the existing logo footprint, including 320px phones. */
+@media (max-width:1119.98px) {
+ [data-theme=chiikawa] .theme-toggle .tiga-brand { visibility:hidden }
+ [data-theme=chiikawa] .sky-wordmark {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding-left:46%;
+  font:400 25px/1.25 var(--sport);
+  color:var(--accent-ink);
+  text-shadow:1px 2px white;
+ }
+ .sky-wordmark span { font:400 11px/1.5 var(--sport);letter-spacing:.06em }
+ .sky-wordmark::before {
+  content:"";
+  position:absolute;
+  width:min(47%,44px);
+  height:100%;
+  left:0;
+  top:0;
+  background:url("chiikawa.svg") center / contain no-repeat;
+ }
+ body.rules-mode .sky-wordmark::before { background-image:url("sky-hachiware.svg") }
+ body:is(.stats-mode,.trainings-mode) .sky-wordmark::before { background-image:url("sky-usagi.svg") }
+
+}
+@media (max-width:600px) {
+ [data-theme=chiikawa] .sky-wordmark { font-size:clamp(14px,4.2vw,17px) }
+ .sky-wordmark span { font-size:9px;letter-spacing:0 }
+ [data-theme=chiikawa] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications,.rules-header-actions .icon-btn) {
+  background:transparent;
+  border-color:transparent;
+  color:var(--cream);
+ }
+}
+
+/* The controls use sky blue, with small strawberry and custard accents. */
+[data-theme=chiikawa] :is(.primary,.quiet-btn,.icon-btn,.workspace-toggle,.workspace-option,.team-scope,
+ .team-scope button,.team-admin-btn,.stats-gender-group,.discussion-composer textarea,
+ .discussion-draft-highlight,.discussion-mention-picker,.training-drill-card,.drill-history-session,
+ .coach-example,.creation-methods button,.create-kind button,.tool-group,.stats-drill-row) { border-radius:14px }
+[data-theme=chiikawa] :is(.primary,.topbar #new-btn) {
+ border-radius:18px;
+ border-color:var(--gold-edge);
+ box-shadow:0 2px 0 #76acda;
+}
+[data-theme=chiikawa] :is(.primary:disabled,.primary:active,.topbar #new-btn:active) { box-shadow:none }
+[data-theme=chiikawa] .library>.search {
+ background:white;
+ border-color:var(--line);
+ border-radius:21px;
+ box-shadow:var(--press);
+}
+[data-theme=chiikawa] .library>.search:focus-within { border-color:var(--focus);box-shadow:0 0 0 3px var(--tap) }
+[data-theme=chiikawa] .library .search-icon { color:var(--accent) }
+[data-theme=chiikawa] .library .search-shortcut { background:var(--accent-faint);border-radius:9px }
+[data-theme=chiikawa] :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
+ -webkit-appearance:none;
+ appearance:none;
+ border-radius:14px;
+ background-color:white;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23436c93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+ background-position:right 10px center;
+ background-repeat:no-repeat;
+ padding-right:32px;
+}
+[data-theme=chiikawa] .library .rules-filters :is(#rules-scope,#rules-chapter) { border-radius:0 }
+[data-theme=chiikawa] :is(#kind-tabs,#team-overview .team-nav) button { border-radius:20px }
+[data-theme=chiikawa] :is(#kind-tabs button.active,#team-overview .team-nav button[aria-current=page],.team-scope button[aria-pressed=true]) {
+ background:var(--gold);
+ color:var(--on-gold);
+ box-shadow:inset 0 0 0 1px var(--gold-edge),0 2px 0 #adcfed;
+}
+[data-theme=chiikawa] .team-scope { background:white }
+[data-theme=chiikawa] :is(.topbar .notification-dot,.team-nav [aria-current=page].has-alert::after,.stats-game-tabs [aria-selected=true].has-unread::after) {
+ background:var(--danger);
+ color:white;
+ box-shadow:0 0 0 2px white;
+}
+[data-theme=chiikawa] .team-detail .stats-game-tabs button[aria-selected=true] { color:var(--accent-ink);border-color:var(--accent) }
+[data-theme=chiikawa] .team-detail .stats-game-head { border-top-color:var(--gold) }
+@media (min-width:940px) and (hover:hover) and (pointer:fine) {
+ [data-theme=chiikawa] .team-detail .stats-game-tabs button { border-radius:20px }
+ [data-theme=chiikawa] .team-detail .stats-game-tabs button[aria-selected=true] {
+  background:var(--gold);
+  color:var(--on-gold);
+  box-shadow:inset 0 0 0 1px var(--gold-edge);
+ }
+}
+
+
+[data-theme=chiikawa] .sky-caption {
+ display:inline-block;
+ color:var(--accent);
+ font:400 11px/1.5 var(--sport);
+ letter-spacing:.06em;
+}
+[data-theme=chiikawa] .library #kind-tabs [data-kind=drill] { font-size:14px!important }
+[data-theme=chiikawa] .team-page-heading .team-eyebrow { display:none }
+[data-theme=chiikawa] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
+ width:1.35em;
+ height:1.35em;
+ vertical-align:-.3em;
+ margin:0 .42em 0 0;
+ transform:none;
+ background:url("sky-flower.svg") center / contain no-repeat;
+}
+[data-theme=chiikawa] .library .list-heading::after {
+ height:4px;
+ background:radial-gradient(circle,#92bfe2 1.6px,transparent 1.85px) left center / 9px 4px repeat-x;
+}
+[data-theme=chiikawa] :is(.card,.team-card,.team-metric,.stats-game-card,.team-player-card,
+ .rule-chapter-grid,.rule-section,.rule-card,.team-more-metrics,.stats-section) {
+ border-color:var(--line);
+ border-radius:20px;
+ box-shadow:var(--press);
+}
+[data-theme=chiikawa] .card .card-preview { border-color:var(--line) }
+[data-theme=chiikawa] .card .kind-chip {
+ border-radius:16px;
+ color:var(--accent-ink);
+ background:var(--accent-soft);
+}
+[data-theme=chiikawa] .card .kind-chip.drill { color:var(--mention);background:var(--mention-soft) }
+[data-theme=chiikawa] .discussion-thread>.discussion-message {
+ background:white;
+ border-color:var(--line);
+ border-radius:6px 18px 18px;
+}
+[data-theme=chiikawa] .discussion-replies { border-color:var(--accent-line) }
+@media (hover:hover) and (pointer:fine) {
+ [data-theme=chiikawa] :is(.library .card,.team-player-card,.stats-game-card):hover {
+  border-color:#86b8e2;
+  box-shadow:0 4px 0 #9ecbec6b;
+ }
+ [data-theme=chiikawa] .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary):hover {
+  background:white;
+  color:var(--accent-ink);
+  border-color:#8bb8db;
+ }
+}
+@media (forced-colors:active) {
+ [data-theme=chiikawa] .topbar .tiga-brand { filter:none }
+}

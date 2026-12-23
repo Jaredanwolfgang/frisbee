@@ -81,3 +81,15 @@ class NightPaletteTest(PaletteTest):
             ('timestamp', 'surface'), ('warm', 'surface'), ('danger', 'surface'),
             ('ink', 'selection'), ('on-gold', 'timestamp'), ('brick', 'surface-soft'),
         ], 4.5)
+
+
+class ChiikawaPaletteTest(PaletteTest):
+    sheets = PaletteTest.sheets + ('chiikawa.css',)
+    masthead = 'masthead'
+
+    def test_sky_labels_and_actions(self):
+        self.check_pairs([
+            ('ink', 'masthead'), ('accent-ink', 'masthead'), ('accent', 'surface-soft'),
+            ('brick', 'paper'), ('brick', 'accent-soft'), ('on-gold', 'gold-edge'),
+            ('mention', 'mention-soft'), ('muted', 'selection'),
+        ], 4.5)

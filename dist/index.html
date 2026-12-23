@@ -8,6 +8,7 @@
   <title>Tiga战术库</title><link rel="stylesheet" href="palette.css"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="team.css"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="markdown.css"><link rel="stylesheet" href="reactions.css"><link rel="stylesheet" href="club.css">
   <link rel="stylesheet" href="christmas.css">
   <link rel="stylesheet" href="night.css">
+  <link rel="stylesheet" href="chiikawa.css">
   <script src="theme.js" data-theme-bootstrap></script>
 </head>
 <body>
@@ -22,11 +23,20 @@
             <feFuncB type="table" tableValues=".14 .14 .14 .14 .14 .68 .68"/>
           </feComponentTransfer>
         </filter>
+        <filter id="sky-inks" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues=".15 .15 .15 .15 .15 .99 .99"/>
+            <feFuncG type="table" tableValues=".41 .41 .41 .41 .41 .97 .97"/>
+            <feFuncB type="table" tableValues=".67 .67 .67 .67 .67 1 1"/>
+          </feComponentTransfer>
+        </filter>
       </defs></svg>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Tiga 经典主题，切换到圣诞主题" title="切换到圣诞主题">
         <img class="tiga-brand" src="tiga-logo.png" width="128" height="40" alt="Tiga">
         <span class="holiday-wordmark" aria-hidden="true">Tiga</span>
         <span class="night-wordmark" aria-hidden="true">Tiga</span>
+        <span class="sky-wordmark" aria-hidden="true">Tiga<span lang="ja">ちいかわ</span></span>
         <svg class="theme-spark" viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <path id="ice-ray" d="M10 1v18M7 3l3 2.5L13 3M7 17l3-2.5 3 2.5"/>
           <use href="#ice-ray" transform="rotate(60 10 10)"/><use href="#ice-ray" transform="rotate(-60 10 10)"/>
@@ -34,6 +44,9 @@
       </button>
       <span class="holiday-card" aria-hidden="true" lang="en">Merry <span class="holiday-mascot"></span> Christmas</span>
       <span class="night-banner" aria-hidden="true"><span class="night-pet"></span></span>
+      <span class="sky-banner" aria-hidden="true" lang="ja">
+        <span class="sky-cheer"><span>ナイスキャッチ！</span><span>なるほど〜</span><span>がんばろう！</span></span>
+      </span>
 <div class="workspace-switcher" id="workspace-switcher"><button type="button" class="workspace-toggle" id="workspace-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="workspace-menu" aria-label="切换工作区，当前：Tiga 战术库"><span id="workspace-name">战术库</span><svg class="workspace-chevron" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg></button>
 <div class="workspace-menu" id="workspace-menu" role="menu" aria-label="切换工作区" hidden><span class="workspace-menu-label" aria-hidden="true">工作区</span>
 <button type="button" class="workspace-option active" role="menuitemradio" aria-checked="true" tabindex="-1" data-mode="tactics"><svg class="workspace-item-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M10 3v14M3 7h14M3 13h14"/></svg><span>战术库</span><span class="workspace-check" aria-hidden="true">✓</span></button>
@@ -45,8 +58,8 @@
     <section class="library" aria-label="战术与 Drill">
       <div class="search" role="search"><span class="search-icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="搜索战术、Drill、标签或执行要点" aria-label="搜索战术与 Drill" aria-keyshortcuts="/ Control+K Meta+K"><kbd class="search-shortcut" aria-hidden="true">/</kbd><div class="rules-filters" id="rules-filters" hidden><select id="rules-scope" aria-label="规则来源"><option value="core">规则正文</option><option value="all">全部来源</option><option value="annotations">官方注释</option><option value="appendix">赛事附录</option></select><select id="rules-chapter" aria-label="规则章节"><option value="">全部章节</option></select></div></div>
       <div class="filterbar"><div class="tabs" id="kind-tabs"><button data-kind="all" class="active">全部</button><button data-kind="tactic">战术</button><button data-kind="drill">Drill</button></div><div class="filter-options" id="tactic-filters"><select id="category-filter" aria-label="按分类筛选"><option value="全部">全部分类</option><option>进攻战术</option><option>防守战术</option><option>端区战术</option><option value="基础训练">Drill 训练</option></select><select id="sort" aria-label="排序"><option value="recent">最近更新</option><option value="name">按名称</option></select></div></div>
-      <div class="list-heading"><span id="list-title">全部内容</span><span id="list-count">加载中</span></div>
-      <section id="rules-panel" hidden aria-label="WFDF 规则查询"><div class="rule-shortcuts" aria-label="常用规则"><button data-rule-query="走步">走步</button><button data-rule-query="Pick">Pick</button><button data-rule-query="读秒">读秒</button><button data-rule-query="出界">出界</button><button data-rule-query="危险动作">危险动作</button><button data-rule-query="同时接盘">同时接盘</button><button data-rule-query="手势图">手势图</button></div><div class="rules-results-bar"><span id="rules-results-meta"></span><div class="rules-ai-actions"><button id="rules-language-btn" aria-pressed="false" class="quiet-btn">中英对照</button></div></div><div id="rule-visuals" class="rule-visuals" hidden></div><div id="rule-results" aria-live="polite"></div><button id="rules-more" class="quiet-btn" hidden>显示更多条款</button></section><section id="stats-panel" hidden aria-label="盘队中心"><div id="team-overview"><div class="team-page-heading"><div><small class="team-eyebrow">TIGA · CLUBHOUSE</small><h1 id="team-page-title">球队总览</h1><p id="stats-meta" class="muted">正在加载…</p><span id="stats-me" hidden></span></div><div id="team-scope" class="team-scope" hidden><button type="button" data-team-scope="personal" aria-pressed="true">个人</button><button type="button" data-team-scope="team" aria-pressed="false">全队</button></div><div id="team-page-actions" class="team-page-actions" hidden><button id="stats-new-game" class="primary" hidden>＋ 新建比赛</button><button id="trainings-new" class="primary" hidden>＋ 新建训练</button><button id="stats-players-btn" class="primary" hidden>管理队员</button></div></div>
+      <div class="list-heading"><span id="list-title">全部内容</span><span class="sky-caption" aria-hidden="true" lang="ja">さくせんノート</span><span id="list-count">加载中</span></div>
+      <section id="rules-panel" hidden aria-label="WFDF 规则查询"><div class="rule-shortcuts" aria-label="常用规则"><button data-rule-query="走步">走步</button><button data-rule-query="Pick">Pick</button><button data-rule-query="读秒">读秒</button><button data-rule-query="出界">出界</button><button data-rule-query="危险动作">危险动作</button><button data-rule-query="同时接盘">同时接盘</button><button data-rule-query="手势图">手势图</button></div><div class="rules-results-bar"><span id="rules-results-meta"></span><div class="rules-ai-actions"><button id="rules-language-btn" aria-pressed="false" class="quiet-btn">中英对照</button></div></div><div id="rule-visuals" class="rule-visuals" hidden></div><div id="rule-results" aria-live="polite"></div><button id="rules-more" class="quiet-btn" hidden>显示更多条款</button></section><section id="stats-panel" hidden aria-label="盘队中心"><div id="team-overview"><div class="team-page-heading"><div><small class="team-eyebrow">TIGA · CLUBHOUSE</small><small class="sky-caption" lang="ja" aria-hidden="true">みんなのチーム</small><h1 id="team-page-title">球队总览</h1><p id="stats-meta" class="muted">正在加载…</p><span id="stats-me" hidden></span></div><div id="team-scope" class="team-scope" hidden><button type="button" data-team-scope="personal" aria-pressed="true">个人</button><button type="button" data-team-scope="team" aria-pressed="false">全队</button></div><div id="team-page-actions" class="team-page-actions" hidden><button id="stats-new-game" class="primary" hidden>＋ 新建比赛</button><button id="trainings-new" class="primary" hidden>＋ 新建训练</button><button id="stats-players-btn" class="primary" hidden>管理队员</button></div></div>
 <nav class="team-nav" aria-label="盘队中心栏目"><button type="button" data-team-tab="dashboard" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>看板</button><button type="button" data-team-tab="games"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg>比赛</button><button type="button" data-team-tab="trainings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>训练</button><button type="button" data-team-tab="players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19v-1.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V19M16 6.5a3 3 0 0 1 0 5.8M17 14a4 4 0 0 1 3.5 4v1"/></svg>队员</button></nav>
 <section id="team-dashboard" data-team-pane="dashboard" aria-label="盘队看板"></section>
 <section data-team-pane="games" aria-label="比赛记录" hidden><div class="stats-section-head" hidden><h3>比赛记录</h3><span id="stats-games-note" class="muted"></span></div><div id="stats-games" class="stats-games"></div><div id="stats-games-empty" class="stats-empty stats-empty-action" hidden><strong>还没有比赛记录</strong><p>新建一场比赛，即可记录上场阵容、传盘和得分。</p><button type="button" class="quiet-btn" data-team-create="game">＋ 新建比赛</button></div></section>
