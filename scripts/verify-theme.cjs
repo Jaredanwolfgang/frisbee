@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('dist/theme.js', 'utf8');
-function load(saved, {blocked = false, reduced = false} = {}) {
+function load(saved, {blocked = false, reduced = false, folded = false} = {}) {
   const listeners = {};
   const on = (name, fn) => { listeners[name] = fn; };
   const dataset = {};
@@ -21,7 +21,11 @@ function load(saved, {blocked = false, reduced = false} = {}) {
       querySelector: () => meta, getElementById: () => button
     },
     localStorage: {
-      getItem() { if (blocked) throw Error('storage disabled'); return saved; },
+      getItem(key) {
+        if (blocked) throw Error('storage disabled');
+        if (key === 'tiga:tide-folded:v1') return folded ? '1' : '0';
+        return saved;
+      },
       setItem(key, value) { if (blocked) throw Error('storage disabled'); saved = value; }
     },
     bindTap(target, action) { assert.equal(target, button); listeners.tap = action; }
@@ -64,10 +68,17 @@ sky.listeners.tap();
 assert.equal(sky.meta.content, '#100f0d');
 const dune = load(sky.saved());
 assert.equal(dune.initial, 'dune');
-assert.match(dune.button['aria-label'], /沙丘.*经典/);
+assert.match(dune.button['aria-label'], /沙丘.*梦幻海/);
 dune.listeners.tap();
-assert.equal(dune.meta.content, '#a52d29');
-assert.equal(load(dune.saved()).initial, undefined);
+assert.equal(dune.meta.content, '#644f9f');
+const tide = load(dune.saved());
+assert.equal(tide.initial, 'tide');
+assert.equal(load('tide', {folded:true}).dataset.tideFolded, '1');
+assert.equal(tide.dataset.tideFolded, undefined);
+assert.match(tide.button['aria-label'], /梦幻海.*经典/);
+tide.listeners.tap();
+assert.equal(tide.meta.content, '#a52d29');
+assert.equal(load(tide.saved()).initial, undefined);
 
 page.listeners.storage({key: 'tiga:theme:v1', newValue: 'night'});
 assert.equal(page.dataset.theme, 'night');
@@ -77,7 +88,13 @@ page.listeners.storage({key: 'tiga:theme:v1', newValue: 'chiikawa'});
 assert.equal(page.dataset.theme, 'chiikawa');
 page.listeners.storage({key: 'tiga:theme:v1', newValue: 'dune'});
 assert.equal(page.dataset.theme, 'dune');
+page.listeners.storage({key: 'tiga:theme:v1', newValue: 'tide'});
+assert.equal(page.dataset.theme, 'tide');
+page.listeners.storage({key: 'tiga:tide-folded:v1', newValue: '1'});
+assert.equal(page.dataset.tideFolded, '1');
+assert.equal(page.dataset.theme, 'tide');
 page.listeners.storage({key: null, newValue: null});
+assert.equal(page.dataset.tideFolded, undefined);
 assert.equal(page.dataset.theme, undefined);
 
 const limited = load(null, {blocked: true, reduced: true});
@@ -89,7 +106,9 @@ limited.listeners.tap();
 assert.equal(limited.dataset.theme, 'chiikawa');
 limited.listeners.tap();
 assert.equal(limited.dataset.theme, 'dune');
+limited.listeners.tap();
+assert.equal(limited.dataset.theme, 'tide');
 assert.equal(limited.classes.size, 0);
 limited.listeners.tap();
 assert.equal(limited.dataset.theme, undefined);
-console.log('Five-theme cycle, persistence, storage restrictions and reduced motion OK');
+console.log('Six-theme cycle, persistence, storage restrictions and reduced motion OK');
