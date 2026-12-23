@@ -5,14 +5,14 @@
  font-weight:400;
  font-display:swap;
 }
-.dune-wordmark { display:none }
+.dune-wordmark,.dune-sky,#dune-seal { display:none }
 :root[data-theme=dune] {
  color-scheme:dark;
  --serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif;
  --sport:"Iowan Old Style","Baskerville",Georgia,"Songti SC",serif;
  --display:"Tiga Meridian",system-ui,sans-serif;
  --masthead:#100f0d;
- --paper:#0d0d0d;
+ --paper:#0e0d0c;
  --surface:#191816;
  --surface-soft:#161513;
  --surface-muted:#22201d;
@@ -56,19 +56,20 @@
  --field-run:#edc27a;
  --field-pass:#fff8eb;
  --field-defense:#9ebdd8;
- --field-mini:#211f1b;
- --field-mini-stripe:#ffffff04;
- --field-mini-end:#2c2821;
- --field-mini-line:#917852;
+ --field-mini:#201b14;
+ --field-mini-stripe:#e7bb7207;
+ --field-mini-end:#30261a;
+ --field-mini-line:#b7935a;
  --field-mini-pass:#fff7e4;
  --field-mini-defense:#a6bed3;
  --select-corner:5px;
  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%23d1b683' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E");
+ --inlay:#5d4931;
  --press:0 4px 12px #0002;
  --gilt:linear-gradient(108deg,#c1985e,#f4d8a0 46%,#dfba7a 80%,#bb8d4d);
 }
 [data-theme=dune] body {
- background-image:radial-gradient(ellipse at 50% 0,#b07b3210,transparent 68%);
+ background-image:radial-gradient(ellipse at 50% 0,#b07b3226,transparent 68%);
  background-size:100% 540px;
  background-repeat:no-repeat;
 }
@@ -209,14 +210,15 @@
 [data-theme=dune] #list-count { font-family:inherit;font-variant-numeric:tabular-nums }
 [data-theme=dune] .library .list-heading::after {
  height:1px;
- background:linear-gradient(90deg,var(--accent-line),var(--divider) 45% 75%,var(--line));
+ background:linear-gradient(90deg,#816036,transparent 50%,#816036);
 }
 [data-theme=dune] :is(.team-metric>strong,.team-record-value>strong,.stats-score strong,.stats-game-card-side b,.rule-chapter-grid span) {
  font-variant-numeric:lining-nums tabular-nums;
  font-weight:500;
 }
 [data-theme=dune] .library>.search {
- border-color:var(--line);
+ background:linear-gradient(110deg,#211b13,#151412 41%);
+ border-color:#655034;
  box-shadow:inset 0 1px #ffffff03;
  border-radius:6px;
 }
@@ -224,35 +226,25 @@
 [data-theme=dune] .team-scope { background:var(--surface) }
 [data-theme=dune] :is(.library .tabs button,.team-nav button,.stats-game-tabs button,.team-scope button,
  .workspace-option,.workspace-menu,.team-scope,.team-message,.training-drill-card,.stats-drill-row,.rule-shortcuts button) { border-radius:5px }
-[data-theme=dune] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page],.team-scope button[aria-pressed=true],.workspace-option.active) {
+[data-theme=dune] :is(.team-scope button[aria-pressed=true],.workspace-option.active) {
  color:var(--accent-ink);
  background:var(--accent-soft);
  box-shadow:inset 0 0 0 1px var(--accent-line);
 }
-[data-theme=dune] .team-detail .stats-game-tabs button[aria-selected=true] { color:var(--accent) }
-@media (min-width:940px) and (hover:hover) and (pointer:fine) {
- [data-theme=dune] .team-detail .stats-game-tabs button[aria-selected=true] { background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent-line) }
-}
 [data-theme=dune] :is(.card,.team-card,.team-metric,.stats-game-card,.team-player-card,.rule-chapter-grid,.rule-section,
  .rule-card,.stats-section,#team-roster-pane>.stats-section) {
- border-color:var(--line);
- border-radius:7px;
+ border-color:var(--inlay);
+ border-radius:5px;
  box-shadow:var(--press);
 }
-[data-theme=dune] .library .card-preview { border-color:var(--line) }
 [data-theme=dune] .card .kind-chip {
- background:var(--accent-faint);
- color:var(--accent);
- border:1px solid #5b492f;
+ border:1px solid transparent;
  font-weight:500;
- border-radius:3px;
 }
 [data-theme=dune] .card .kind-chip.drill {
- background:transparent;
- color:var(--cream);
+ background-color:transparent;
  font-size:11px!important;
 }
-[data-theme=dune] .team-metric { background-image:linear-gradient(130deg,#eec48109,transparent 70%) }
 [data-theme=dune] .discussion-thread>.discussion-message { border-radius:10px }
 [data-theme=dune] .discussion-replies { border-color:var(--line) }
 @media (hover:hover) and (pointer:fine) {
@@ -265,4 +257,130 @@
   border-color:var(--accent-line);
   color:var(--gold);
  }
+}
+
+/* A folio of desert maps. Keep the art behind the panes, including on mobile. */
+[data-theme=dune] body::before {
+ content:"";
+ position:fixed;
+ inset:auto 0 0;
+ height:clamp(175px,23vw,400px);
+ z-index:-1;
+ pointer-events:none;
+ background:url("dune-basin.svg") center bottom / 100% 100% no-repeat;
+ opacity:.62;
+}
+[data-theme=dune] .team-detail .stats-game-body:not([data-pane=comments],[data-training-view=comments]) {
+ background:linear-gradient(#100f0d78,#0e0d0c80),url("dune-basin.svg") center bottom / 100% clamp(160px,23vw,400px) no-repeat;
+}
+@media (min-width:940px) and (hover:hover) and (pointer:fine) {
+ [data-theme=dune] .team-detail .stats-game-body:not([data-pane=comments],[data-training-view=comments]) { background:none }
+}
+
+/* A brief glider pass across the twin moons when the masthead appears. */
+@media (min-width:1050px) and (prefers-reduced-motion:no-preference) {
+ [data-theme=dune] .dune-sky {
+  display:block;position:absolute;inset:0 29%;pointer-events:none;overflow:hidden;
+ }
+ [data-theme=dune] .dune-sky svg {
+  position:absolute;top:31%;left:50%;width:48px;opacity:0;
+  animation:dune-flight 6.6s .35s ease-in-out;
+ }
+ [data-theme=dune] .dune-wing {
+  transform-origin:43px 12px;
+  animation:dune-flight-wing .17s .35s ease-in-out 38 alternate;
+ }
+}
+@keyframes dune-flight {
+ 0% { transform:translate(-520%,12px) rotate(-8deg) scale(.42) }
+ 19% { opacity:.86 }
+ 57% { transform:translate(-40%,-4px) scale(.92) }
+ 76% { opacity:1 }
+ 100% { opacity:0;transform:translate(480%,-11px) rotate(-6deg) scale(.45) }
+}
+@keyframes dune-flight-wing { to { transform:scaleY(-.6) skewX(-14deg) } }
+
+/* The divider's eye is a replay control. It occupies the existing line. */
+[data-theme=dune] .library .list-heading { position:relative;min-height:40px }
+[data-theme=dune] .library:has(>#cards:empty) #dune-seal { display:none }
+[data-theme=dune] .list-heading::before {
+ content:"";position:absolute;inset:0;margin:auto;
+ width:min(42%,248px);height:40px;
+ background:url("dune-seal.svg") center / contain no-repeat;
+ pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+ [data-theme=dune] #dune-seal {
+  display:block;position:absolute;inset:0;width:50px;height:44px;margin:auto;
+  background:none;border:none;border-radius:50%;padding:0;
+ }
+ [data-theme=dune] #dune-seal:is(:hover,:focus-visible) {
+  background:radial-gradient(#ffce762d,transparent 72%);
+  box-shadow:inset 0 0 9px #facb7036;
+ }
+ [data-theme=dune] #dune-seal:active { background:radial-gradient(#ffeaa36e,transparent 65%) }
+}
+[data-theme=dune] :where(.card-preview,.stats-game-card,.team-metric,.rule-chapter-grid,.team-card,.stats-section:not(#stats-pane-comments,#training-pane-comments)) { position:relative }
+[data-theme=dune] :where(.card-preview,.stats-game-card,.team-metric,.rule-chapter-grid,.team-card,.stats-section:not(#stats-pane-comments,#training-pane-comments))::before,
+[data-theme=dune] :where(.card-preview,.stats-game-card,.team-metric,.rule-chapter-grid,.team-card,.stats-section:not(#stats-pane-comments,#training-pane-comments))::after {
+ content:"";position:absolute;width:var(--corner-size,31px);height:var(--corner-size,31px);pointer-events:none;
+ background:url("dune-corner.svg") center/contain no-repeat;
+ opacity:.76;
+}
+[data-theme=dune] :where(.card-preview,.stats-game-card,.team-metric,.rule-chapter-grid,.team-card,.stats-section:not(#stats-pane-comments,#training-pane-comments))::before { left:3px;top:3px }
+[data-theme=dune] :where(.card-preview,.stats-game-card,.team-metric,.rule-chapter-grid,.team-card,.stats-section:not(#stats-pane-comments,#training-pane-comments))::after { right:3px;bottom:3px;transform:rotate(180deg) }
+[data-theme=dune] :is(.team-card,.stats-game-card,.rule-chapter-grid,.stats-section:not(#stats-pane-comments,#training-pane-comments)) {
+ background-image:linear-gradient(118deg,#eab9680a,transparent 52%),linear-gradient(#171510,#141311);
+}
+[data-theme=dune] .card-body {
+ flex:1;
+ background:linear-gradient(128deg,#241e16 0,transparent 49%),linear-gradient(#191713,#131210);
+}
+[data-theme=dune] .library .card-preview {
+ --corner-size:20px;
+ border-color:#835e30;
+ background-image:linear-gradient(145deg,#4b361d,transparent 50%);
+}
+[data-theme=dune] .card h3 { color:#f7e8ca }
+[data-theme=dune] .card-meta { color:#d1b382 }
+[data-theme=dune] .card .kind-chip,[data-theme=dune] .stats-game-card>.stats-badge {
+ border-radius:2px;
+ background-color:#302616;
+ color:var(--cream);
+ box-shadow:inset 0 0 0 1px #b48a4d52;
+}
+[data-theme=dune] .stats-game-card>.stats-badge.live { background:var(--warm-soft);color:var(--warm) }
+[data-theme=dune] .team-metric {
+ background:linear-gradient(80deg,#191714 10%,#19171480),url("dune-basin.svg") center bottom/100% 58% no-repeat;
+}
+[data-theme=dune] .rule-chapter-grid button>span {
+ text-align:center;
+ width:26px;
+ line-height:31px;
+ background:linear-gradient(#d9af6a,#d9af6a) center bottom/9px 1px no-repeat;
+}
+[data-theme=dune] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page],
+ .team-detail .stats-game-tabs button[aria-selected=true]) {
+ color:#f5d59e;
+ background:linear-gradient(90deg,transparent,#7950295c,transparent),
+  linear-gradient(90deg,transparent,#dfb46e,transparent) center bottom/100% 1px no-repeat;
+ border-radius:2px;
+ box-shadow:none;
+}
+@media (max-width:600px) {
+ [data-theme=dune] .card-body { background:linear-gradient(116deg,#211c15,#141310) }
+ [data-theme=dune] .team-detail .stats-game-head { border-top:2px solid #ae854a }
+ [data-theme=dune] .team-detail .stats-game-tabs button[aria-selected=true] { border-bottom-width:1px }
+ [data-theme=dune] .library .list-heading { min-height:34px }
+ [data-theme=dune] body { --corner-size:20px }
+}
+
+/* Keep the original control and its accessible name while the canvas redraws the label. */
+.dune-visitor { display:none }
+@media (prefers-reduced-motion:no-preference) {
+ [data-theme=dune] .dune-visitor {
+  display:block;position:fixed;z-index:35;width:200px;height:140px;pointer-events:none;
+ }
+ [data-theme=dune] .dune-taken { opacity:0 }
+ [data-theme=dune] #training-tab-games.dune-taken { opacity:1;color:transparent }
 }

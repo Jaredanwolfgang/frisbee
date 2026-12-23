@@ -40,7 +40,8 @@ class AssetTest(unittest.TestCase):
    self.assertEqual(html.count('<script src='),3)
    self.assertIn('assets/'+first+'/theme.js',html)
    self.assertIn('assets/'+first+'/dune.css',html)
-   for name in ('fonts/tiga-meridian.woff2', 'dune-horizon.svg', 'dune-sun.svg'):
+   for name in ('fonts/tiga-meridian.woff2', 'dune-horizon.svg', 'dune-sun.svg',
+                'dune-basin.svg', 'dune-seal.svg', 'dune-corner.svg'):
     self.assertIn(name, (root/'dune.css').read_text())
     self.assertEqual((root/'assets'/first/name).read_bytes(), (root/name).read_bytes())
    self.assertLess(html.index('theme.js'),html.index('<body>'))
@@ -50,6 +51,7 @@ class AssetTest(unittest.TestCase):
    self.assertIn('assets/'+first+'/bundle.js',html)
    order=json.loads((root/'assets'/first/'entrypoints.json').read_text())
    self.assertIn('theme-wheel.js',order)
+   self.assertLess(order.index('tap.js'),order.index('dune.js'))
    self.assertEqual(order[-1],'app.js')
    bundle=(root/'assets'/first/'bundle.js').read_text()
    self.assertEqual(bundle,'\n;\n'.join('// '+name+'\n'+(root/name).read_text() for name in order))

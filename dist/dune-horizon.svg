@@ -42,6 +42,13 @@
   <path d="M278 33l4-3 4 3-4 3ZM714 33l4-3 4 3-4 3Z" fill="#d6ab65"/>
   <circle cx="582" cy="17" r="6" fill="url(#sun)"/>
   <circle cx="583.8" cy="15.5" r="5.1" fill="#372513"/>
+  <circle cx="404" cy="23" r="9.5" fill="#231813" stroke="#a98252" stroke-width=".6"/>
+  <path fill="url(#sun)" d="M406 14a9.3 9.3 0 0 1-4 18c6-3 8-13 4-18"/>
+  <g stroke="#e4b974" fill="none" stroke-width=".7">
+   <ellipse cx="500" cy="53" rx="93" ry="20" transform="rotate(-18 500 53)" opacity=".52"/>
+   <path d="m354 33 39-8m17-5 34-9M627 32l-30-7M659 33l13-5h94M341 33l-13-5h-94" opacity=".56"/>
+   <path d="M391 23h26m-13-12v4M280 33l9 3h29m402-3-9 3h-29" opacity=".78"/>
+  </g>
   <g fill="#f4ddaf">
    <circle cx="310" cy="9" r="1.1"/><circle cx="246" cy="18" r=".8"/><circle cx="393" cy="14" r=".9"/>
    <circle cx="433" cy="29" r="1.4"/><circle cx="376" cy="30" r=".6"/><circle cx="620" cy="7" r="1.1"/>
@@ -56,6 +63,11 @@
   <path fill="#19130e" d="M404 104Q632 48 681 38C797 35 804 90 1000 81V104Z"/>
   <use href="#ridge" fill="url(#crest)"/><use href="#ridge" fill="url(#silk)"/>
   <path stroke="#f9d38c" stroke-width="1.1" d="M356 104C532 103 556 58 681 38C776 32 821 89 967 82"/>
+  <g fill="#130e09" stroke="#ffdd90" stroke-width=".42">
+   <path d="m615 54 2-7 2-2 2 2 2 6-4-1z"/><circle cx="619" cy="44" r="1.35"/>
+   <path d="m604 57 2-6 1-1 2 1 2 5z"/><circle cx="607" cy="49" r="1"/>
+   <path d="m594 60 2-5 1-1 1 1 2 4z"/><circle cx="597" cy="53" r="1"/>
+  </g>
   <path d="M0 54Q109 45 238 69C324 82 432 43 494 67Q552 90 655 103H0Z" fill="url(#front)"/>
   <path d="M86 68C265 102 383 36 494 67Q433 75 418 104H0Z" fill="#100f0d"/>
   <path d="M183 75C307 84 409 42 494 67Q555 91 655 104" stroke="#d5a563" stroke-width=".9"/>

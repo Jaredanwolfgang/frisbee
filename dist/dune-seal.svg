@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 44" fill="none">
+ <defs>
+  <linearGradient id="leaf" x2=".22" y2="1">
+   <stop stop-color="#fff3cd"/><stop offset=".5" stop-color="#ebc27d"/><stop offset="1" stop-color="#915929"/>
+  </linearGradient>
+  <g id="wing">
+   <path stroke="#957340" d="M0 22h50l6-3h29l10-3 10 1M35 25h44l11 3 15-1M74 22h31"/>
+   <path stroke="#ebc783" d="m55 22 7-3 7 3-7 3zM82 22l14-2 3 2-3 2z"/>
+   <path fill="#dab479" d="m31 22 4-1.8 5 1.8-5 1.8zM70 22l2-2 2 2-2 2z"/>
+   <path stroke="#bf9555" d="M121 4c-9 1-14 8-19 18 5 10 10 17 19 18M96 16l8-3 8-6M96 28l8 3 8 6"/>
+  </g>
+  <path id="ray" d="M124 7v3m0 24v3m-15-15h3m24 0h3"/>
+ </defs>
+ <use href="#wing"/><use href="#wing" transform="translate(248) scale(-1 1)"/>
+ <circle cx="124" cy="22" r="17" fill="#18140e" stroke="url(#leaf)"/>
+ <circle cx="124" cy="22" r="14" stroke="#9a7137" stroke-dasharray="1 2.67"/>
+ <g stroke="#ecd19c"><use href="#ray"/><use href="#ray" transform="rotate(45 124 22)"/></g>
+ <path fill="url(#leaf)" d="m124 0 2 4-2 4-2-4zm0 36 2 4-2 4-2-4zM113 22q11-14 22 0-11 14-22 0"/>
+ <circle cx="124" cy="22" r="5.6" fill="#1c160f"/>
+ <path d="m124 17 2 5-2 5-2-5z" fill="#f8d99c"/>
+</svg>
