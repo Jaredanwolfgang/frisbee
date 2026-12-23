@@ -40,6 +40,8 @@ class AssetTest(unittest.TestCase):
    self.assertEqual(html.count('<script src='),3)
    self.assertIn('assets/'+first+'/theme.js',html)
    self.assertIn('assets/'+first+'/tide.css',html)
+   self.assertIn('id="tide-letters"',html)
+   self.assertIn('url("#tide-letters")', (root/'tide.css').read_text())
    self.assertIn('tide-light.svg', (root/'tide.css').read_text())
    self.assertEqual((root/'assets'/first/'tide-light.svg').read_bytes(), (root/'tide-light.svg').read_bytes())
    self.assertIn('assets/'+first+'/dune.css',html)

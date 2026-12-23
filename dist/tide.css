@@ -1,6 +1,6 @@
 /* The icon also appears in the wheel when a different theme is active. */
 .theme-option[data-icon=tide] span { font-size:0;background-image:url("tide-light.svg");background-size:100% }
-#tide-sea,#tide-bay,#tide-expand,.tide-wordmark { display:none }
+#tide-sea,#tide-bay,#tide-expand { display:none }
 
 :root[data-theme=tide] {
  --sport:ui-rounded,"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;
@@ -156,12 +156,11 @@
  border-image:linear-gradient(120deg,#533f8e,#785997) 0 fill / 0 / 0 100vw;
 }
 [data-theme=tide] .workspace .topbar::after,[data-theme=tide] .theme-spark { display:none }
-[data-theme=tide] .topbar .tiga-brand { visibility:hidden }
-[data-theme=tide] .tide-wordmark {
- display:block;position:absolute;inset:0;
- width:100%;height:100%;color:var(--cream);
- filter:drop-shadow(0 2px 4px #46376d4a);
+[data-theme=tide] .topbar .tiga-brand,[data-theme=tide] .theme-hub img {
+ filter:url("#tide-letters") drop-shadow(0 1px 3px #30235d52);
+ clip-path:inset(-7% 21%);scale:1.24;
 }
+[data-theme=tide] .topbar .tiga-brand { height:44px }
 [data-theme=tide] .workspace-switcher { border-color:#fffeff88 }
 [data-theme=tide] .topbar .workspace-toggle:is(:hover,[aria-expanded=true]) { background:#46307975 }
 [data-theme=tide] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,.icon-btn,#team-notifications,.more-menu>summary) {
@@ -181,7 +180,6 @@
  border-color:var(--line);border-radius:17px;
  background:var(--surface);box-shadow:0 10px 25px #58337b29;
 }
-[data-theme=tide] .theme-hub img { filter:none }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  [data-theme=tide] .theme-dial { background:linear-gradient(135deg,#ffdfefb5,transparent 78%),#e9e1ffbd }
 }
@@ -251,7 +249,8 @@
 }
 @media (max-width:760px) {
  [data-theme=tide][data-tide-folded] body:not(.team-detail-open) .workspace-nav { gap:2px }
- [data-theme=tide][data-tide-folded] body:not(.team-detail-open) #theme-toggle .tiga-brand { width:clamp(44px,calc(100vw - 312px),58px) }
+ [data-theme=tide] .topbar .tiga-brand { height:32px;scale:1.44 }
+ [data-theme=tide][data-tide-folded] body:not(.team-detail-open) #theme-toggle .tiga-brand { width:clamp(54px,calc(100vw - 312px),68px) }
  [data-theme=tide][data-tide-folded] body:not(.team-detail-open) #tide-expand {
   width:40px;justify-content:center;align-items:flex-end;padding-bottom:2px;background-position:50% 4px;background-size:27px;
  }
