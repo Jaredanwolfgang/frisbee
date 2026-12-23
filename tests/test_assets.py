@@ -20,14 +20,15 @@ class AssetTest(unittest.TestCase):
    self.assertFalse((root/'assets'/first/'._app.js').exists())
    self.assertRegex(first,r'^[0-9a-f]{16}$')
    self.assertIn('data-assets-version="'+first+'"',html)
-   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','typography.css','theme.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
+   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','chiikawa.css','typography.css','theme.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())
-   club=(root/'palette.css').read_text()+(root/'club.css').read_text()+(root/'christmas.css').read_text()+(root/'night.css').read_text()
+   club=(root/'palette.css').read_text()+(root/'club.css').read_text()+(root/'christmas.css').read_text()+(root/'night.css').read_text()+(root/'chiikawa.css').read_text()
    for name in ['fonts/fugaz-one-latin.woff2','fonts/FugazOne-OFL.txt','disc-trail.svg',
                 'fonts/berkshire-swash-latin.woff2','fonts/BerkshireSwash-OFL.txt',
                 'fonts/fusion-pixel-zh-hans.woff2','fonts/FusionPixel-LICENSES.txt',
+                'fonts/mochiy-pop-sky.woff2','fonts/MochiyPopOne-OFL.txt','chiikawa.svg','sky-hachiware.svg','sky-usagi.svg','sky-disc.svg','sky-flower.svg',
                 'christmas-tiga.webp','christmas-trim.svg','holly.svg','night-dragon.svg','night-traces.svg']:
     if not name.endswith('.txt'):self.assertIn(name,club)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
