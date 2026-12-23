@@ -9,7 +9,7 @@
     {id: 'classic', label: '经典', color: color.content},
     {id: 'christmas', label: '圣诞', color: '#11483e'},
     {id: 'night', label: '夜龙', color: '#0a1012'},
-    {id: 'chiikawa', label: 'Chiikawa 晴空', color: '#cceaff'}
+    {id: 'chiikawa', label: 'Chiikawa 晴空', short: '晴空', color: '#cceaff'}
   ];
   let button, current = themes[0];
 
@@ -23,15 +23,15 @@
     else root.dataset.theme = current.id;
     color.content = current.color;
     if (button) {
-      button.title = '切换到' + next(current).label + '主题';
+      button.title = '切换到' + next(current).label + '主题，长按或按 ↓ 选择主题';
       button.setAttribute('aria-label', 'Tiga ' + current.label + '主题，' + button.title);
     }
   }
 
-  function toggle() {
-    const id = next(current).id;
-    apply(id);
-    try { localStorage.setItem(key, id); }
+  function select(theme) {
+    if (theme === current) return;
+    apply(theme.id);
+    try { localStorage.setItem(key, theme.id); }
     catch { /* Storage may be disabled. Keep the choice for this page. */ }
     if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       button.classList.add('is-changing');
@@ -44,7 +44,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     button = document.getElementById('theme-toggle');
     apply(root.dataset.theme);
-    if (typeof bindTap === 'function') bindTap(button, toggle);
+    const toggle = () => select(next(current));
+    if (typeof bindThemeWheel === 'function') bindThemeWheel(button, themes, () => current, select, toggle);
+    else if (typeof bindTap === 'function') bindTap(button, toggle);
     else button.addEventListener('click', toggle);
     function stopEffect(event) {
       if (event.animationName === 'tiga-sparkle') button.classList.remove('is-changing');
