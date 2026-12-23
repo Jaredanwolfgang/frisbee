@@ -106,3 +106,14 @@ class DunePaletteTest(PaletteTest):
             ('muted', 'timestamp-soft'), ('danger', 'surface'), ('on-gold', 'timestamp'),
             ('brick', 'surface-soft'), ('warm', 'surface-soft'), ('mention', 'surface-soft'),
         ], 4.5)
+
+
+class TidePaletteTest(PaletteTest):
+    sheets = PaletteTest.sheets + ('tide.css',)
+    masthead = 'masthead'
+
+    def test_glass_labels_and_discussions(self):
+        self.check_pairs([
+            ('mention', 'surface'), ('timestamp', 'surface'), ('on-gold', 'gold-edge'),
+            ('ink', 'selection'), ('muted', 'selection'), ('accent-ink', 'paper'),
+        ], 4.5)

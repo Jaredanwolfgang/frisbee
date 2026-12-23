@@ -1,0 +1,273 @@
+/* The icon also appears in the wheel when a different theme is active. */
+.theme-option[data-icon=tide] span { font-size:0;background-image:url("tide-light.svg");background-size:100% }
+#tide-sea,#tide-bay,#tide-expand,.tide-wordmark { display:none }
+
+:root[data-theme=tide] {
+ --sport:ui-rounded,"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;
+ --masthead:#644f9f;
+ --paper:#f2ecff;
+ --surface:#fffcff;
+ --surface-soft:#fdf8ff;
+ --surface-muted:#f1ecfc;
+ --line:#d7cde9;
+ --divider:#e6def2;
+ --ink:#332452;
+ --body-ink:#463759;
+ --muted:#605174;
+ --brick:#684995;
+ --brick-deep:#493875;
+ --cream:#fffaff;
+ --gold:#f1d7ff;
+ --gold-hover:#ffe5f7;
+ --gold-edge:#d4afea;
+ --on-gold:#402663;
+ --accent:#69459c;
+ --accent-ink:#543580;
+ --accent-soft:#ede3ff;
+ --accent-faint:#f9f3ff;
+ --accent-line:#b7a1dc;
+ --focus:#6b439d;
+ --selection:#e8d7ff;
+ --tap:#9979d334;
+ --mention:#9b3367;
+ --mention-soft:#fff0f7;
+ --mention-line:#df91b8;
+ --timestamp:#235b93;
+ --timestamp-soft:#e7f4ff;
+ --timestamp-line:#96bfe1;
+ --warm:#884720;
+ --warm-soft:#fff3df;
+ --danger:#ad3053;
+ --night:#272441;
+ --night-raised:#383256;
+ --night-ink:#fff9ff;
+ --night-accent:#ffd2ed;
+ --field:#423a67;
+ --field-end:#362d58;
+ --field-line:#dbd5ff;
+ --field-run:#ffdee9;
+ --field-pass:#fff4bf;
+ --field-defense:#91e6ff;
+ --field-mini:#e2dcfb;
+ --field-mini-stripe:#ffffff30;
+ --field-mini-end:#f7e4f6;
+ --field-mini-line:#9387bd;
+ --field-mini-pass:#345b89;
+ --field-mini-defense:#b32c69;
+ --press:0 6px 19px #634b991c;
+ --tide-glass:linear-gradient(133deg,#fff9,#fff3 40%,#ffe8fb61 75%,#e6f4ff70),#fff5ff94;
+ --tide-edge:inset 0 1px 2px #fffd,inset 0 -2px 4px #ded7ff8c,0 7px 23px #694f9321;
+ --tide-space:clamp(137px,13vw,181px);
+ --tide-bar:76px;
+}
+[data-theme=tide] body {
+ background-image:radial-gradient(ellipse at 5% 20%,#ffd4ee,transparent 48%),
+  radial-gradient(ellipse at 92% 45%,#d6e6ff,transparent 53%),
+  linear-gradient(#c9bcf5,transparent 870px);
+ background-size:100% 1100px;
+ background-repeat:no-repeat;
+}
+[data-theme=tide] #tide-sea {
+ display:block;
+ position:absolute;
+ inset:0 0 auto;
+ width:100%;
+ height:calc(var(--tide-bar) + var(--tide-space) + 145px);
+ z-index:-1;
+ pointer-events:none;
+ background:linear-gradient(#725da8,#ffc1dd 41%,#a9a0e4 64%,#ece4ff);
+ -webkit-mask-image:linear-gradient(#000 calc(100% - 164px),transparent);
+ mask-image:linear-gradient(#000 calc(100% - 164px),transparent);
+}
+[data-theme=tide] #tide-bay {
+ display:flex;
+ height:var(--tide-space);
+ justify-content:flex-end;
+ align-items:flex-end;
+}
+[data-theme=tide] :is(.stats-mode,.trainings-mode) #tide-sea {
+ -webkit-mask-image:linear-gradient(#000 calc(100% - 169px),transparent calc(100% - 95px));
+ mask-image:linear-gradient(#000 calc(100% - 169px),transparent calc(100% - 95px));
+}
+[data-theme=tide] .team-detail-open :is(#tide-bay,#tide-sea),
+[data-theme=tide][data-tide-folded] :is(#tide-bay,#tide-sea) { display:none }
+[data-theme=tide][data-tide-folded] body:not(.team-detail-open) #tide-expand {
+ display:flex;align-items:center;justify-content:flex-end;
+ flex:none;min-height:44px;width:58px;padding:0 4px;color:var(--cream);
+ background:transparent url("tide-light.svg") no-repeat 4px center / 32px;
+ border:0;border-radius:18px;
+}
+[data-theme=tide] #tide-expand:focus-visible { outline:2px solid var(--cream) }
+[data-theme=tide][data-tide-folded] body { background-image:radial-gradient(ellipse at 8% 0,#ffd4ee,transparent 50%),radial-gradient(ellipse at 95% 15%,#d6e6ff,transparent 51%) }
+.tide-controls {
+ display:flex;
+ align-items:center;
+ gap:1px;
+ border-radius:28px;
+ background:linear-gradient(125deg,#fff9,#fcf2ff96);
+ border:1px solid #fffc;
+ box-shadow:var(--tide-edge);
+ -webkit-backdrop-filter:blur(9px);
+ backdrop-filter:blur(9px);
+}
+.tide-controls button {
+ min-height:44px;min-width:44px;
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ border:0;border-radius:25px;background:none;
+ color:var(--accent-ink);
+ font-size:13px;font-weight:600;padding:0;
+}
+.tide-controls svg { pointer-events:none }
+.tide-controls[hidden] { display:none }
+#tide-motion { padding:0 9px 0 6px;letter-spacing:.04em }
+#tide-collapse,#tide-expand { touch-action:manipulation }
+#tide-collapse { position:relative }
+#tide-collapse::before { content:"";position:absolute;left:0;width:1px;height:17px;background:#73529536 }
+#tide-motion[aria-pressed=true] .tide-pause,#tide-motion[aria-pressed=false] .tide-play { display:none }
+.tide-controls button:hover { background:#fff6 }
+.tide-wake {
+ position:fixed;pointer-events:none;z-index:12;overflow:hidden;
+ background:radial-gradient(circle 105px at var(--spot),#fff3,transparent);
+}
+.tide-wake>i {
+ position:absolute;width:174px;height:140px;margin:-70px 0 0 -87px;border-radius:50%;
+ background:radial-gradient(ellipse closest-side,transparent 54%,#fff9 58%,#9665d03d 61%,transparent 66%,transparent 92%,#fffd 97%,#ae8cec66);
+ box-shadow:0 3px 5px #9275be42,inset 0 -3px 3px #fff9;
+ animation:tide-ripple .84s ease-out forwards;
+}
+.tide-wake .tide-drop {
+ width:320px;height:256px;margin:-128px 0 0 -160px;animation-duration:1.25s;
+}
+@keyframes tide-ripple {
+ from { opacity:.86;transform:scale(.08) }
+ to { opacity:0;transform:scale(1) }
+}
+@media (prefers-reduced-motion:reduce) {
+ #tide-motion,.tide-wake { display:none }
+}
+
+/* Use the same header geometry as the other themes and keep the edit controls above the scenery. */
+[data-theme=tide] body .workspace .topbar { background:transparent }
+[data-theme=tide] .workspace .topbar::before {
+ border-image:linear-gradient(#493579ba,#47307587 57%,transparent) 0 fill / 0 / 0 100vw;
+}
+[data-theme=tide] .team-detail-open .workspace .topbar::before,
+[data-theme=tide][data-tide-folded] .workspace .topbar::before {
+ border-image:linear-gradient(120deg,#533f8e,#785997) 0 fill / 0 / 0 100vw;
+}
+[data-theme=tide] .workspace .topbar::after,[data-theme=tide] .theme-spark { display:none }
+[data-theme=tide] .topbar .tiga-brand { visibility:hidden }
+[data-theme=tide] .tide-wordmark {
+ display:block;position:absolute;inset:0;
+ width:100%;height:100%;color:var(--cream);
+ filter:drop-shadow(0 2px 4px #46376d4a);
+}
+[data-theme=tide] .workspace-switcher { border-color:#fffeff88 }
+[data-theme=tide] .topbar .workspace-toggle:is(:hover,[aria-expanded=true]) { background:#46307975 }
+[data-theme=tide] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,.icon-btn,#team-notifications,.more-menu>summary) {
+ background:#43327564;color:var(--cream);border:1px solid #fffeff6b;
+ border-radius:16px;box-shadow:inset 0 1px 1px #fff2;
+}
+[data-theme=tide] .topbar .header-actions :is(.team-user-btn[aria-expanded=true],.team-admin-btn[aria-pressed=true],.more-menu[open]>summary) {
+ background:var(--surface);color:var(--accent-ink)
+}
+[data-theme=tide] .topbar .team-avatar { color:var(--accent-ink);background:var(--accent-soft) }
+[data-theme=tide] :is(.primary,.topbar #new-btn) {
+ color:var(--on-gold);border-color:var(--gold-edge);border-radius:16px;
+ background:linear-gradient(138deg,#ffebfa,var(--gold));
+ box-shadow:inset 0 1px 2px #fff9,0 3px 8px #5736711f;
+}
+[data-theme=tide] :is(.workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu) {
+ border-color:var(--line);border-radius:17px;
+ background:var(--surface);box-shadow:0 10px 25px #58337b29;
+}
+[data-theme=tide] .theme-hub img { filter:none }
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+ [data-theme=tide] .theme-dial { background:linear-gradient(135deg,#ffdfefb5,transparent 78%),#e9e1ffbd }
+}
+
+/* Frost lists and panels, but keep the text in the editor and conversations on a solid background. */
+[data-theme=tide] :is(.library>.search,.library .card,.team-card,.team-metric,.stats-game-card,
+ .team-player-card,.rule-chapter-grid,.rule-section,.rule-card) {
+ background:var(--tide-glass);border:1px solid #fff9;
+ border-radius:20px;box-shadow:var(--tide-edge);
+}
+[data-theme=tide] :is(.library>.search,.rule-chapter-grid,.team-card) {
+ -webkit-backdrop-filter:blur(12px) saturate(1.24);
+ backdrop-filter:blur(12px) saturate(1.24);
+}
+[data-theme=tide] .library>.search:focus-within { border-color:var(--focus);box-shadow:0 0 0 3px var(--tap) }
+[data-theme=tide] :is(.library .search-icon,.library .search-shortcut) { color:var(--accent-ink) }
+[data-theme=tide] .library .search input::placeholder { color:var(--muted) }
+[data-theme=tide] :is(.library .tabs,.team-scope,.rule-shortcuts button) {
+ border-radius:16px;border-color:#fffb;background:#fff9;box-shadow:var(--tide-edge)
+}
+[data-theme=tide] :is(.library .tabs button,.team-nav button,.team-scope button,.workspace-option) { border-radius:14px }
+@media (min-width:940px) and (hover:hover) and (pointer:fine) {
+ [data-theme=tide] #team-overview .team-nav {
+  border-radius:18px;padding:4px;background:var(--tide-glass);box-shadow:var(--tide-edge)
+ }
+}
+[data-theme=tide] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page],
+ .team-scope button[aria-pressed=true],.rule-shortcuts button.active) {
+ background:linear-gradient(135deg,#8054a8,var(--accent));
+ color:white;border-radius:14px;box-shadow:inset 0 1px 1px #fff5,0 3px 10px #5b397d38;
+}
+[data-theme=tide] :is(.team-data-controls select,.stats-metric-control select,#rules-scope,#rules-chapter,#team-training-status,#category-filter,#sort) {
+ -webkit-appearance:none;appearance:none;
+ border:1px solid #ffffffb3;border-radius:14px;
+ background:#fffcffce url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20' fill='none' stroke='%235a4185' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7 5 5 5-5'/%3E%3C/svg%3E") right 10px center no-repeat;
+ padding-right:32px;
+}
+[data-theme=tide] .library .list-heading::after {
+ background:linear-gradient(90deg,#9e82ca91,#fffc,#ab91cf66);
+ height:1px;
+}
+[data-theme=tide] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
+ width:.95em;height:.95em;background:var(--accent);transform:none;
+ clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+}
+[data-theme=tide] #list-count,[data-theme=tide] .team-eyebrow { color:var(--accent-ink) }
+[data-theme=tide] .library #kind-tabs [data-kind=drill] { font-size:14px!important;font-weight:600 }
+[data-theme=tide] .library .card-preview {
+ border:1px solid #fffb;
+ border-radius:13px;
+ margin:11px 11px 0;
+ background:linear-gradient(120deg,#d6c7f0,#ffebff);
+}
+[data-theme=tide] .card-body { width:100%;padding:14px 16px 16px }
+[data-theme=tide] .card .kind-chip {
+ background:#f7efffc7;color:var(--accent-ink);
+ border:1px solid #fffc;border-radius:16px;padding:2px 8px;
+}
+[data-theme=tide] .card .kind-chip.drill { background:#ffeff8;color:var(--mention);font-weight:600 }
+[data-theme=tide] :is(.stats-section,.stats-drill-row,.training-drill-card,.quiet-btn,.icon-btn,.team-message) { border-radius:14px }
+[data-theme=tide] .team-detail .stats-game-head { border-top-color:var(--gold-edge) }
+[data-theme=tide] :is(.topbar .notification-dot,.team-nav [aria-current=page].has-alert::after,.stats-game-tabs [aria-selected=true].has-unread::after) {
+ background:var(--danger);color:white;box-shadow:0 0 0 2px var(--surface);
+}
+@media (hover:hover) and (pointer:fine) {
+ [data-theme=tide] :is(.library .card,.stats-game-card,.team-player-card):hover { border-color:white;box-shadow:0 8px 22px #5b317c31 }
+}
+@media (max-width:760px) {
+ [data-theme=tide][data-tide-folded] body:not(.team-detail-open) .workspace-nav { gap:2px }
+ [data-theme=tide][data-tide-folded] body:not(.team-detail-open) #theme-toggle .tiga-brand { width:clamp(44px,calc(100vw - 312px),58px) }
+ [data-theme=tide][data-tide-folded] body:not(.team-detail-open) #tide-expand {
+  width:40px;justify-content:center;align-items:flex-end;padding-bottom:2px;background-position:50% 4px;background-size:27px;
+ }
+ [data-theme=tide][data-tide-folded] body:not(.team-detail-open) .workspace-switcher { padding-left:2px;border:0 }
+}
+@media (max-width:600px) {
+ :root[data-theme=tide] { --tide-bar:68px;--tide-space:128px }
+ [data-theme=tide] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,.rules-header-actions .icon-btn,#team-notifications) {
+  background:transparent;border-color:transparent;box-shadow:none
+ }
+ [data-theme=tide] .library .card-preview {
+  margin:9px 0 9px 9px;min-height:0;height:auto;width:auto;align-self:stretch;
+ }
+ [data-theme=tide] .card-body { padding:14px 11px }
+ [data-theme=tide] .card .kind-chip { padding:2px 5px }
+}
+@media (max-height:480px) and (orientation:landscape) {
+ :root[data-theme=tide] { --tide-space:96px }
+}
