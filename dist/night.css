@@ -98,12 +98,12 @@
  border-color:var(--accent-line);
  color:var(--accent);
 }
-[data-theme=night] .topbar #new-btn {
+[data-theme=night] .search-action {
  border-radius:0;
  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
 }
-[data-theme=night] .topbar #new-btn:focus-visible { outline:2px solid var(--on-gold);outline-offset:-5px }
-[data-theme=night] .topbar #new-btn:not(:active),[data-theme=night] .primary:not(:active,:disabled) {
+[data-theme=night] .search-action:focus-visible { outline:2px solid var(--on-gold);outline-offset:-5px }
+[data-theme=night] .primary:not(:active,:disabled) {
  border-color:var(--gold-edge);
  box-shadow:none;
 }
@@ -145,7 +145,7 @@
 }
 @media (max-width:600px) {
  [data-theme=night] .night-wordmark { font-size:clamp(16px,5vw,20px) }
- [data-theme=night] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications,.rules-header-actions .icon-btn) {
+ [data-theme=night] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications) {
   border-color:transparent;
   background:transparent;
  }
@@ -223,7 +223,7 @@
  box-shadow:inset 3px 0 var(--corner);
 }
 [data-theme=night] .library>.search:focus-within { border-color:var(--accent);box-shadow:inset 3px 0 var(--accent) }
-[data-theme=night] .library .search-icon { font-size:0;white-space:nowrap }
+[data-theme=night] .library .search-icon svg { display:none }
 [data-theme=night] .library .search-icon::before {
  content:">_";
  color:var(--accent);

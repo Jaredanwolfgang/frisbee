@@ -132,7 +132,7 @@
  background:var(--accent-soft);
  border-color:var(--accent-line);
 }
-[data-theme=dune] :is(.primary,.topbar #new-btn) {
+[data-theme=dune] .primary {
  color:var(--on-gold);
  background:var(--gold) var(--gilt);
  border-color:var(--gold-edge);
@@ -162,7 +162,7 @@
  [data-theme=dune] .dune-wordmark small { font-size:8px;gap:4px }
  [data-theme=dune] .dune-wordmark small::before,[data-theme=dune] .dune-wordmark small::after { width:clamp(3px,10vw - 29px,8px) }
  [data-theme=dune] .topbar .workspace-toggle { letter-spacing:.015em }
- [data-theme=dune] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,.rules-header-actions .icon-btn,#team-notifications) {
+ [data-theme=dune] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications) {
   background:transparent;
   border-color:transparent;
  }

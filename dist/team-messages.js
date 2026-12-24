@@ -8,7 +8,7 @@ const TeamMessages=(()=>{
   const count=me&&unread||0;
   badge.hidden=!count;
   badge.textContent=count?display(count):'';
-  button.setAttribute('aria-label',me?'我的账号，'+me.name+(count?'，'+count+' 条未读消息':''):'队员登录');
+  button.setAttribute('aria-label',me?'我的账号，'+me.name+(count?'，'+count+' 条未读消息':''):document.querySelector('#guest-name').textContent+'，队员登录');
  }
  function init(d){const $=s=>document.querySelector(s),page=$('#team-notifications-page'),button=$('#team-notifications');let actor=null,token=0,rows=[],offset=null,loading=false,revision;
   function draw(){const list=$('[data-messages-list]');list.innerHTML=rows.map(m=>'<button type="button" class="team-message'+(m.unread?' has-alert':'')+'" data-message-open="'+m.id+'"><span class="discussion-avatar">'+(/^api\/stats\/avatars\/\d+\/[a-f0-9]+$/.test(m.avatar||'')?'<img src="'+esc(m.avatar)+'" width="36" height="36" alt="" loading="lazy">':esc(m.name.slice(0,1)))+'</span><span><strong>'+esc(m.name)+' <small>'+(m.gameId?'在赛后讨论中':'在训练讨论中')+(m.type==='reply'?'回复了你':' @ 了你')+'</small></strong><small>'+esc(m.heldOn||'日期未设置')+' · '+esc([m.trainingName,m.gameName].filter(Boolean).join(' · '))+'</small><p>'+esc(LiteMarkdown.text(m.text))+'</p></span></button>').join('');}

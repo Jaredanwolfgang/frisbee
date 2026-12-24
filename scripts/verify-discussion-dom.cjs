@@ -82,7 +82,13 @@ async function verifyStartup(){
   if(path.startsWith('stats/notifications?'))return{messages:clone(inboxRows),summary:clone(state.notifications),nextOffset:null};if(path==='stats/notifications/read'){const body=JSON.parse(options.body);inboxRows.forEach(m=>{if(body.all||m.id===body.id||m.gameId===body.gameId||(!m.gameId&&m.trainingId===body.trainingId))m.unread=false;});const summary={unread:0,trainings:{},games:{},trainingComments:{}};for(const m of inboxRows.filter(m=>m.unread)){summary.unread++;if(m.trainingId)summary.trainings[m.trainingId]=(summary.trainings[m.trainingId]||0)+1;if(m.gameId)summary.games[m.gameId]=(summary.games[m.gameId]||0)+1;else if(m.trainingId)summary.trainingComments[m.trainingId]=(summary.trainingComments[m.trainingId]||0)+1;}state.notifications=summary;return{summary:clone(summary)};}return clone(state);},toast:e=>errors.push(e),canEdit:()=>editor,toggleEdit(){editor=!editor;cx.stats.syncHeader();},openTeam(){},requestEdit:fn=>fn?.(),getDrills:()=>[]});
  await new Promise(setImmediate);
  const adminSwitch=doc.querySelector('#member-admin .account-admin'),tools=doc.querySelector('#admin-tools');
- assert.equal(doc.querySelector('.header-actions').lastElementChild.id,'stats-login');
+ assert.deepEqual([...doc.querySelectorAll('.header-actions button')].map(el=>el.id), ['stats-login']);
+ assert.deepEqual([...doc.querySelectorAll('.search button')].map(el=>el.id), ['new-btn','ai-rules-btn']);
+ assert.equal(doc.querySelector('#ai-rules-btn').getAttribute('aria-controls'),'ai-chat-dialog');
+ assert(doc.querySelector('#stats-login .guest-avatar').hidden);
+ assert(doc.querySelector('#login-guest').hidden);
+ assert.equal(doc.querySelector('#stats-login').getAttribute('aria-label'),'我的账号，测试队员');
+ assert(doc.querySelector('#team-identity .team-avatar'));
  assert.equal(doc.querySelector('#access-btn,#stats-unlock,.topbar .more-menu,#help-btn,#ai-new-btn'),null);
  assert(doc.querySelector('#ai-create-btn'),'AI creation remains in the new tactic flow');
  assert.deepEqual([...tools.querySelectorAll('button')].map(el=>el.id),['speed-btn','export-btn','import-btn']);
@@ -173,6 +179,15 @@ async function verifyStartup(){
  doc.querySelector('#team-password-form').reset=()=>{}; // linkedom omits the native form method.
  doc.querySelector('#stats-logout').click();await new Promise(setImmediate);
  assert(signedOut);assert.equal(errors.pop(),'已退出登录。');
+ const guestButton=doc.querySelector('#stats-login');
+ assert(!guestButton.querySelector('.guest-avatar').hidden);
+ assert.equal(guestButton.querySelector('.guest-avatar').getAttribute('src'),'guest-ultraman.svg');
+ assert.equal(guestButton.getAttribute('aria-label'),'小奥特曼，队员登录');
+ assert.equal(guestButton.getAttribute('aria-controls'),'stats-login-dialog');
+ assert(guestButton.querySelector('.notification-dot').hidden);
+ assert.equal(doc.querySelector('#team-identity').textContent,'');
+ assert(!doc.querySelector('#login-guest').hidden);
+ assert.equal(doc.querySelector('#guest-name').textContent,'小奥特曼');
  assert(!doc.body.textContent.includes('@测试队员 训练赛复盘'),'logout clears private messages from closed dialogs and inbox even if the next fetch fails');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS: actual StatsUI/TeamHub startup, formal/scrimmage mention deep links and independent read dots, five-row dashboard viewports with scroll preservation, player cleanup and backfilled attendance.');

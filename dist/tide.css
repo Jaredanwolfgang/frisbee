@@ -158,7 +158,7 @@
  border-radius:10px;box-shadow:none;
 }
 [data-theme=tide] .topbar .team-avatar { color:var(--cream);background:var(--accent-soft) }
-[data-theme=tide] :is(.primary,.topbar #new-btn) {
+[data-theme=tide] .primary {
  color:var(--on-gold);border-color:var(--gold-edge);border-radius:9px;
  background:var(--gold);box-shadow:inset 0 1px #fff3;
 }
@@ -222,7 +222,7 @@
 }
 @media (hover:hover) and (pointer:fine) {
  [data-theme=tide] :is(.library .card,.team-player-card,.stats-game-card):hover { border-color:var(--accent-line);box-shadow:var(--press) }
- [data-theme=tide] :is(.primary,.topbar #new-btn):enabled:hover { background:var(--gold-hover) }
+ [data-theme=tide] .primary:enabled:hover { background:var(--gold-hover) }
 }
 @media (max-width:760px) {
  [data-theme=tide][data-tide-folded] body:not(.team-detail-open) .workspace-nav { gap:clamp(4px,2vw,10px) }
@@ -235,7 +235,7 @@
 }
 @media (max-width:600px) {
  :root[data-theme=tide] { --tide-bar:68px;--tide-space:128px }
- [data-theme=tide] .topbar .header-actions :is(.team-user-btn,#ai-rules-btn) {
+ [data-theme=tide] .topbar .header-actions .team-user-btn {
   background:transparent;border-color:transparent;box-shadow:none
  }
  [data-theme=tide] .library .card-preview {

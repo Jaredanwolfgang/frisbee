@@ -20,7 +20,7 @@ class AssetTest(unittest.TestCase):
    self.assertFalse((root/'assets'/first/'._app.js').exists())
    self.assertRegex(first,r'^[0-9a-f]{16}$')
    self.assertIn('data-assets-version="'+first+'"',html)
-   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','chiikawa.css','theme-wheel.css','typography.css','theme.js','theme-wheel.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png']:
+   for name in ['palette.css','styles.css','club.css','christmas.css','night.css','chiikawa.css','theme-wheel.css','typography.css','theme.js','theme-wheel.js','read-cache.js','app.js','ai-ui.js','mobile-ui.js','tiga-logo.png','guest-ultraman.svg']:
     if not name.endswith('.js'):self.assertIn('assets/'+first+'/'+name,html)
     self.assertEqual((root/'assets'/first/name).read_bytes(),(root/name).read_bytes())
    self.assertEqual((root/'assets'/first/'fonts/Oxanium-OFL.txt').read_bytes(),(root/'fonts/Oxanium-OFL.txt').read_bytes())

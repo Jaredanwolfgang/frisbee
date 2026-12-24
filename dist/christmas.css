@@ -82,7 +82,7 @@
  border-image:repeating-linear-gradient(-55deg,var(--accent) 0 9px,var(--cream) 9px 15px,
   var(--brick) 15px 24px,var(--cream) 24px 28px,var(--gold) 28px 31px,var(--cream) 31px 35px) 0 fill / 0 / 0 100vw;
 }
-[data-theme=christmas] .topbar #new-btn:not(:active) { box-shadow:2px 3px 0 var(--brick-deep) }
+[data-theme=christmas] .search-action:not(:active) { box-shadow:2px 3px 0 var(--brick-deep) }
 [data-theme=christmas] .primary { border-color:var(--gold-edge);box-shadow:0 2px 0 #935c2e }
 [data-theme=christmas] .primary:disabled { box-shadow:none }
 [data-theme=christmas] :is(.library .tabs button.active,#team-overview .team-nav button[aria-current=page]) {

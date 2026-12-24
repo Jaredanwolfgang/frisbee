@@ -22,12 +22,13 @@ const TeamHub=(()=>{
    if(!admin&&$('#speed-dialog').open)$('#speed-dialog').close();
    button.classList.toggle('is-admin',admin);
    const identity=$('#team-identity');
-   const name=me?'#'+me.number+' '+me.name:'队员登录';
-   const content=me?avatar(me,'team-avatar-small'):
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 7 0 0 1 16 0v1"/></svg><span>队员登录</span>';
+   const name=me?'#'+me.number+' '+me.name:$('#guest-name').textContent;
+   const content=me?avatar(me,'team-avatar-small'):'';
+   button.querySelector('.guest-avatar').hidden=!!me;
+   $('#login-guest').hidden=!!me;
    if(identity.innerHTML!==content)identity.innerHTML=content;
    button.classList.toggle('is-member',!!me);
-   button.title=me?name+' · 我的账号':name;
+   button.title=name+(me?' · 我的账号':' · 队员登录');
    button.setAttribute('aria-controls',me?'team-profile-dialog':'stats-login-dialog');
    $('#team-user-name').textContent=me?name:'';
    TeamMessages.updateAvatar(me,state().notifications?.unread);
