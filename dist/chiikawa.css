@@ -106,7 +106,7 @@
  border-color:var(--line);
  border-radius:16px;
 }
-[data-theme=chiikawa] .topbar :is(.theme-toggle,.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,#new-btn,.more-menu>summary):focus-visible {
+[data-theme=chiikawa] .topbar :is(.theme-toggle,.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,.more-menu>summary):focus-visible {
  outline-color:var(--focus);
 }
 @media (min-width:1120px) {
@@ -186,7 +186,7 @@
 @media (max-width:600px) {
  [data-theme=chiikawa] .sky-wordmark { font-size:clamp(14px,4.2vw,17px) }
  .sky-wordmark span { font-size:9px;letter-spacing:0 }
- [data-theme=chiikawa] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications,.rules-header-actions .icon-btn) {
+ [data-theme=chiikawa] .topbar .header-actions :is(.team-user-btn,.team-admin-btn,#team-notifications) {
   background:transparent;
   border-color:transparent;
   color:var(--cream);
@@ -198,12 +198,12 @@
  .team-scope button,.team-admin-btn,.stats-gender-group,.discussion-composer textarea,
  .discussion-draft-highlight,.discussion-mention-picker,.training-drill-card,.drill-history-session,
  .coach-example,.creation-methods button,.create-kind button,.tool-group,.stats-drill-row) { border-radius:14px }
-[data-theme=chiikawa] :is(.primary,.topbar #new-btn) {
+[data-theme=chiikawa] .primary {
  border-radius:18px;
  border-color:var(--gold-edge);
  box-shadow:0 2px 0 #76acda;
 }
-[data-theme=chiikawa] :is(.primary:disabled,.primary:active,.topbar #new-btn:active) { box-shadow:none }
+[data-theme=chiikawa] :is(.primary:disabled,.primary:active) { box-shadow:none }
 [data-theme=chiikawa] .library>.search {
  background:white;
  border-color:var(--line);

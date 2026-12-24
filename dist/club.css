@@ -37,7 +37,7 @@ body .workspace .topbar {
 .topbar .workspace-toggle,.topbar .workspace-chevron { color:var(--cream) }
 .topbar .workspace-toggle { font-weight:800 }
 .topbar .workspace-toggle:is(:hover,[aria-expanded=true]) { background:var(--brick-deep);border-color:transparent }
-.topbar :is(.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,#new-btn,.more-menu>summary):focus-visible { outline:3px solid var(--gold);outline-offset:2px }
+.topbar :is(.workspace-toggle,.team-admin-btn,.team-user-btn,.icon-btn,.more-menu>summary):focus-visible { outline:3px solid var(--gold);outline-offset:2px }
 .topbar .header-actions :is(.team-admin-btn,.team-user-btn,.icon-btn,#team-notifications,.more-menu>summary) {
  color:var(--cream);
  background:#721a182e;
@@ -54,7 +54,6 @@ body .workspace .topbar {
  color:var(--on-gold);
  box-shadow:0 0 0 2px var(--brick-deep);
 }
-.topbar #new-btn { border-color:var(--gold);box-shadow:2px 3px 0 #501a16 }
 .workspace-menu,.topbar .more-menu>div,.topbar .team-user-menu { box-shadow:3px 4px 0 #431b1540;border-color:#c8a289 }
 @media (min-width:601px) {
  .topbar .tiga-brand { filter:url("#club-inks") drop-shadow(2px 2px 0 #471514) drop-shadow(2px 2px 0 #771c18) }
@@ -71,7 +70,7 @@ body .workspace .topbar {
  }
 }
 @media (max-width:600px) {
- .topbar .header-actions :is(.team-user-btn:not([aria-expanded=true]),.team-admin-btn:not([aria-pressed=true]),.rules-header-actions .icon-btn) { background:transparent;border-color:transparent }
+ .topbar .header-actions :is(.team-user-btn:not([aria-expanded=true]),.team-admin-btn:not([aria-pressed=true])) { background:transparent;border-color:transparent }
  .topbar .header-actions #team-notifications { border-color:transparent;background:none }
 }
 @media (hover:hover) {
@@ -83,7 +82,7 @@ body .workspace .topbar {
 
 /* A hard edge on the action and the active tab. No shadows on body copy. */
 .primary { border-color:#cf7b1b;font-weight:750;box-shadow:0 2px 0 #8d491d }
-.primary:not(:disabled):active,.topbar #new-btn:not(:disabled):active { box-shadow:none;translate:0 2px }
+.primary:not(:disabled):active { box-shadow:none;translate:0 2px }
 .primary:disabled { box-shadow:none }
 .library>.search { margin-top:var(--page-gap,14px);background:var(--surface-soft);border-color:#c9aa84;box-shadow:var(--press) }
 .library>.search:focus-within { border-color:var(--focus);box-shadow:0 3px 0 var(--accent-line) }
