@@ -64,3 +64,31 @@ def avatar_jpeg(encoded):
         return result
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning, base64.binascii.Error):
         raise ValueError('无法读取头像，请换一张 JPG、PNG 或 WebP 图片。') from None
+
+
+def reflection_jpeg(encoded):
+    """Re-encode the pre-scaled client image without metadata, animation or EXIF."""
+    from PIL import Image, ImageOps
+    if not isinstance(encoded, str) or len(encoded) > 1400000:
+        raise ValueError('每篇心得只能上传一张压缩后的照片。')
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+        if len(raw) > 1024 * 1024:
+            raise ValueError('照片过大，请重新选择。')
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(raw), formats=('JPEG', 'PNG', 'WEBP')) as image:
+                if max(image.size) > 4096 or image.width * image.height > 8000000 or getattr(image, 'is_animated', False):
+                    raise ValueError('请使用一张静态照片，缩小后再上传。')
+                image.thumbnail((1440, 1440), Image.Resampling.LANCZOS)
+                photo = ImageOps.exif_transpose(image).convert('RGB')
+                photo.info.clear()
+                for size, quality in [(1440, 82), (1280, 75), (1024, 68), (800, 60)]:
+                    photo.thumbnail((size, size), Image.Resampling.LANCZOS)
+                    output = io.BytesIO()
+                    photo.save(output, 'JPEG', quality=quality, optimize=True)
+                    if output.tell() <= 240 * 1024:
+                        return output.getvalue()
+    except (OSError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning, base64.binascii.Error):
+        raise ValueError('无法读取照片，请使用 JPG、PNG 或 WebP 图片。') from None
+    raise ValueError('照片压缩后仍过大，请换一张。')

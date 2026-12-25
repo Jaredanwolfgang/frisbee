@@ -257,3 +257,22 @@ class MentionTest(unittest.TestCase):
         self.assertEqual(self.stats.notification_summary(self.b)['unread'],1)
         self.member('POST','/api/stats/notifications/read',{'gameId':formal},cookie=self.cb)
         self.assertEqual(self.stats.notification_summary(self.b)['unread'],0)
+
+    def test_review_replies_and_reading_only_visible_notifications(self):
+        self.setup_mentions()
+        scrim = self.request('POST','/api/stats/games',{'trainingId':self.t,'name':'第一场'})[1]['game']['id']
+        formal = self.request('POST','/api/stats/games',{'name':'无关比赛'})[1]['game']['id']
+        root = self.member('POST',self.base,self.body())[1]['commentId']
+        reply = dict(self.body(),parentId=root,reviewGameId=scrim)
+        self.assertEqual(self.member('POST',self.base,dict(reply,reviewGameId=formal))[0],400)
+        code, result = self.member('POST',self.base,reply)
+        self.assertEqual(code,200,result)
+        self.assertEqual(result['comments'][-1]['reviewGameId'],scrim)
+        reply_id = result['commentId']
+        path = '/api/stats/notifications/read'
+        self.assertEqual(self.member('POST',path,{'commentIds':[False]},self.cb)[0],400)
+        self.assertEqual(self.member('POST',path,{'commentIds':[root]})[0],200)
+        self.assertEqual(self.stats.notification_summary(self.b)['unread'],2)
+        result = self.member('POST',path,{'commentIds':[root]},self.cb)[1]
+        self.assertEqual(result['summary']['commentIds'],[reply_id])
+        self.assertEqual(result['summary']['unread'],1)

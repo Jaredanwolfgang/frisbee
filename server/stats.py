@@ -200,12 +200,16 @@ class StatsStore:
                 db.execute('INSERT INTO stats_comments_fixed(id,game_id,training_id,player_id,text,author_name,author_number,created,updated) SELECT id,game_id,training_id,player_id,text,author_name,author_number,created,updated FROM stats_comments')
                 db.execute('DROP TABLE stats_comments')
                 db.execute('ALTER TABLE stats_comments_fixed RENAME TO stats_comments')
-            for column in ["parent_id INTEGER", "reply_to_id INTEGER", "private_audience TEXT", "deleted INTEGER NOT NULL DEFAULT 0", "is_discussion INTEGER NOT NULL DEFAULT 0", "video_game_id TEXT", "video_key TEXT", "video_second INTEGER", "video_page INTEGER", "video_refs TEXT NOT NULL DEFAULT '[]'", "mentions TEXT NOT NULL DEFAULT '[]'"]:
+            for column in ["parent_id INTEGER", "reply_to_id INTEGER", "review_game_id TEXT", "private_audience TEXT", "deleted INTEGER NOT NULL DEFAULT 0", "is_discussion INTEGER NOT NULL DEFAULT 0", "video_game_id TEXT", "video_key TEXT", "video_second INTEGER", "video_page INTEGER", "video_refs TEXT NOT NULL DEFAULT '[]'", "mentions TEXT NOT NULL DEFAULT '[]'"]:
                 try:
                     db.execute('ALTER TABLE stats_comments ADD COLUMN '+column)
                 except sqlite3.OperationalError:
                     pass
             db.execute('CREATE INDEX IF NOT EXISTS stats_comments_context ON stats_comments(training_id,game_id,parent_id)')
+            db.execute("""CREATE TABLE IF NOT EXISTS stats_reflections (
+                training_id TEXT NOT NULL, player_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+                author_name TEXT NOT NULL, author_number INTEGER NOT NULL, photo BLOB, photo_digest TEXT,
+                created INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(training_id, player_id))""")
             db.execute("""CREATE TABLE IF NOT EXISTS stats_reactions (
                 comment_id INTEGER NOT NULL, player_id INTEGER NOT NULL, kind TEXT NOT NULL,
                 PRIMARY KEY (comment_id,player_id))""")
@@ -316,6 +320,8 @@ class StatsStore:
             name, meta = cache[vg]
             return {**ref,'name':name,'available':bool(meta and meta['key']==ref['key'])}
         out['mentions'] = json.loads(row['mentions'] or '[]')
+        if row['review_game_id']:
+            out['reviewGameId'] = row['review_game_id']
         out['videoRefs'] = [resolved(ref) for ref in json.loads(row['video_refs'] or '[]')]
         if row['video_game_id']:
             out['video'] = resolved({'gameId':row['video_game_id'],'key':row['video_key'],'seconds':row['video_second'],'page':row['video_page']})
@@ -464,6 +470,8 @@ class StatsStore:
         return {'id': row['id'], 'name': row['name'], 'warmup': row['warmup'],
                 'attendees': json.loads(row['attendees'] or '[]'), 'drills': drills, 'heldOn': row['held_on'], 'status': row['status'],
                 'created': row['created'], 'updated': row['updated'],
+                'hasReflection': bool(viewer and db.execute(
+                    'SELECT 1 FROM stats_reflections WHERE training_id=? AND player_id=?', (row['id'], viewer)).fetchone()),
                 'games': games, 'comments': self.comments(db, training_id=row['id'], viewer=viewer)}
 
     def theme_profile(self, db, pid):
@@ -664,6 +672,80 @@ class StatsStore:
             db.execute('UPDATE stats_games SET '+assignments+' WHERE id=?', (*updates.values(), game_id))
             row = db.execute('SELECT * FROM stats_games WHERE id=?', (game_id,)).fetchone()
             return {'game': self.game(db, row), 'revision': self.revision(db, True)}
+
+    def reflections(self, training_id):
+        # Keep long posts and image data out of the frequently polled snapshot.
+        db = self.connect()
+        try:
+            db.execute('BEGIN')
+            if not db.execute('SELECT 1 FROM stats_trainings WHERE id=? AND deleted=0', (training_id,)).fetchone():
+                raise StatsError(404, '这次训练已不存在。')
+            rows = db.execute("""SELECT r.player_id, r.title, r.body, r.created, r.updated, r.photo_digest,
+                    coalesce(p.name, r.author_name) AS name, coalesce(p.number, r.author_number) AS number,
+                    p.avatar_digest FROM stats_reflections r LEFT JOIN stats_players p ON p.id=r.player_id
+                    WHERE r.training_id=? ORDER BY r.created DESC, r.player_id""", (training_id,))
+            return {'posts': [
+                {'player': r['player_id'], 'name': r['name'], 'number': r['number'],
+                 'title': r['title'], 'text': r['body'], 'created': r['created'], 'updated': r['updated'],
+                 'avatar': f"api/stats/avatars/{r['player_id']}/{r['avatar_digest']}" if r['avatar_digest'] else '',
+                 'photo': f"api/stats/trainings/{training_id}/reflections/{r['player_id']}/{r['photo_digest']}" if r['photo_digest'] else ''}
+                for r in rows]}
+        finally:
+            db.close()
+
+    def reflection_photo(self, training_id, author, digest):
+        db = self.connect()
+        try:
+            row = db.execute("""SELECT r.photo FROM stats_reflections r JOIN stats_trainings t ON t.id=r.training_id
+                WHERE r.training_id=? AND r.player_id=? AND r.photo_digest=? AND t.deleted=0""",
+                (training_id, author, digest)).fetchone()
+            if not row:
+                raise StatsError(404, '照片不存在或已更换。')
+            return row['photo']
+        finally:
+            db.close()
+
+    def save_reflection(self, training_id, pid, raw, delete=False):
+        if not isinstance(raw, dict) or set(raw) - {'expectedPlayer', 'expectedUpdated', 'title', 'text', 'photo'}:
+            raise StatsError(400, '心得格式无效，每篇只能附一张照片。')
+        if type(raw.get('expectedPlayer')) is not int or raw['expectedPlayer'] != pid:
+            raise StatsError(409, '队员身份已切换，请刷新页面。')
+        photo = digest = None
+        if not delete:
+            title = text(raw.get('title', ''), 80, '标题', required=False)
+            body = text(raw.get('text'), 5000, '训练心得')
+            if raw.get('photo') is not None:
+                try:
+                    photo = TEAM.reflection_jpeg(raw['photo'])
+                except ValueError as error:
+                    raise StatsError(400, str(error)) from None
+                digest = hashlib.sha256(photo).hexdigest()[:24]
+        with self.transaction() as db:
+            if not db.execute('SELECT 1 FROM stats_trainings WHERE id=? AND deleted=0', (training_id,)).fetchone():
+                raise StatsError(404, '这次训练已不存在。')
+            player = db.execute('SELECT name,number FROM stats_players WHERE id=?', (pid,)).fetchone()
+            if not player:
+                raise StatsError(401, '请重新登录队员身份。')
+            key = (training_id, pid)
+            old = db.execute('SELECT updated FROM stats_reflections WHERE training_id=? AND player_id=?', key).fetchone()
+            version = old['updated'] if old else 0
+            if type(raw.get('expectedUpdated')) is not int or raw['expectedUpdated'] != version or (delete and not old):
+                raise StatsError(409, '心得已在其他页面更新，请刷新后再试。')
+            stamp = max(self.now(), version + 1)
+            if delete:
+                db.execute('DELETE FROM stats_reflections WHERE training_id=? AND player_id=?', key)
+            elif not old:
+                db.execute("""INSERT INTO stats_reflections
+                    (training_id,player_id,title,body,author_name,author_number,photo,photo_digest,created,updated)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)""", (*key, title, body, player['name'], player['number'], photo, digest, stamp, stamp))
+            else:
+                db.execute('UPDATE stats_reflections SET title=?,body=?,updated=? WHERE training_id=? AND player_id=?',
+                           (title, body, stamp, *key))
+                # Omission keeps the previous image. Explicit null removes it.
+                if 'photo' in raw:
+                    db.execute('UPDATE stats_reflections SET photo=?,photo_digest=? WHERE training_id=? AND player_id=?',
+                               (photo, digest, *key))
+            return {'revision': self.revision(db, True)}
 
     def add_comment(self, player_id, raw, game_id=None, training_id=None):
         body = text((raw or {}).get('text'), MAX_COMMENT, '总结')
@@ -878,6 +960,15 @@ class StatsStore:
                     if count >= MAX_DISCUSSION: raise StatsError(400, '本场讨论已达到 400 条评论，请整理后继续。')
                     cursor = db.execute('INSERT INTO stats_comments(game_id,training_id,player_id,text,author_name,author_number,created,updated,parent_id,is_discussion,video_game_id,video_key,video_second,video_page,video_refs) VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?,?,?)',(game_id,training_id,player_id,body,author['name'],author['number'],stamp,stamp,parent,vg,vk,second,page,json.dumps(refs)))
                     comment_id = cursor.lastrowid
+                    # A reply to a legacy or cross-video thread keeps its original
+                    # parent but can be written while reviewing a single scrimmage.
+                    if 'reviewGameId' in raw:
+                        selected = raw['reviewGameId']
+                        if not (training_id and parent and isinstance(selected, str) and db.execute(
+                                'SELECT 1 FROM stats_games WHERE id=? AND training_id=? AND deleted=0',
+                                (selected, training_id)).fetchone()):
+                            raise StatsError(400, '请选择本次训练的训练赛。')
+                        db.execute('UPDATE stats_comments SET review_game_id=? WHERE id=?', (selected, comment_id))
                 else:
                     if row['deleted']: raise StatsError(409, '请先恢复这条评论再修改。')
                     db.execute('UPDATE stats_comments SET text=?,updated=?,video_game_id=?,video_key=?,video_second=?,video_page=?,video_refs=? WHERE id=?',(body,stamp,vg,vk,second,page,json.dumps(refs),comment_id))
@@ -944,6 +1035,13 @@ class StatsStore:
         if not isinstance(raw,dict): raise StatsError(400,'消息读取信息无效。')
         condition,extra='',[]
         if raw.get('all') is True: pass
+        elif 'commentIds' in raw:
+            ids = raw['commentIds']
+            if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_DISCUSSION
+                    or any(type(cid) is not int or not 1 <= cid <= 2**63-1 for cid in ids)):
+                raise StatsError(400, '评论编号无效。')
+            condition = ' AND n.comment_id IN (' + ','.join('?' for _ in ids) + ')'
+            extra = ids
         elif 'gameId' in raw:
             gid=raw['gameId']
             if not isinstance(gid,str) or not GAME_ID.fullmatch(gid): raise StatsError(400,'比赛编号无效。')

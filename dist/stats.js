@@ -28,7 +28,7 @@ const StatsUI=(()=>{
  let playEdit=null;
  let editingPoint=null,pointReturnPane='record',pointReturnScroll=null;
  let openTrainingId=null,attendSel=new Set(),attendDirty=false,scrimmageTrainingId=null;
- let trainingPane='plan',gamePane='record',chipQuery='',showAllPlayers=false,teamHub=null,discussionUI=null,drillJournal=null,messagesUI=null,notifications={unread:0,trainings:{}},readingTraining=null;
+ let trainingPane='plan',gamePane='record',chipQuery='',showAllPlayers=false,teamHub=null,discussionUI=null,reflections=null,drillJournal=null,messagesUI=null,notifications={unread:0,trainings:{}},readingTraining=null;
 
  const metricGroups={efficiency:Object.keys(ratioKeys),attack:['goals','assists','secondary'],defense:['turnovers','steals'],line:['points','oPoints','dPoints'],all:STATS.map(([k])=>k)};
  const clearChipSearch=()=>{chipQuery='';$('#stats-chip-search').value='';};
@@ -399,7 +399,10 @@ const StatsUI=(()=>{
   const page=$(kind==='games'?'#stats-game-page':'#training-page');
   return pane==='comments'&&!page.hidden&&active()&&!document.hidden&&!document.querySelector('dialog[open]');
  }
- function renderComments(g){const visible=discussionVisible('games',gamePane);discussionUI?.render($('#game-discussion'),'games',g,visible);discussionUI?.syncUnread($('#stats-tab-comments'),'games',g,visible);syncMentionRead('games',g,visible);}
+ function renderComments(g){
+  const parent=parentTraining(g.id);
+  renderDiscussion('games',parent?TeamMetrics.trainingReview(parent,g):g,gamePane);
+ }
  function renderGame(){
   const g=currentGame();
   if(!g){missingPage('games');return;}
@@ -435,13 +438,17 @@ const StatsUI=(()=>{
   box.scrollTop=scroll;$('#stats-player-save').textContent=editingId?'保存修改':'添加队员';$('#stats-player-password').required=!editingId;$('#stats-player-cancel').hidden=!editingId;
  }
  function renderAll(){renderMeta();renderAverages();renderGames();renderPlayers();renderTrainingsPanel();if(!$('#stats-game-page').hidden)renderGame();if(!$('#training-page').hidden)renderTraining();teamHub?.render();messagesUI?.update();}
+ function discussionCount(t){
+  const n=[t,...t.games].reduce((sum,item)=>sum+item.comments.filter(c=>!c.deleted).length,0);
+  return n?' · '+n+' 条发言':'';
+ }
  function renderTrainingsPanel(){
   const meta=$('#trainings-meta');if(!meta)return;
   meta.textContent=!loaded&&error?'连接失败：'+error:(!loaded?'正在加载…':data.trainings.length+' 次训练 · '+data.players.length+' 名队员'+(canEdit()?'':' · 查看模式'));
   $('#trainings-new').disabled=!loaded&&!error;$('#trainings-new').hidden=!canEdit();
   const box=$('#trainings-list'),empty=$('#trainings-empty');
   empty.hidden=!!data.trainings.length;
-  box.innerHTML=data.trainings.map(t=>activityCard({attribute:'data-training-card',id:t.id,unread:notifications.trainings[t.id],name:t.name,status:t.status,label:trainingStatus[t.status]||'训练',heldOn:t.heldOn,meta:t.drills.length+' 个 Drill · '+t.games.length+' 场训练赛'+(t.comments.some(c=>!c.deleted)?' · '+t.comments.filter(c=>!c.deleted).length+' 条发言':''),count:t.attendees.length,unit:'出勤'})).join('');
+  box.innerHTML=data.trainings.map(t=>activityCard({attribute:'data-training-card',id:t.id,unread:notifications.trainings[t.id],name:t.name,status:t.status,label:trainingStatus[t.status]||'训练',heldOn:t.heldOn,meta:t.drills.length+' 个 Drill · '+t.games.length+' 场训练赛'+discussionCount(t),count:t.attendees.length,unit:'出勤'})).join('');
  }
  function renderAttendance(t,editable){
   const note=$('#training-attendance-note');
@@ -472,11 +479,28 @@ const StatsUI=(()=>{
   TeamDiscussion.setTabUnread($('#training-tab-games'),'训练赛',count);
  }
  function applyNotifications(summary){notifications=summary||{unread:0,trainings:{}};renderAll();}
- function syncMentionRead(kind,entry,visible){
+ function renderDiscussion(kind,entry,pane){
+  const game=kind==='games',visible=discussionVisible(kind,pane);
+  discussionUI?.render($(game?'#game-discussion':'#training-discussion'),kind,entry,visible);
+  discussionUI?.syncUnread($(game?'#stats-tab-comments':'#training-tab-comments'),kind,entry,visible);
+  if(!visible||!me||readingTraining)return;
+  // Mark only the notifications represented in this view, never a sibling game's.
+  const ids=new Set(entry.comments.map(c=>c.id));
+  const commentIds=notifications.commentIds?.filter(id=>ids.has(id)).slice(0,400);
+  if(commentIds&&!commentIds.length)return;
   const unread=kind==='games'?notifications.games?.[entry.id]:(notifications.trainingComments?notifications.trainingComments[entry.id]:notifications.trainings[entry.id]);
-  if(visible&&me&&unread&&!readingTraining){const actor=me.id;readingTraining=kind+':'+entry.id;const context=kind==='games'?{gameId:entry.id}:{trainingId:entry.id};deps.api('stats/notifications/read',{method:'POST',body:JSON.stringify(context)}).then(result=>{if(me?.id===actor)applyNotifications(result.summary);}).catch(error=>deps.toast(error.message)).finally(()=>readingTraining=null);}
+  if(!commentIds&&!unread)return;
+  const actor=me.id,context=commentIds?{commentIds}:game?{gameId:entry.id}:{trainingId:entry.id};
+  readingTraining=actor;
+  deps.api('stats/notifications/read',{method:'POST',body:JSON.stringify(context)}).then(result=>{
+   if(me?.id===actor)applyNotifications(result.summary);
+  }).catch(error=>deps.toast(error.message)).finally(()=>readingTraining=null);
  }
- function renderTrainingComments(t){const visible=discussionVisible('trainings',trainingPane);discussionUI?.render($('#training-discussion'),'trainings',{...t,games:[]},visible);discussionUI?.syncUnread($('#training-tab-comments'),'trainings',t,visible);syncMentionRead('trainings',t,visible);}
+ function renderTrainingComments(t){renderDiscussion('trainings',TeamMetrics.trainingReview(t),trainingPane);}
+ function renderReflections(t){
+  if(trainingPane==='reflections')reflections.render(t,revision);
+  else reflections.hide();
+ }
  function renderTraining(){
   const t=currentTraining();
   if(!t){missingPage('trainings');return;}
@@ -484,7 +508,7 @@ const StatsUI=(()=>{
   $('#training-title').textContent=t.name;
   $('#training-sub').textContent=t.heldOn+' · '+(trainingStatus[t.status]||'')+' · 出勤 '+t.attendees.length+'/'+data.players.length+' 人 · '+t.games.length+' 场训练赛';
   $('#training-more').hidden=!canEdit();$('#team-training-date-edit').hidden=!canEdit();syncTrainingPane();
-  renderAttendance(t,editable);renderWarmup(t);renderDrills(t);renderTrainingGames(t);renderTrainingComments(t);
+  renderAttendance(t,editable);renderWarmup(t);renderDrills(t);renderTrainingGames(t);renderTrainingComments(t);renderReflections(t);
  }
  // Detail pages share the workspace header. Only short forms use the dialog stack.
  let pendingRoute=null;
@@ -508,7 +532,7 @@ const StatsUI=(()=>{
    discussionUI?.stop($('#game-discussion'));
    openGameId=null;editingPoint=null;playEdit=null;pointMode=false;pointSel=new Set();sel={thrower:null,receiver:null,secondary:null};
   }
-  if(id!=='training-page')discussionUI?.stop($('#training-discussion'));
+  if(id!=='training-page'){discussionUI?.stop($('#training-discussion'));reflections?.hide();}
   if(!id){openTrainingId=null;attendSel=new Set();attendDirty=false;}
   $$('.team-detail .more-menu').forEach(menu=>menu.open=false);
  }
@@ -548,7 +572,7 @@ const StatsUI=(()=>{
   const path=game?gameRoute(openGameId):trainingRoute(openTrainingId);
   browserHistory('replaceState',{...window.history.state,teamScroll:0,paneScroll:0},'',path+'/'+pane);
   if(game){gamePane=pane;syncGamePane();renderComments(currentGame());}
-  else{trainingPane=pane;syncTrainingPane();renderTrainingComments(currentTraining());}
+  else{trainingPane=pane;syncTrainingPane();renderTrainingComments(currentTraining());renderReflections(currentTraining());}
   $(game?'#stats-game-page .stats-game-body':'#training-body').scrollTop=0;
   window.scrollTo(0,0);
  }
@@ -621,9 +645,10 @@ const StatsUI=(()=>{
   if((me?.id||0)!==(next?.id||0)){
    identityEpoch++;
    revision=-1;
-   discussionUI?.reset();
+   discussionUI?.reset();reflections?.reset();
    for(const item of [...data.games,...data.trainings,...data.trainings.flatMap(t=>t.games)]){
     item.comments=item.comments.filter(c=>!c.privateAudience);
+    if('hasReflection' in item)item.hasReflection=false;
    }
    notifications={unread:0,trainings:{}};
   }
@@ -1244,6 +1269,7 @@ const StatsUI=(()=>{
   });
   window.ThemeShop?.init({api:deps.api, refresh});
   drillJournal=DrillJournal.init({api:deps.api,toast:deps.toast,getMe:()=>me,login,refresh});
+  reflections=TrainingReflections.init($('#training-pane-reflections'),{api:deps.api,toast:deps.toast,getMe:()=>me,login,refresh});
   discussionUI=TeamDiscussion.init({openGameTime:ref=>{
    const g=findGameContainer(ref.gameId);
    if(!g||g.videoMeta?.key!==ref.key){deps.toast('这段录像已更换或移除。');return;}
@@ -1252,7 +1278,7 @@ const StatsUI=(()=>{
   },getSummary:()=>notifications,api:deps.api,toast:deps.toast,canEdit,getMe:()=>me,getPlayers:()=>data.players,login,refresh});
   teamHub=TeamHub.init({matchType:()=>matchType,api:deps.api,toast:deps.toast,requestEdit:deps.requestEdit,canEdit,refresh,getState:()=>({data,me,loaded,error,busy,notifications}),login,toggleEdit:deps.toggleEdit,openTeam:deps.openTeam,currentTraining,
    openMatch:openGame,openTraining:id=>MobileUI.afterDialogClose(()=>openTraining(id)),
-   openReview:id=>visit(gameRoute(id)+'/comments'),openTrainingReview:id=>visit(trainingRoute(id)+'/comments')});
+   openReview:id=>visit(gameRoute(id)+'/comments'),openTrainingReview:id=>visit(trainingRoute(id)+'/reflections')});
   messagesUI=TeamMessages.init({getRevision:()=>revision,api:deps.api,toast:deps.toast,getMe:()=>me,getSummary:()=>notifications,onSummary:applyNotifications,
    show:()=>{
     const actor=me?.id;
