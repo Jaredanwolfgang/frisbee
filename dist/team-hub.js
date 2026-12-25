@@ -38,28 +38,20 @@ const TeamHub=(()=>{
   function trainingButton(t,personal=false){const p=state().me;return '<button type="button" class="team-feed-row" data-training-card="'+esc(t.id)+'"><span class="team-feed-icon">◷</span><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.heldOn)+' · '+stateLabel(t)+(personal&&p&&TeamMetrics.eligible(t,p,today())?' · '+(t.attendees.includes(p.id)?'已出勤':'未出勤'):'')+'</small></span>'+TeamMessages.badge(state().notifications?.trainings?.[t.id])+'<span>›</span></button>';}
   function panel(title,body,more='',extra=''){return '<section class="team-card '+extra+'"><div class="team-card-heading"><h2>'+title+'</h2>'+more+'</div>'+body+'</section>';}
   const percent=n=>n==null?'—':n+'%';
-  const entered=(kind,item,me)=>kind==='training'?item.attendees.includes(me.id):TeamMetrics.participates(item,me.id);
   function dial(kind,label,stats){
    const number=stats.rate==null?'—':stats.rate+'%';
    const subtitle=(kind==='training'?'出勤 ':'参赛 ')+stats.present+' / '+stats.total+(kind==='training'?' 次':' 场');
-   return '<button type="button" class="activity-dial" data-dial="'+kind+'" aria-haspopup="dialog" aria-label="'+label+' '+number+'，'+subtitle+'，查看明细">'+
+   return '<button type="button" class="activity-dial" data-dial="'+kind+'" aria-haspopup="dialog" aria-label="'+label+' '+number+'，'+subtitle+'，查看参与日历">'+
     '<span class="ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="31"/><circle cx="36" cy="36" r="31" pathLength="100" stroke-dasharray="'+(stats.rate||0)+' 100"/></svg><b>'+number+'</b></span>'+
     '<span><strong>'+label+'</strong><small>'+subtitle+'</small></span></button>';
   }
   const detail=$('#participation-detail');
+  const calendar=ParticipationCalendar.init(detail,esc);
   function showDetails(kind){
    const {data,me}=state();
    if(!me||detail.open)return;
-   const training=kind==='training';
-   const stats=training?TeamMetrics.attendance(data.trainings,me,today()):TeamMetrics.participation(data.games,me,today());
-   $('#participation-title').textContent=(training?'训练出勤':'正式比赛参与')+' · '+stats.present+' / '+stats.total;
-   const label=training?'出勤':'上场';
-   const rows=stats.list.map(item=>{
-    const yes=entered(kind,item,me);
-    return '<button type="button" class="activity-entry" data-entry="'+esc(item.id)+'" data-history="'+kind+'" data-present="'+yes+'"><span><b>'+esc(item.name)+'</b><small>'+esc(item.heldOn||'日期未设置')+'</small></span><strong>'+(yes?'✓ 已':'– 未')+label+'</strong></button>';
-   }).join('');
-   $('#participation-body').innerHTML='<p>'+(training?'统计已到日期且已完成的训练。':'只计已结束且有上场记录的正式比赛。')+'入队前仅纳入本人参与的场次。</p><div class="activity-history">'+(rows||empty('暂无可统计的场次。'))+'</div>';
-   detail.showModal();
+   const date=today();
+   calendar.show(kind,TeamMetrics.schedule(data,me,date),date);
   }
   detail.addEventListener('click',event=>{
    const row=event.target.closest('[data-history]');
@@ -101,7 +93,9 @@ const TeamHub=(()=>{
      return (next?'<line class="profile-shape" x1="'+p[0]+'" y1="'+p[1]+'" x2="'+next[0]+'" y2="'+next[1]+'"/>':'')+
       '<circle class="profile-dot" cx="'+p[0]+'" cy="'+p[1]+'" r="3.5"/>';
     }).join('');
-   const svg='<svg class="profile-radar" viewBox="0 -4 232 202" aria-hidden="true">'+grid+labels+shape+'</svg>';
+   const description=profile.values.map(v=>v.label+(v.rank==null?'暂无排名':' P'+v.rank)).join('，');
+   const placeholder=profile.ready?'':'<text x="116" y="108" class="profile-empty">样本不足</text>';
+   const svg='<svg class="profile-radar" viewBox="0 -4 232 202" role="img" aria-label="队内百分位，失误越少越靠外。'+description+'">'+grid+labels+shape+placeholder+'</svg>';
    const rows=profile.values.map(v=>{
     const bar=v.rank==null?'':'<svg class="rank-track tag-'+v.code+'" aria-hidden="true"><rect width="'+v.rank+'%" height="100%" rx="2.5"/></svg>';
     const sample=v.points?'有效 '+v.points+' 分':'暂无有效记录';
@@ -110,7 +104,7 @@ const TeamHub=(()=>{
      '<b>'+(v.value==null?'—':v.value.toFixed(1))+'</b>'+(profile.ready?'<small>'+(v.rank==null?'—':'P'+v.rank)+'</small>':'')+'</div>';
    }).join('');
    const note=profile.focus?'建议复盘 · '+profile.focus.tip:dots.every(Boolean)?'暂无明显低项，可结合场上角色复盘。':'各项单独计算，至少 3 人各满 10 分后显示该项百分位。';
-   return '<section class="home-block profile-block"><header><h2>能力谱系</h2><small>有效 '+profile.points+' 分 · 每 10 分</small><button type="button" class="open-plot">查看图表 ›</button></header>'+
+   return '<section class="home-block profile-block"><header><h2>能力谱系</h2><small>有效 '+profile.points+' 分 · 每 10 分</small><button type="button" class="open-plot" aria-label="放大能力谱系" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h5v5m0-5-5 5M8 17H3v-5m0 5 5-5"/></svg></button></header>'+
     '<div class="profile-plot">'+svg+'<div class="profile-values">'+rows+'</div></div><p>'+note+'</p></section>';
   }
   function impact(t){
@@ -135,23 +129,24 @@ const TeamHub=(()=>{
     }).join('');
    const rows=todo.map(({entry,kind})=>'<button type="button" class="pending-entry" data-team-review="'+kind+'" data-entry="'+esc(entry.id)+'"><time>'+esc(entry.heldOn?.slice(5)||'—')+'</time><b>'+esc(entry.name)+'</b><span>'+(kind==='training'?'写心得':'参与讨论')+' ›</span></button>').join('');
    const controls='<div class="home-controls"><h2>上场表现</h2><select id="team-game-source" aria-label="统计范围"><option value="formal"'+(!practice?' selected':'')+'>正式比赛</option><option value="practice"'+(practice?' selected':'')+'>训练赛</option></select><div class="team-scope"><button type="button" data-team-average="total" aria-pressed="'+!averages+'">总计</button><button type="button" data-team-average="average" aria-pressed="'+averages+'">场均</button></div></div>';
-   return '<div class="member-home"><section class="home-block home-activity"><header><h2>我的参与</h2><small class="dial-instruction">长按圆盘查看明细</small><small class="dial-desktop">点击查看明细 ›</small></header><div class="activity-pair">'+
+   return '<div class="member-home"><section class="home-block home-activity"><header><h2>我的参与</h2><small class="dial-instruction">轻触圆盘查看日历</small><small class="dial-desktop">点击查看日历 ›</small></header><div class="activity-pair">'+
     dial('training','训练出勤率',m.attendance)+dial('game','比赛参与率',formal)+'</div></section>'+
     '<section class="home-block home-stats">'+controls+'<div class="home-figures">'+figures+'</div><div class="home-rates">'+impact(t)+'</div>'+
-    '<button class="metric-help" type="button" aria-haspopup="dialog">'+m.finished.length+' 场 · 上场 '+t.points+' 分 · 有结果 '+t.resolved+' 分 <span>统计说明 ⓘ</span></button></section>'+
+    '<button class="metric-help" type="button" aria-label="统计说明" aria-haspopup="dialog"><span class="metric-summary">'+m.finished.length+' 场 · <span>上场 </span>'+t.points+' 分'+(t.resolved===t.points?'':'<span> · 有结果 '+t.resolved+' 分</span>')+'</span><span class="metric-info"><span>统计说明 </span>ⓘ</span></button></section>'+
     radar(profile)+'<section class="home-block home-tasks"><header><h2>待参与 <small>'+todo.length+'</small></h2><small>训练心得与赛后讨论</small></header><div class="pending-list" data-team-feed="pending" role="region" tabindex="0" aria-label="待参与的讨论与心得">'+(rows||'<p>已全部完成，暂无待办。</p>')+'</div></section></div>';
   }
   dashboard.addEventListener('click',e=>{
    if(e.target.closest('.open-plot')){
     $('#participation-title').textContent='能力谱系';
     const source=dashboard.querySelector('.profile-block');
-    $('#participation-body').innerHTML=source.querySelector('.profile-plot').outerHTML+source.querySelector('p').outerHTML;
+    $('#participation-body').innerHTML='<p>每 10 分的表现与队内百分位（P）。T 越少，图上越靠外。</p>'+
+     source.querySelector('.profile-plot').outerHTML+source.querySelector('p').outerHTML;
     detail.showModal();
     return;
    }
    if(!e.target.closest('.metric-help'))return;
    $('#participation-title').textContent='统计说明';
-   $('#participation-body').innerHTML='<div class="metric-guide"><p>G 得分 · A 助攻 · SA 二助 · D 防守成功 · T 失误</p><p>训练按已完成场次统计。比赛参与率只算正式比赛，点圆盘可看明细。待参与包含本人上场的正式比赛和训练赛，发言或回复后移出。已出勤的训练需要发一条一级心得。</p><p>上场效率只计有明确胜方的上场分。赢分率按所在队得分计算，O 开保分率、D 开破发率分别统计进攻开、防守开时的赢分比例。它们反映阵容表现，受同伴和对手影响。</p><p>总计和场均包括已结束的历史比赛。SA 场均只计本人有新版上场记录或明确二助的场次，未采集时显示「—」。共同失误双方各记一次 T，全队只算一次。对方自行失误不计 D。</p>'+
+   $('#participation-body').innerHTML='<div class="metric-guide"><p>G 得分 · A 助攻 · SA 二助 · D 防守成功 · T 失误</p><p>训练按已完成场次统计。比赛参与率只算正式比赛，点圆盘可看参与日历。待参与包含本人上场的正式比赛和训练赛，发言或回复后移出。已出勤的训练需要发一条一级心得。</p><p>上场效率只计有明确胜方的上场分。赢分率按所在队得分计算，O 开保分率、D 开破发率分别统计进攻开、防守开时的赢分比例。它们反映阵容表现，受同伴和对手影响。</p><p>总计和场均包括已结束的历史比赛。SA 场均只计本人有新版上场记录或明确二助的场次，未采集时显示「—」。共同失误双方各记一次 T，全队只算一次。对方自行失误不计 D。</p>'+
     '<p>能力谱系包含已结束的新旧比赛，只计阵容完整、胜方明确的分。每项按自己的有效分数折算至每 10 分。得分时没记助攻或二助，该分跳过对应项。旧场次整场没记防守或失误时，跳过对应项。没有有效记录显示「—」。</p>'+
     '<p>同类比赛中，本人和至少两名其他正式队员该项各满 10 分才显示队内百分位 P。同值取中间名次，T 越少越靠外。低于 P35 的项目供复盘参考，位置分工和触盘次数会影响结果。</p></div>';
    detail.showModal();
@@ -176,6 +171,10 @@ const TeamHub=(()=>{
    const roster=$('#team-roster-grid'),rosterLeft=roster.scrollLeft;roster.dataset.rows=data.players.length>1?'2':'1';roster.innerHTML=data.players.map(p=>{const a=TeamMetrics.attendance(data.trainings,p,today());return '<article class="team-player-card">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><small>#'+p.number+' · '+(p.gender==='female'?'女':p.gender==='male'?'男':'未设置')+'</small><small>训练 '+a.present+'/'+a.total+' · '+(a.rate===null?'暂无出勤率':a.rate+'%')+'</small></div>'+(d.canEdit()?'<span class="team-credential '+(p.loginReady?'':'pending')+'">'+(p.loginReady?'口令已设置':'待设置口令')+'</span>':'')+'</article>';}).join('')||empty('名单为空，管理员可以添加队员。');roster.scrollLeft=rosterLeft;syncRosterHint();
    if(loaded&&section!=='dashboard')$('#stats-meta').textContent=section==='players'?data.players.length+' 名队员':section==='games'?(practiceList?data.trainings.flatMap(t=>t.games).length+' 场训练赛':data.games.length+' 场正式比赛'):data.trainings.length+' 次训练';
    if(!loaded){lastDashboard=null;dashboard.innerHTML=panel(error?'暂时无法同步':'正在加载',empty(error?esc(error):'正在连接全队数据…'));return;}
+   if(me&&detail.open&&detail.classList.contains('calendar-open')){
+    const date=today();
+    calendar.refresh(TeamMetrics.schedule(data,me,date),date);
+   }
    const scroll=$('.pending-list')?.scrollTop||0;
    let html='';
    if(me){
