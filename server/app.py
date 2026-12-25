@@ -500,6 +500,34 @@ def make_handler(store, edit_key, cookie_path='/frisbee/', secure=True, public_o
                 except STATS_MODULE.StatsError as error:
                     raise APIError(error.status,error.message) from None
 
+            if (len(segments) in (3,5) and segments[0]=='trainings' and segments[2]=='reflections'
+                    and STATS_MODULE.GAME_ID.fullmatch(segments[1])):
+                pid = self.player_identity()
+                if pid is None:
+                    raise APIError(401, '请先登录队员账号。')
+                tid = segments[1]
+                try:
+                    if len(segments) == 3:
+                        if self.command == 'GET':
+                            return self.send(200, stats_store.reflections(tid))
+                        if self.command in ('PUT','DELETE'):
+                            self.require_same_origin()
+                            return self.send(200, stats_store.save_reflection(tid, pid, self.body(), self.command=='DELETE'))
+                    elif (self.command=='GET' and re.fullmatch(r'[0-9]{1,10}', segments[3])
+                          and re.fullmatch(r'[a-f0-9]{24}', segments[4])):
+                        image = stats_store.reflection_photo(tid, int(segments[3]), segments[4])
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'image/jpeg')
+                        self.send_header('Content-Length', str(len(image)))
+                        self.send_header('Cache-Control', 'private, no-store')
+                        self.send_header('X-Content-Type-Options', 'nosniff')
+                        self.send_header('Content-Security-Policy', "default-src 'none'")
+                        self.end_headers()
+                        self.wfile.write(image)
+                        return
+                except STATS_MODULE.StatsError as error:
+                    raise APIError(error.status, error.message) from None
+                raise APIError(404, '训练心得接口不存在。')
             if len(segments) == 3 and segments[0] == 'avatars' and self.command == 'GET' and re.fullmatch(r'[0-9]{1,10}',segments[1]) and re.fullmatch(r'[a-f0-9]{24}',segments[2]):
                 try:
                     image = stats_store.avatar(int(segments[1]),segments[2])

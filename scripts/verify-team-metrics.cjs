@@ -120,6 +120,8 @@ const session={...training('t','2026-10-21','completed',[1]),games:[practiceGame
 const remaining=M.pending({games:[fixture,skipped],trainings:[session]},p,today,{list:[session]});
 assert.deepEqual(remaining.map(r=>r.kind),['training','game']);
 session.comments.push({player:1,parentId:null});
+assert.equal(M.pending({games:[],trainings:[session]},p,today,{list:[session]}).length,1,'discussion does not count as a post');
+session.hasReflection=true;
 assert.equal(M.pending({games:[],trainings:[session]},p,today,{list:[session]}).length,0);
 console.log('PASS: point outcomes, two-sided turnovers, SA, sample gates, participation and discussion reminders.');
 
@@ -155,3 +157,38 @@ for(const year of [2023,2024,2026,2012]){
  });
 }
 console.log('PASS: dated and undated history, pre-join credit, mixed days, cancelled, planned, live and leap years.');
+
+{
+ const first={...scrim,id:'one',created:10,video:'clip-a',comments:[]};
+ const second={...scrim,id:'two',created:20,video:'clip-b',comments:[]};
+ const bench={...scrim,id:'bench',events:[{kind:'point',line:[4,5]}],comments:[]};
+ const playing={...scrim,id:'live',status:'live',comments:[]};
+ const practice={...training('evening','2026-10-15','completed',[1]),games:[second,first,bench,playing],
+  comments:[{id:10,player:1,text:'旧训练通用留言'},{id:11,player:2,video:{gameId:'one'}}]};
+ const due=()=>M.pending({games:[],trainings:[practice]},p,today,{list:[practice]}).map(t=>t.entry.id).sort();
+ const view=g=>M.trainingReview(practice,g).comments.map(c=>c.id);
+ assert.deepEqual(due(),['evening','one','two'],'only played, finished matches plus one post');
+ assert.deepEqual(M.trainingReview(practice).parts.map(g=>g.id),['one','two']);
+ assert.equal(practice.games[0],second,'review must not reorder the training list');
+ first.comments.push({id:12,player:1});
+ assert.deepEqual(due(),['evening','two']);
+ assert.deepEqual(view(second),[10],'a sibling review is not a second match comment');
+ practice.comments.push({id:13,player:1,parentId:10,reviewGameId:'two'});
+ assert.deepEqual(due(),['evening']);
+ assert.deepEqual(view(first),[10,11,12]);
+ practice.hasReflection=true;
+ assert.deepEqual(due(),[]);
+ first.comments=[];practice.comments.pop();
+ practice.comments.push({id:14,player:1,parentId:11});
+ assert.deepEqual(due(),['two'],'reply inherits the legacy time reference');
+ practice.comments.push({id:15,player:1,videoRefs:[{gameId:'two'},{gameId:'one'},{gameId:'two'}]});
+ assert.deepEqual(view(),[10,11,14,15]);
+ assert.deepEqual(view(second),[10,15]);
+ assert.deepEqual(view(first),[10,11,14,15]);
+ assert.deepEqual(due(),[]);
+ practice.comments.pop();practice.hasReflection=false;practice.attendees=[];
+ assert.deepEqual(due(),['evening','two'],'playing counts even before the attendance sheet is updated');
+ practice.status='cancelled';
+ assert.deepEqual(due(),[]);
+ console.log('PASS: merged reviews retain scope, per-match participation and one post per training.');
+}

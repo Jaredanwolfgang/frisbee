@@ -337,7 +337,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .team-detail .discussion-composer{padding:14px 18px}
  .team-detail .discussion-view:not(:has(.discussion-media:not([hidden])))>*{width:min(100%,920px);margin-inline:auto}
  /* Keep the writing area in view while the conversation scrolls. */
- .team-detail-open .workspace:has(.team-detail:not([hidden]) :is([data-pane=comments],[data-training-view=comments])){
+ .team-detail-open .workspace:has(.team-detail:not([hidden]) :is([data-pane=comments],[data-training-view=comments],[data-training-view=reflections])){
   display:flex;flex-direction:column;height:100dvh;min-height:550px
  }
  .team-detail-open .library,.team-detail-open #stats-panel,.team-detail:not([hidden]),.team-detail .stats-game-shell{
@@ -757,12 +757,15 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .stats-game-card-main{min-width:0}
  .stats-game-card-main strong{line-height:1.45}
  .stats-game-card-side{font-variant-numeric:tabular-nums}
+ /* Keep the training header and all five panes on the same desktop edges. */
+ #training-page .stats-game-shell{padding-inline:clamp(16px,5vw - 32px,64px)}
  .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
-  /* Mirror the back button's track to center the four tabs independently of the actions. */
-  display:grid;grid-template-columns:var(--back-width) minmax(244px,1fr) auto minmax(0,1fr) var(--back-width);
+  /* Mirror the back button's track to center the tabs independently of the actions. */
+  display:grid;grid-template-columns:var(--back-width) minmax(0,1fr) auto minmax(0,1fr) var(--back-width);
   grid-template-rows:72px minmax(0,1fr);align-items:center;column-gap:var(--page-gap)
  }
  .stats-game-shell:not(:has(>#stats-guest-form:not([hidden])))>.stats-game-head{display:contents}
+ .team-detail .stats-game-heading{min-width:0}
  .team-detail .stats-game-heading h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px!important}
  .team-detail .stats-game-heading span{word-break:keep-all;text-wrap:balance;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .team-detail .stats-game-head-actions{grid-area:1/4/2/-1;justify-self:end;gap:8px}
@@ -1338,7 +1341,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  #stats-recorder #recent-plays time{margin-left:auto}
  #stats-recorder #recent-plays .play-chain{gap:4px}
  #stats-recorder.between-points .stats-undo-row{margin-top:0}
- #stats-recorder.between-points:not(:has(#recent-plays:not([hidden]))){display:flex;flex-direction:column;max-width:800px}
+ #stats-recorder.between-points:not(:has(#recent-plays:not([hidden]))){display:flex;flex-direction:column;width:min(100%,800px);margin-inline:auto}
  #stats-recorder.between-points:not(:has(#recent-plays:not([hidden]))) .stats-recorder-footer{display:none}
 }
 /* Keep the breathing room above the board even on shorter laptops. */

@@ -13,12 +13,33 @@ const TeamDiscussion=(()=>{
   const instances=new Map(),drafts=new Map(),readPositions=new Map();
   const positionAll=()=>instances.forEach(view=>view.positionMentions?.());if(typeof window!=='undefined'){window.addEventListener?.('resize',()=>{positionAll();instances.forEach(view=>view.fitReview());});window.visualViewport?.addEventListener?.('resize',positionAll);}
   function syncUnread(tab,kind,entry,visible){
-   if(!tab)return;const me=d.getMe()?.id,key='tiga:discussion-read:v1:'+(me||'guest')+':'+kind+':'+entry.id;
-   let seen=readPositions.get(key)||0;try{const stored=Number(localStorage.getItem(key));if(Number.isSafeInteger(stored)&&stored>seen)seen=stored;}catch{}
-   if(visible&&!document.hidden){const latest=entry.comments.reduce((max,c)=>Math.max(max,c.id),0);if(latest>seen){seen=latest;readPositions.set(key,seen);try{localStorage.setItem(key,String(seen));}catch{}}}
+   if(!tab)return;
+   const me=d.getMe()?.id,prefix='tiga:discussion-read:v1:'+(me||'guest')+':';
+   const positions=new Map(),latest=new Map();
+   function seen(key){
+    if(!positions.has(key)){
+     let n=readPositions.get(key)||0;
+     try{const stored=Number(localStorage.getItem(key));if(Number.isSafeInteger(stored)&&stored>n)n=stored;}catch{}
+     positions.set(key,n);
+    }
+    return positions.get(key);
+   }
    // A recent comment may also be a reply or @ notification. Count it once.
    const summary=d.getSummary?.(),alerts=new Set(summary?.commentIds||[]);
-   const local=entry.comments.filter(c=>!c.deleted&&c.player!==me&&(c.id>seen||alerts.has(c.id))).length;
+   let local=0;
+   for(const c of entry.comments){
+    if(c.deleted)continue;
+    const path=c.discussionPath||kind+'/'+entry.id,base=prefix+path.replace('/',':');
+    // Old training comments can appear in a subset of matches. Reading one
+    // match must not move the cursor for the other clips.
+    const key=path.startsWith('trainings/')&&entry.parts?base+':'+(c.related.join(',')||'general'):base;
+    if(c.player!==me&&(c.id>Math.max(seen(base),seen(key))||alerts.has(c.id)))local++;
+    latest.set(key,Math.max(latest.get(key)||0,c.id));
+   }
+   if(visible&&!document.hidden)for(const [key,id] of latest){
+    if(id<=seen(key))continue;
+    readPositions.set(key,id);try{localStorage.setItem(key,String(id));}catch{}
+   }
    const notified=kind==='games'?summary?.games?.[entry.id]:summary?.trainingComments?.[entry.id];
    setTabUnread(tab,kind==='games'?'赛后讨论':'训练讨论',visible&&!document.hidden?0:Math.max(local,notified||0));
   }
@@ -31,15 +52,39 @@ const TeamDiscussion=(()=>{
    const icon=paths=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
    const timeIcon=icon('<circle cx="10" cy="12" r="7"/><path d="M10 8v4l2.5 1.5M20 5v6m-3-3h6"/>'),sendIcon=icon('<path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3"/>');
    host.classList.add('discussion-view');
-   host.innerHTML='<div class="discussion-feed" data-d="feed" tabindex="0" role="region" aria-label="评论与训练视频"><div class="discussion-media"><div class="discussion-video-select"><label>训练赛视频<select data-d="watch-video" aria-label="选择训练赛视频"></select></label></div><p class="discussion-playing" data-d="media-current" role="status" hidden></p><div data-d="media"></div></div><div class="discussion-list" data-d="list"></div></div><button type="button" class="quiet-btn discussion-login" data-action="login">登录队员身份后参与讨论</button><form class="discussion-composer" data-d="form"><div class="discussion-context" data-d="context" hidden><div class="discussion-replying" data-d="reply-note" hidden></div><div class="discussion-visibility" data-d="visibility" hidden><button type="button" data-d="public" aria-pressed="true">公开</button><button type="button" data-d="privacy" aria-pressed="false">私密</button><small data-d="audience" aria-live="polite"></small></div><button type="button" class="quiet-btn" data-action="cancel" hidden>取消</button></div><div class="discussion-time-fields" id="'+host.id+'-time-fields" data-d="time-fields" hidden><label>'+(gameMode?'引用视频':'选择训练赛视频')+'<select data-d="attach-video" aria-label="评论引用的视频"></select></label><label>时间点<input data-d="time" inputmode="text" placeholder="01:25 或 85" aria-label="视频时间点"></label><button type="button" class="quiet-btn" data-d="insert-time">插入时间点</button></div><div class="discussion-mention-picker" data-d="mention-picker" hidden><div data-d="mention-options" class="discussion-mention-options" role="group" aria-label="队友候选"></div></div><p data-d="status" class="discussion-status" role="status"></p><div class="discussion-compose-row"><label><span data-d="composer-label" class="discussion-sr-only">写评论</span><div data-d="highlight" class="discussion-draft-highlight" aria-hidden="true" hidden></div><textarea data-d="text" rows="1" maxlength="800" required placeholder="写下你的观察或心得…"></textarea></label><div class="discussion-submit"><div class="discussion-tools" data-d="format-tools" role="group" aria-label="评论工具"><button type="button" class="quiet-btn discussion-icon discussion-mention-trigger" data-d="mention" aria-label="提及队友" title="提及队友" aria-expanded="false">@</button><button type="button" class="quiet-btn discussion-icon discussion-attach" data-d="attach" aria-label="添加视频时间点" title="添加视频时间点" aria-pressed="false" aria-expanded="false" aria-controls="'+host.id+'-time-fields">'+timeIcon+'</button></div><button class="primary discussion-icon" type="submit" data-d="submit" aria-label="发送评论" title="发送评论">'+sendIcon+'</button></div></div></form>';
+   host.innerHTML='<div class="discussion-feed" data-d="feed" tabindex="0" role="region" aria-label="评论与训练视频"><div class="discussion-media"><div class="discussion-video-select"><label>复盘场次<select data-d="watch-video" aria-label="选择训练赛视频"></select></label></div><p class="discussion-playing" data-d="media-current" role="status" hidden></p><div data-d="media"></div></div><div class="discussion-list" data-d="list"></div></div><button type="button" class="quiet-btn discussion-login" data-action="login">登录队员身份后参与讨论</button><form class="discussion-composer" data-d="form"><div class="discussion-context" data-d="context" hidden><div class="discussion-replying" data-d="reply-note" hidden></div><div class="discussion-visibility" data-d="visibility" hidden><button type="button" data-d="public" aria-pressed="true">公开</button><button type="button" data-d="privacy" aria-pressed="false">私密</button><small data-d="audience" aria-live="polite"></small></div><button type="button" class="quiet-btn" data-action="cancel" hidden>取消</button></div><div class="discussion-time-fields" id="'+host.id+'-time-fields" data-d="time-fields" hidden><label>'+(gameMode?'引用视频':'选择训练赛视频')+'<select data-d="attach-video" aria-label="评论引用的视频"></select></label><label>时间点<input data-d="time" inputmode="text" placeholder="01:25 或 85" aria-label="视频时间点"></label><button type="button" class="quiet-btn" data-d="insert-time">插入时间点</button></div><div class="discussion-mention-picker" data-d="mention-picker" hidden><div data-d="mention-options" class="discussion-mention-options" role="group" aria-label="队友候选"></div></div><p data-d="status" class="discussion-status" role="status"></p><div class="discussion-compose-row"><label><span data-d="composer-label" class="discussion-sr-only">写评论</span><div data-d="highlight" class="discussion-draft-highlight" aria-hidden="true" hidden></div><textarea data-d="text" rows="1" maxlength="800" required placeholder="写下你的观察…"></textarea></label><div class="discussion-submit"><div class="discussion-tools" data-d="format-tools" role="group" aria-label="评论工具"><button type="button" class="quiet-btn discussion-icon discussion-mention-trigger" data-d="mention" aria-label="提及队友" title="提及队友" aria-expanded="false">@</button><button type="button" class="quiet-btn discussion-icon discussion-attach" data-d="attach" aria-label="添加视频时间点" title="添加视频时间点" aria-pressed="false" aria-expanded="false" aria-controls="'+host.id+'-time-fields">'+timeIcon+'</button></div><button class="primary discussion-icon" type="submit" data-d="submit" aria-label="发送评论" title="发送评论">'+sendIcon+'</button></div></div></form>';
    const games=()=>gameMode?[entry]:entry.games;
-   const videos=()=>games().filter(g=>g.video);
-   const playable=()=>games().filter(g=>g.videoMeta);
+   const videos=()=>!gameMode&&entry.parts?games():games().filter(g=>g.video);
+   const part=id=>entry.parts?.findIndex(g=>g.id===id)+1||0;
+   const tag=id=>part(id)?'P'+part(id):'';
+   const gameLabel=g=>[tag(g.id),g.name,!g.video?'无录像':''].filter(Boolean).join(' · ');
+   // Route mutations to the stored thread. Only a new root chooses a destination.
+   const pathFor=c=>c?.discussionPath?'stats/'+c.discussionPath:base;
+   function postPath(nodes){
+    if(reply||editing)return pathFor(draftTarget());
+    if(gameMode||!entry.parts)return base;
+    const ids=new Set(nodes.map(r=>r.gameId));
+    const id=ids.size===1?nodes[0].gameId:ids.size===0?selected:null;
+    return id?'stats/games/'+id:base;
+   }
+   const pinned=()=>!gameMode&&draftTarget()?.discussionPath?.startsWith('games/')?draftTarget().related[0]:null;
+   function playable(){
+    const id=pinned();
+    return games().filter(g=>g.videoMeta&&(!id||g.id===id));
+   }
    const findVideo=id=>games().find(g=>g.id===id);
-   function updateOptions(){const vs=videos(),ps=playable(),signature=JSON.stringify([vs.map(g=>[g.id,g.name,g.video,g.videoMeta]),selected]);if(signature===lastOptions)return;lastOptions=signature;
-    if(!vs.some(g=>g.id===selected)){selected=vs[0]?.id||null;playRequested=false;mediaTime=0;mediaPage=findVideo(selected)?.videoMeta?.page||1;}
-    const choices=vs.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');$('[data-d="watch-video"]').innerHTML=choices;$('[data-d="watch-video"]').value=selected||'';$('.discussion-video-select').hidden=gameMode||vs.length<2;
-    const previous=$('[data-d="attach-video"]').value;$('[data-d="attach-video"]').innerHTML=ps.map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');$('[data-d="attach-video"]').value=ps.some(g=>g.id===previous)?previous:ps.some(g=>g.id===selected)?selected:ps[0]?.id||'';
+   function updateOptions(){
+    const vs=videos(),ps=playable();
+    if(!vs.some(g=>g.id===selected)){selected=(vs.find(g=>g.video)||vs[0])?.id||null;playRequested=false;mediaTime=0;mediaPage=findVideo(selected)?.videoMeta?.page||1;}
+    const signature=JSON.stringify([vs.map(g=>[g.id,g.name,g.video,g.videoMeta]),selected,pinned()]);
+    if(signature===lastOptions)return;
+    lastOptions=signature;
+    if(!gameMode&&entry.parts){
+     const target=findVideo(pinned()||selected);
+     $('[data-d="text"]').placeholder=target?'评论 '+(tag(target.id)||target.name)+'…':'写下你的观察…';
+    }
+    const choices=vs.map(g=>'<option value="'+esc(g.id)+'">'+esc(gameLabel(g))+'</option>').join('');$('[data-d="watch-video"]').innerHTML=choices;$('[data-d="watch-video"]').value=selected||'';$('.discussion-video-select').hidden=gameMode||vs.length<2;
+    const previous=$('[data-d="attach-video"]').value;$('[data-d="attach-video"]').innerHTML=ps.map(g=>'<option value="'+esc(g.id)+'">'+esc(gameLabel(g))+'</option>').join('');$('[data-d="attach-video"]').value=ps.some(g=>g.id===previous)?previous:ps.some(g=>g.id===selected)?selected:ps[0]?.id||'';
     $('.discussion-attach').hidden=!ps.length;if(!ps.length){attached=false;attachment();}
    }
    const sourceKey=g=>g?.videoMeta?JSON.stringify([g.id,g.videoMeta.key,g.videoMeta.page]):'';
@@ -126,8 +171,8 @@ const TeamDiscussion=(()=>{
     return live??r.duration??partLookup.get(r.key+':'+r.page)?.duration;
    }
    function scanTimes(){
-    const g=findVideo(selected);
-    const clip=g?.videoMeta?{gameId:g.id,key:g.videoMeta.key,page:mediaPage}:null;
+    const g=findVideo(pinned()||selected);
+    const clip=g?.videoMeta?{gameId:g.id,key:g.videoMeta.key,page:g.id===selected?mediaPage:g.videoMeta.page}:null;
     refs=DiscussionText.typedTimes(lastText,refs,mentions,clip);
     for(const r of refs){
      if(!r.typed)continue;
@@ -162,14 +207,14 @@ const TeamDiscussion=(()=>{
     if(active&&source&&VideoReview.desktop()){
      if(!review)review=VideoReview.mount(host,()=>{mediaRequested=true;media();},id=>instances.get(host.id)?.reveal(id));
      review.sync(g,mediaPage,(playRequested||mediaTime)?mediaTime:null,entry.comments);
-     $('.review-original').dataset.reviewTarget=kind+'/'+entry.id;
+     $('.review-original').dataset.reviewTarget=entry.parts?'games/'+g.id:kind+'/'+entry.id;
     }else if(review){review.destroy();review=null;}
     const next=active&&source&&!review?.local()?JSON.stringify([source,mediaTime,mediaPage,playRequested,mediaRequested]):'';
     if(next!==mediaKey){clearToggle();review?.frameChanged();mediaKey=next;clearTimeout(mediaTimer);mediaTimer=null;
      if(next){
       const page=mediaPage,seconds=mediaTime,meta=g.videoMeta;
       const wrap=document.createElement('div');wrap.className='discussion-player';
-      const link=document.createElement('a');link.href=BiliVideo.link(meta,seconds,page);link.dataset.reviewTarget=kind+'/'+entry.id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='在 B 站打开 ↗';
+      const link=document.createElement('a');link.href=BiliVideo.link(meta,seconds,page);link.dataset.reviewTarget=entry.parts?'games/'+g.id:kind+'/'+entry.id;link.target='_blank';link.rel='noopener noreferrer';link.textContent='在 B 站打开 ↗';
       const hint=document.createElement('small');hint.className='discussion-video-status';hint.setAttribute('role','status');
       const controls=document.createElement('div');controls.className='discussion-video-controls';
       const retry=document.createElement('button');retry.type='button';retry.className='team-link';retry.setAttribute('aria-label','重新加载视频');
@@ -217,14 +262,14 @@ const TeamDiscussion=(()=>{
     if(next)placeDanmakuSwitch();
     else danmakuSwitch.remove();
     if(!next&&active&&!review?.local()){$('[data-d="media"]').innerHTML=g?.video?'<p class="discussion-video-empty">这条链接可在原站观看。 <a href="'+esc(g.video)+'" target="_blank" rel="noopener noreferrer">打开视频 ↗</a></p>':'';}
-    const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video;
+    const now=$('[data-d="media-current"]');now.hidden=!playRequested||!g?.videoMeta;now.textContent=playRequested&&g?.videoMeta?'正在回看：'+g.name+' · '+BiliVideo.formatTime(mediaTime):'';$('.discussion-media').hidden=!g?.video&&$('.discussion-video-select').hidden;
    }
-   function inlineTime(ref,id,index){return '<button type="button" class="discussion-timestamp" data-action="seek" data-comment="'+id+'" data-ref="'+index+'" title="'+esc(ref.name||'视频')+' · '+esc(BiliVideo.formatTime(ref.seconds))+(!ref.available?'（视频已更换或移除）':'')+'" aria-label="回看 '+esc(ref.name||'视频')+' '+esc(BiliVideo.formatTime(ref.seconds))+'"'+(!ref.available?' disabled':'')+'>'+esc(BiliVideo.formatTime(ref.seconds))+'</button>';}
+   function inlineTime(ref,id,index){return '<button type="button" class="discussion-timestamp" data-action="seek" data-comment="'+id+'" data-ref="'+index+'" title="'+esc(ref.name||'视频')+' · '+esc(BiliVideo.formatTime(ref.seconds))+(!ref.available?'（视频已更换或移除）':'')+'" aria-label="回看 '+esc(ref.name||'视频')+' '+esc(BiliVideo.formatTime(ref.seconds))+'"'+(!ref.available?' disabled':'')+'>'+(!gameMode&&entry.parts?.length>1&&tag(ref.gameId)?tag(ref.gameId)+' · ':'')+esc(BiliVideo.formatTime(ref.seconds))+'</button>';}
    const reactions=DiscussionReactions.bind($('[data-d="list"]'),{
     viewer:()=>d.getMe()?.id,players:()=>d.getPlayers?.()||[],
     lookup:id=>entry.comments.find(c=>c.id===id),
     async save(c,body){
-     await d.api(base+'/discussion/'+c.id+'/reaction',{method:'PUT',body:JSON.stringify(body)});
+     await d.api(pathFor(c)+'/discussion/'+c.id+'/reaction',{method:'PUT',body:JSON.stringify(body)});
      if(current())await d.refresh(true);
     },
     fail:message=>d.toast(message)
@@ -234,8 +279,9 @@ const TeamDiscussion=(()=>{
     const prefix=replyTargetVisible?'<span class="discussion-reply-target">回复 <b>'+esc(c.replyTo.name)+'</b>：</span>':'';
     const copy=LiteMarkdown.render(draft.text,{anchors,prefix});
     const reactionsUI=DiscussionReactions.render(c,d.getMe()?.id);
+    const scope=!gameMode&&entry.parts&&entry.games.length&&!nested?(c.related||[]).map(id=>tag(id)||findVideo(id)?.name).filter(Boolean).join(' / ')||'训练':'';
     const buttons='<button type="button" data-action="reply" data-comment="'+c.id+'" aria-label="回复 '+esc(c.name)+'">回复</button>'+reactionsUI.trigger+(mine?'<button type="button" data-action="edit" data-comment="'+c.id+'">编辑</button><button type="button" data-action="delete" data-comment="'+c.id+'">'+(confirmDelete===c.id?'确认删除':'删除')+'</button>':'');
-    return '<article class="discussion-message'+(nested?' is-reply':'')+'" data-message="'+c.id+'"><div class="discussion-message-main"><header>'+avatar(c)+'<strong>'+esc(c.name)+'</strong><small>#'+c.number+(mine?' · 我':'')+'</small>'+(c.privateAudience?'<small class="discussion-private" title="'+esc(audienceNames(c.privateAudience))+'可见">私密</small>':'')+'</header><div class="discussion-copy light-markdown">'+copy+'</div><div class="discussion-message-actions"><time>'+esc(date(c.created||c.at))+(c.at>(c.created||c.at)?' · 已编辑':'')+'</time>'+buttons+'</div>'+reactionsUI.bar+'</div></article>';
+    return '<article class="discussion-message'+(nested?' is-reply':'')+'" data-message="'+c.id+'"><div class="discussion-message-main"><header>'+avatar(c)+'<strong>'+esc(c.name)+'</strong><small>#'+c.number+(mine?' · 我':'')+'</small>'+(scope?'<small class="review-scope">'+esc(scope)+'</small>':'')+(c.privateAudience?'<small class="discussion-private" title="'+esc(audienceNames(c.privateAudience))+'可见">私密</small>':'')+'</header><div class="discussion-copy light-markdown">'+copy+'</div><div class="discussion-message-actions"><time>'+esc(date(c.created||c.at))+(c.at>(c.created||c.at)?' · 已编辑':'')+'</time>'+buttons+'</div>'+reactionsUI.bar+'</div></article>';
    }
    function list(){
     const container=$('[data-d="list"]');
@@ -291,9 +337,9 @@ const TeamDiscussion=(()=>{
     button.onclick=()=>{limitToMentions=mode==='privacy';privacyControls();};
    }
    function composer(){const me=d.getMe();$('[data-d="form"]').hidden=!me;$('[data-action="login"]').hidden=!!me;$('[data-d="submit"]').disabled=pending;const sendLabel=pending?'正在发送…':editing?'保存修改':reply?'发送回复':'发送评论';$('[data-d="submit"]').setAttribute('aria-label',sendLabel);$('[data-d="submit"]').title=sendLabel;$('[data-d="submit"]').setAttribute('aria-busy',String(pending));$('[data-action="cancel"]').hidden=!reply&&!editing;mentionPicker();const target=entry.comments.find(c=>c.id===reply);$('[data-d="reply-note"]').hidden=!target;$('[data-d="reply-note"]').textContent=target?'回复 '+target.name+' 的评论':'';$('[data-d="composer-label"]').textContent=editing?'编辑我的评论':reply?'补充你的观点':'写评论';privacyControls();}
-   function reset(){markdownEditor.close();reply=editing=null;initialAudience=null;limitToMentions=false;attached=false;refs=[];mentions=[];mentionRange=null;mentionOpen=false;lastText='';caret=null;mentionPicker();$('[data-d="text"]').value='';$('[data-d="time"]').value='';attachment();$('[data-d="status"]').textContent='';resize();composer();}
-   function seek(ref){if(!ref?.available){d.toast('这个时间点关联的视频已更换或移除。');return;}if(!gameMode&&d.openGameTime){d.openGameTime(ref);return;}selected=ref.gameId;mediaRequested=true;playRequested=true;mediaTime=ref.seconds;mediaPage=ref.page;watchedKey=sourceKey(findVideo(selected));updateOptions();mediaKey='';media();review?.showVideo(mediaTime);const target=$('.discussion-media'),reduced=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches;target.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'});if(!reduced)target.animate?.([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:260,easing:'ease-out'});}
-   async function mutate(path,options){if(pending)return null;pending=true;if(current()){composer();$('[data-d="status"]').textContent='';}try{const result=await d.api(path,options);if(current()&&result.comments)entry.comments=result.comments;await d.refresh(true);return result;}catch(error){if(current())$('[data-d="status"]').textContent=error.message;d.toast(error.message);return null;}finally{pending=false;if(current()){composer();list();}}}
+   function reset(){markdownEditor.close();reply=editing=null;initialAudience=null;limitToMentions=false;attached=false;refs=[];mentions=[];mentionRange=null;mentionOpen=false;lastText='';caret=null;mentionPicker();$('[data-d="text"]').value='';$('[data-d="time"]').value='';updateOptions();attachment();$('[data-d="status"]').textContent='';resize();composer();}
+   function seek(ref){if(!ref?.available){d.toast('这个时间点关联的视频已更换或移除。');return;}if(gameMode&&ref.gameId!==entry.id&&d.openGameTime){d.openGameTime(ref);return;}selected=ref.gameId;mediaRequested=true;playRequested=true;mediaTime=ref.seconds;mediaPage=ref.page;watchedKey=sourceKey(findVideo(selected));updateOptions();mediaKey='';media();review?.showVideo(mediaTime);const target=$('.discussion-media'),reduced=typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches;target.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'});if(!reduced)target.animate?.([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:260,easing:'ease-out'});}
+   async function mutate(path,options){if(pending)return null;pending=true;if(current()){composer();$('[data-d="status"]').textContent='';}try{const result=await d.api(path,options);if(current()&&result.comments&&!entry.parts)entry.comments=result.comments;await d.refresh(true);return result;}catch(error){if(current())$('[data-d="status"]').textContent=error.message;d.toast(error.message);return null;}finally{pending=false;if(current()){composer();list();}}}
    function syncText(){const value=$('[data-d="text"]').value;refs=DiscussionText.rebase(lastText,value,refs);mentions=DiscussionText.rebase(lastText,value,mentions);lastText=value;if(current()&&active&&owner===d.getMe()?.id)scanTimes();resize();}
    function insertTime(focus=true){if(linkedTimes().length>=20){d.toast('每条评论最多插入 20 个时间节点。');return false;}const seconds=BiliVideo.parseTime($('[data-d="time"]').value),g=findVideo($('[data-d="attach-video"]').value);
     if(seconds===null||!g?.videoMeta){$('[data-d="status"]').textContent='请选择视频并输入有效时间，如 01:25。';return false;}
@@ -323,7 +369,13 @@ const TeamDiscussion=(()=>{
     const draft=DiscussionText.trim(lastText,linkedTimes());
     if($('[data-d="submit"]').disabled)return;
     const scope=limitToMentions&&keepAudience()?{}:{private:limitToMentions};
-    const body={expectedPlayer:d.getMe().id,expectedAudience:initialAudience,...scope,text:draft.text,mentions:DiscussionText.trim(lastText,mentions).refs.map(({player,start,end})=>({player,start,end})),videoRefs:draft.refs.map(({gameId,key,seconds,page,start,end})=>({gameId,key,seconds,page,start,end})),...(!editing?{parentId:reply}:{} )};const result=await mutate(base+'/discussion'+(editing?'/'+editing:''),{method:editing?'PUT':'POST',body:JSON.stringify(body)});if(result){if(current()){reset();list();review?.sent();}else drafts.delete(key);d.toast('评论已保存到讨论区。');}
+    const body={expectedPlayer:d.getMe().id,expectedAudience:initialAudience,...scope,text:draft.text,mentions:DiscussionText.trim(lastText,mentions).refs.map(({player,start,end})=>({player,start,end})),videoRefs:draft.refs.map(({gameId,key,seconds,page,start,end})=>({gameId,key,seconds,page,start,end})),...(!editing?{parentId:reply}:{} )};
+    const destination=postPath(draft.refs);
+    if(reply&&destination.startsWith('stats/trainings/')&&entry.parts&&!draft.refs.length){
+     const gameId=gameMode?entry.id:selected;
+     if(gameId)body.reviewGameId=gameId;
+    }
+    const result=await mutate(destination+'/discussion'+(editing?'/'+editing:''),{method:editing?'PUT':'POST',body:JSON.stringify(body)});if(result){if(current()){reset();list();review?.sent();}else drafts.delete(key);d.toast('评论已保存到讨论区。');}
    };
    $('[data-d="insert-time"]').onclick=()=>insertTime();
    // Buttons must not blur an active draft while iOS animates its keyboard.
@@ -351,8 +403,9 @@ const TeamDiscussion=(()=>{
     const input=$('[data-d="text"]'),time=$('[data-d="time"]'),picker=$('[data-d="attach-video"]');
     if(attached){
      caret={start:input.selectionStart??input.value.length,end:input.selectionEnd??input.value.length};
-     const current=review?.currentTime();
-     if(current!=null)picker.value=selected;
+     const current=pinned()&&pinned()!==selected?null:review?.currentTime();
+     if(pinned())picker.value=pinned();
+     else if(findVideo(selected)?.videoMeta)picker.value=selected;
      const g=findVideo(picker.value)||findVideo(selected);
      if(g)attachmentKey=sourceKey(g);
      time.value=current!=null?BiliVideo.formatTime(current):'';
@@ -360,13 +413,20 @@ const TeamDiscussion=(()=>{
     attachment();(attached?time:input).focus({preventScroll:true});
    };
    $('[data-d="attach-video"]').onchange=event=>{attachmentKey=sourceKey(findVideo(event.target.value));$('[data-d="time"]').value='';};
-   $('[data-d="watch-video"]').onchange=event=>{selected=event.target.value;mediaRequested=false;playRequested=false;mediaTime=0;mediaPage=findVideo(selected)?.videoMeta?.page||1;media();};
+   function selectGame(id){
+    if(selected===id)return;
+    selected=id;mediaRequested=false;playRequested=false;mediaTime=0;mediaPage=findVideo(id)?.videoMeta?.page||1;
+    attached=false;attachment();updateOptions();media();
+   }
+   $('[data-d="watch-video"]').onchange=event=>selectGame(event.target.value);
    const markdownEditor=MarkdownEditor.mount($('[data-d="text"]'),{inline:true,toggleHost:$('[data-d="format-tools"]'),overlay:$('[data-d="highlight"]'),labelElement:$('[data-d="composer-label"]'),onOpen(){if($('[data-d="time-fields"]').contains(document.activeElement))$('[data-d="text"]').focus({preventScroll:true});host.classList.add('has-format-panel');mentionOpen=false;mentionPicker();attached=false;attachment();},onClose(){host.classList.remove('has-format-panel');},canLink(range){const start=DiscussionText.cp($('[data-d="text"]').value.slice(0,range.start)).length,end=DiscussionText.cp($('[data-d="text"]').value.slice(0,range.end)).length;return ![...linkedTimes(),...mentions].some(r=>r.start<end&&r.end>start);},onEdit(before,changes,next){let value=before;for(const change of changes){refs=DiscussionText.replace(value,refs,change.from,change.to,change.text);mentions=DiscussionText.replace(value,mentions,change.from,change.to,change.text);value=value.slice(0,change.from)+change.text+value.slice(change.to);}lastText=next;caret=null;}});
    host.onclick=async event=>{const button=event.target.closest('[data-action]');if(!button)return;const action=button.dataset.action,c=entry.comments.find(c=>c.id===Number(button.dataset.comment));if(action==='login'){review?.exit();d.login();return;}if(action==='cancel'){reset();return;}if(action==='seek'){if(c){const ref=DiscussionText.draft(c,BiliVideo.formatTime).refs[Number(button.dataset.ref)];if(ref)seek(ref);}return;}if(!d.getMe()){d.login();return;}if(pending||!c)return;
-    if(action==='reply'||action==='edit'){markdownEditor.close();reply=action==='reply'?c.id:null;editing=action==='edit'?c.id:null;initialAudience=c.privateAudience||null;limitToMentions=!!(editing&&initialAudience);const draft=editing?DiscussionText.draft(c,BiliVideo.formatTime):{text:'',refs:[]};$('[data-d="text"]').value=lastText=draft.text;refs=draft.refs;mentions=draft.mentions||[];mentionOpen=false;mentionPicker();caret=null;attached=false;attachment();resize();composer();$('[data-d="text"]').focus({preventScroll:true});return;}
-    if(action==='delete'){if(confirmDelete!==c.id){confirmDelete=c.id;list();return;}confirmDelete=null;const result=await mutate(base+'/discussion/'+c.id,{method:'DELETE'});if(result&&current()&&(editing===c.id||reply===c.id))reset();return;}
+    if(action==='reply'||action==='edit'){
+     if(!gameMode&&c.related?.length===1&&findVideo(c.related[0]))selectGame(c.related[0]);
+     markdownEditor.close();reply=action==='reply'?c.id:null;editing=action==='edit'?c.id:null;initialAudience=c.privateAudience||null;limitToMentions=!!(editing&&initialAudience);const draft=editing?DiscussionText.draft(c,BiliVideo.formatTime):{text:'',refs:[]};$('[data-d="text"]').value=lastText=draft.text;refs=draft.refs;mentions=draft.mentions||[];mentionOpen=false;mentionPicker();caret=null;attached=false;updateOptions();attachment();resize();composer();$('[data-d="text"]').focus({preventScroll:true});return;}
+    if(action==='delete'){if(confirmDelete!==c.id){confirmDelete=c.id;list();return;}confirmDelete=null;const result=await mutate(pathFor(c)+'/discussion/'+c.id,{method:'DELETE'});if(result&&current()&&(editing===c.id||reply===c.id))reset();return;}
    };
-   return{key,instanceToken:token,positionMentions,fitReview,seek,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'var(--selection)'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,initialAudience,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){reactions.close();markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible){markdownEditor.close();reactions.close();}updateOptions();if(saved){reply=saved.reply;editing=saved.editing;initialAudience=saved.initialAudience;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
+   return{key,instanceToken:token,positionMentions,fitReview,seek,reveal(id){const target=$('[data-message="'+Number(id)+'"]');if(!target)return;const details=target.closest('details');if(details)details.open=true;target.scrollIntoView({block:'center',behavior:'smooth'});target.animate?.([{backgroundColor:'var(--selection)'},{backgroundColor:'transparent'}],{duration:1600});},snapshot(){syncText();return{text:lastText,selected,refs:refs.map(r=>({...r})),mentions:mentions.map(r=>({...r})),reply,editing,initialAudience,limitToMentions,attached,time:$('[data-d="time"]').value,videoId:$('[data-d="attach-video"]').value,attachmentKey,caret};},stop(){reactions.close();markdownEditor.close();clearTimeout(mediaTimer);active=false;playRequested=false;media();},update(next,visible){entry=next;active=visible;if(!visible){markdownEditor.close();reactions.close();}if(saved){selected=saved.selected;mediaPage=findVideo(selected)?.videoMeta?.page||1;reply=saved.reply;editing=saved.editing;}updateOptions();if(saved){initialAudience=saved.initialAudience;limitToMentions=!!saved.limitToMentions;attached=saved.attached&&playable().some(g=>g.id===saved.videoId);attachmentKey=saved.attachmentKey;$('[data-d="text"]').value=lastText=saved.text;refs=saved.refs||[];mentions=saved.mentions||[];caret=saved.caret;attachment();$('[data-d="time"]').value=saved.time;if(attached)$('[data-d="attach-video"]').value=saved.videoId;saved=null;}media();composer();if(active)resize();list();}};
   }
   return{render,syncUnread,seek(host,ref){instances.get(host.id)?.seek(ref);},reveal(host,id){instances.get(host.id)?.reveal(id);},stop(host){instances.get(host.id)?.stop();},reset(){for(const [id,view] of instances){view.stop();document.getElementById(id)?.replaceChildren();}instances.clear();drafts.clear();}};
  }

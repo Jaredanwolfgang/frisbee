@@ -223,14 +223,54 @@ const TeamMetrics=(()=>{
   entries.sort((a,b)=>b.date.localeCompare(a.date));
   return {entries,training,game};
  }
+ // Build both views from the viewer-filtered snapshot. Keep the original
+ // endpoint on each comment, including old training threads with video refs.
+ function trainingReview(training,game=null){
+  const games=training.games.slice().sort((a,b)=>a.created-b.created);
+  const parts=games.filter(g=>g.video);
+  const scopes=new Map(),threads=new Map(),comments=new Map();
+  for(const c of training.comments){
+   const refs=c.videoRefs?.length?c.videoRefs:c.video?[c.video]:[];
+   const targets=refs.length?[...new Set(refs.map(r=>r.gameId))]:c.reviewGameId?[c.reviewGameId]:[];
+   scopes.set(c.id,targets);
+   const root=c.parentId||c.id;
+   if(!threads.has(root))threads.set(root,new Set());
+   for(const id of targets)threads.get(root).add(id);
+  }
+  for(const c of training.comments){
+   const own=scopes.get(c.id),root=scopes.get(c.parentId)||[];
+   const related=own.length?own:root;
+   // Always include the root of a visible reply. A legacy general thread
+   // remains visible to all games, without giving credit for every game.
+   if(game&&related.length&&!related.includes(game.id)&&!root.includes(game.id)
+      &&(c.parentId||!threads.get(c.id).has(game.id)))continue;
+   comments.set(c.id,{...c,discussionPath:'trainings/'+training.id,related});
+  }
+  for(const g of game?[game]:games){
+   for(const c of g.comments){
+    comments.set(c.id,{...c,discussionPath:'games/'+g.id,related:[g.id]});
+   }
+  }
+  const list=[...comments.values()].sort((a,b)=>a.created-b.created||a.id-b.id);
+  return {...(game||training),games,parts,comments:list};
+ }
  function pending(data,p,today,attendance){
-  const games=data.games.concat(data.trainings.flatMap(t=>t.games)).filter(g=>g.status==='finished'&&
-    (!g.heldOn||g.heldOn<=today)&&participates(g,p.id)).map(entry=>({kind:'game',entry}));
-  const trainings=attendance.list.filter(t=>t.attendees.includes(p.id)).map(entry=>({kind:'training',entry}));
-  return games.concat(trainings).filter(({entry,kind})=>!entry.comments.some(c=>c.player===p.id&&!c.deleted&&
-    (kind==='game'||c.parentId==null))).sort((a,b)=>(b.entry.heldOn||'').localeCompare(a.entry.heldOn||'')||b.entry.created-a.entry.created);
+  const due=g=>g.status==='finished'&&(!g.heldOn||g.heldOn<=today)&&participates(g,p.id);
+  const mine=c=>c.player===p.id&&!c.deleted;
+  const tasks=data.games.filter(g=>due(g)&&!g.comments.some(mine)).map(entry=>({kind:'game',entry}));
+  const attended=new Set(attendance.list.filter(t=>t.attendees.includes(p.id)).map(t=>t.id));
+  for(const t of data.trainings){
+   if(t.status==='cancelled')continue;
+   const games=t.games.filter(due);
+   if(games.length){
+    const discussed=new Set(trainingReview(t).comments.filter(mine).flatMap(c=>c.related));
+    for(const entry of games)if(!discussed.has(entry.id))tasks.push({kind:'game',entry});
+   }
+   if((attended.has(t.id)||games.length)&&!t.hasReflection)tasks.push({kind:'training',entry:t});
+  }
+  return tasks.sort((a,b)=>(b.entry.heldOn||'').localeCompare(a.entry.heldOn||'')||b.entry.created-a.entry.created);
  }
  function personal(data,p,today,practice=false){const source=practice?data.trainings.flatMap(t=>t.games):data.games;const games=gamesByDate(source.filter(g=>participates(g,p.id))),finished=games.filter(g=>g.status==='finished');return{games,finished,totals:tally(finished,p.id),attendance:attendance(data.trainings,p,today)};}
- return{badge,participation,schedule,pending,zero,groupPoints,faultOf,rates,summarize,profile,gamesByDate,pointStart,sideOf,score,formalScore,participates,tally,eligible,attendance,personal};
+ return{badge,participation,schedule,trainingReview,pending,zero,groupPoints,faultOf,rates,summarize,profile,gamesByDate,pointStart,sideOf,score,formalScore,participates,tally,eligible,attendance,personal};
 })();
 if(typeof module!=='undefined')module.exports=TeamMetrics;

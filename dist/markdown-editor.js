@@ -21,7 +21,7 @@ const MarkdownEditor=(()=>{
   function reveal(field){if(!panel.getBoundingClientRect)return;const bounds=panel.getBoundingClientRect(),rect=field.getBoundingClientRect();if(rect.bottom>bounds.bottom-8)panel.scrollTop+=rect.bottom-bounds.bottom+8;else if(rect.top<bounds.top+8)panel.scrollTop-=bounds.top+8-rect.top;}
   function position(){if(panel.hidden||!host.getBoundingClientRect)return;if(d.inline){if(!$('.md-link-fields').hidden)reveal($('[data-md-url]'));return;}const hostRect=host.getBoundingClientRect(),field=wrapper.getBoundingClientRect(),width=Math.min(420,hostRect.width-16);panel.style.bottom=Math.max(0,hostRect.bottom-field.top+6)+'px';panel.style.width=width+'px';panel.style.left=Math.max(8,Math.min(hostRect.width-width-8,field.right-hostRect.left-width))+'px';panel.style.right='auto';}
   function close(restoreFocus=false){if(restoreFocus&&panel.contains(document.activeElement))input.focus({preventScroll:true});panel.hidden=true;editors.delete(control);host.classList.remove('is-linking');toggle.setAttribute('aria-expanded','false');if(![...host.querySelectorAll('.md-format-panel')].some(el=>!el.hidden))host.classList.remove('is-formatting');d.onClose?.();}
-  const control={close,position,contains:target=>panel.contains(target)||wrapper.contains(target)||toggle.contains(target)};
+  const control={close,position,contains:target=>panel.contains(target)||wrapper.contains(target)||toggle.contains(target)||d.toolbarHost?.contains(target)};
   function apply(change){if(input.disabled||input.readOnly)return;const before=input.value,changes=[...change.changes].sort((a,b)=>b.from-a.from||b.to-a.to);let value=before;for(const c of changes)value=value.slice(0,c.from)+c.text+value.slice(c.to);if(input.maxLength>0&&value.length>input.maxLength){status.textContent='内容已达到长度限制，请精简后再添加格式。';return;}
    d.onEdit?.(before,changes,value);input.value=value;input.setSelectionRange?.(change.start,change.end);close();input.dispatchEvent(new document.defaultView.Event('input',{bubbles:true}));input.focus({preventScroll:true});
   }
@@ -29,6 +29,23 @@ const MarkdownEditor=(()=>{
   panel.onpointerdown=event=>{if(event.target.closest('[data-md]'))event.preventDefault();};
   panel.onclick=event=>{const button=event.target.closest('[data-md]');if(!button)return;const range=selection||{start:input.value.length,end:input.value.length};if(button.dataset.md==='link'){if(d.canLink?.(range)===false){status.textContent='@ 队友和视频节点已可点击，请选择其他文字添加链接。';return;}$('.md-link-fields').hidden=false;host.classList.add('is-linking');$('[data-md-label]').value=input.value.slice(range.start,range.end);$('[data-md-url]').value='';status.textContent='填写网页链接，不上传文件。';position();$('[data-md-url]').focus({preventScroll:true});return;}apply(edits(input.value,range.start,range.end,button.dataset.md));};
   $('[data-md-insert]').onclick=()=>{const href=LiteMarkdown.url($('[data-md-url]').value.trim());if(!href){status.textContent='请填写有效的 http:// 或 https:// 网页地址。';return;}const range=selection||{start:input.value.length,end:input.value.length};if(d.canLink?.(range)===false){status.textContent='请选择普通文字添加链接。';return;}const label=($('[data-md-label]').value||'查看链接').replace(/[\[\]\n]/g,' '),chunk='['+label+']('+href.replace(/\(/g,'%28').replace(/\)/g,'%29')+')';apply({changes:[{from:range.start,to:range.end,text:chunk}],start:range.start+chunk.length,end:range.start+chunk.length});};
+  // Long-form editors can expose the same formatting commands directly.
+  if(d.toolbarHost){
+   toggle.remove();
+   panel.querySelector('.md-format-actions').remove();
+   d.toolbarHost.after(panel);
+   d.toolbarHost.addEventListener('pointerdown',panel.onpointerdown);
+   d.toolbarHost.addEventListener('click',event=>{
+    const button=event.target.closest('[data-md]');
+    if(!button||input.disabled||input.readOnly)return;
+    remember();
+    if(button.dataset.md==='link'){
+     if(!panel.hidden){close(true);return;}
+     editors.add(control);panel.hidden=false;host.classList.add('is-formatting');
+    }
+    panel.onclick(event);
+   });
+  }
   input.addEventListener('input',close);
   for(const event of ['select','keyup','pointerup'])input.addEventListener(event,remember);
   host.addEventListener('keydown',event=>{if(event.key==='Enter'&&!panel.hidden&&event.target.closest('.md-link-fields')){event.preventDefault();$('[data-md-insert]').onclick();}if(event.key==='Escape'&&!panel.hidden){event.preventDefault();event.stopPropagation();close();input.focus({preventScroll:true});}});

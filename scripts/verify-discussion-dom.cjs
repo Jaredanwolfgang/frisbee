@@ -75,7 +75,7 @@ async function verifyStartup(){
  const errors=[];let poll;let inboxRows=[];let signedOut=false,editor=false;
  const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false,afterDialogClose:fn=>fn()},bindTap:(el,fn)=>el.onclick=fn};
  require('./team-page-history.cjs')(cx);
- cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','reactions.js','discussion.js','drill-journal.js','team-metrics.js','participation-calendar.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
+ cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','reactions.js','discussion.js','drill-journal.js','team-metrics.js','participation-calendar.js','team-hub.js','team-messages.js','reflections.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
  cx.stats.init({api:async(path,options)=>{
   if(path==='stats/logout'){signedOut=true;return{me:null};}
   if(signedOut)throw new Error('offline after logout');
@@ -117,8 +117,8 @@ async function verifyStartup(){
  doc.querySelector('#training-tab-comments').click();
  assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'entering discussion clears its dot');
  assert.equal(doc.querySelector('#training-page').hidden,false);
- assert.equal(doc.querySelector('#training-discussion iframe'),null);
- assert(doc.querySelector('#training-discussion .discussion-attach').hidden);
+ assert(doc.querySelector('#training-discussion iframe'));
+ assert(!doc.querySelector('#training-discussion .discussion-attach').hidden);
  assert(doc.querySelector('#team-overview').hidden);
  assert.equal(doc.querySelector('#training-page').tagName,'SECTION');
  assert.equal(win.location.hash,'#team/trainings/fixture-training/comments');
@@ -127,7 +127,7 @@ async function verifyStartup(){
  doc.querySelector('#training-tab-games').click();
  assert.equal(doc.querySelector('#training-discussion iframe'),null);
  doc.querySelector('#training-games [data-stats-game]').click();
- assert(doc.querySelector('#stats-tab-comments').classList.contains('has-unread'),'match discussion has a separate unread dot');
+ assert(!doc.querySelector('#stats-tab-comments').classList.contains('has-unread'),'reading the shared discussion clears the same match messages');
  doc.querySelector('#stats-game-video-link').click();
  assert(!doc.querySelector('#stats-tab-comments').classList.contains('has-unread'));
  assert(doc.querySelector('#game-discussion iframe'));
@@ -194,7 +194,7 @@ async function verifyStartup(){
  calendar.close();
  // Only missing entries appear, with internal scroll retained on refresh.
  win.HTMLElement.prototype.getBoundingClientRect=function(){const i=this.parentElement?.dataset.teamFeed?[...this.parentElement.children].indexOf(this):0;return{top:i*60,bottom:(i+1)*60,left:0,right:390,width:390,height:60};};
- state.me.joinedOn=null;state.players[0].joinedOn=null;state.games=[];state.trainings=Array.from({length:8},(_,i)=>({...t,id:'past-'+i,name:'历史训练'+i,heldOn:'2026-10-'+String(i+1).padStart(2,'0'),attendees:[1],comments:i<2?[{id:800+i,player:1,text:'已写心得',deleted:false,parentId:null,created:stamp,at:stamp}]:[]}));state.revision++;
+ state.me.joinedOn=null;state.players[0].joinedOn=null;state.games=[];state.trainings=Array.from({length:8},(_,i)=>({...t,id:'past-'+i,name:'历史训练'+i,heldOn:'2026-10-'+String(i+1).padStart(2,'0'),attendees:[1],hasReflection:i<2,comments:i<2?[{id:800+i,player:1,text:'已写心得',deleted:false,parentId:null,created:stamp,at:stamp}]:[]}));state.revision++;
  poll();await new Promise(setImmediate);
  for(const list of doc.querySelectorAll('[data-team-feed]')){assert.equal(list.children.length,6);assert(!list.textContent.includes('历史训练1'));list.scrollTop=120;}
  poll();await new Promise(setImmediate);for(const list of doc.querySelectorAll('[data-team-feed]'))assert.equal(list.scrollTop,120,'polling preserves record-list scroll');
@@ -509,3 +509,94 @@ async function verifySameUploadParts(){
  console.log('PASS: same-BV match edit, two scrimmages, stale lookup isolation and explicit P2 fallback.');
 }
 verifySameUploadParts().catch(error=>{console.error(error);process.exitCode=1;});
+
+async function verifyMergedReviews(){
+ const M=require('../dist/team-metrics.js');
+ const box=document.createElement('section');box.id='merged-reviews';document.body.append(box);
+ const item=(id,player=1)=>({id,player,name:'队员',text:'发言'+id,number:1,created:stamp,at:stamp});
+ const a={...video,created:1,comments:[item(60)]};
+ const b={...video,id:'game-b',name:'第二场',created:2,comments:[item(61,2)]};
+ const practice={id:'evening',games:[b,a],comments:[item(62,2)]};
+ const writes=[];
+ const view=context.discussion.init({getMe:()=>({id:1}),toast(){},refresh:async()=>{},
+  api:async(path,options)=>{writes.push([path,JSON.parse(options.body)]);return{comments:[]};}});
+ const q=sel=>box.querySelector(sel),control=key=>q('[data-d="'+key+'"]');
+ const act=(action,id)=>box.onclick({target:q('[data-action="'+action+'"][data-comment="'+id+'"]')});
+ async function submit(text){
+  control('text').value=text;control('text').oninput();
+  await control('form').onsubmit({preventDefault(){}});
+  return writes.at(-1);
+ }
+ view.render(box,'trainings',M.trainingReview(practice),true);
+ assert.equal(control('watch-video').value,a.id);
+ control('watch-video').onchange({target:{value:b.id}});
+ assert.equal((await submit('第二场复盘'))[0],'stats/games/game-b/discussion');
+ await act('reply',60);
+ assert.equal(control('watch-video').value,a.id);
+ assert.equal(control('attach-video').querySelectorAll('option').length,1);
+ const [path,reply]=await submit('补充第一场');
+ assert.equal(path,'stats/games/game-a/discussion');assert.equal(reply.parentId,60);
+ assert.equal(control('attach-video').querySelectorAll('option').length,2);
+ await act('edit',60);
+ assert.equal((await submit('修改第一场'))[0],'stats/games/game-a/discussion/60');
+ await act('reply',61);
+ assert.equal(control('watch-video').value,b.id);
+ assert.equal((await submit('补充第二场'))[0],'stats/games/game-b/discussion');
+ view.render(box,'games',M.trainingReview(practice,b),true);
+ assert(!q('[data-message="60"]'));assert(q('[data-message="62"]'));
+ await act('reply',62);
+ const [target,body]=await submit('在第二场回复训练留言');
+ assert.equal(target,'stats/trainings/evening/discussion');
+ assert.equal(body.reviewGameId,b.id);assert.equal(body.parentId,62);
+ console.log('PASS: merged comments route new posts, edits, time pickers and replies to the correct original thread.');
+}
+verifyMergedReviews().catch(error=>{console.error(error);process.exitCode=1;});
+
+async function verifyTrainingPosts(){
+ const mod=vm.runInContext(fs.readFileSync('dist/reflections.js','utf8')+'\nTrainingReflections',context);
+ const box=document.createElement('section');document.body.append(box);
+ const q=sel=>box.querySelector(sel),training={id:'test-posts'},writes=[];
+ let member=null,posts=[],loads=0,resolve;
+ const view=mod.init(box,{getMe:()=>member,toast(){},refresh:async()=>{},api:async(path,options)=>{
+  assert.equal(path,'stats/trainings/test-posts/reflections');
+  if(!options){loads++;return {posts};}
+  const body=JSON.parse(options.body);writes.push(body);
+  posts=[{...body,player:member.id,name:'小林',number:7,created:stamp,updated:stamp,photo:''}];
+  return {};
+ }});
+ await view.render(training,1);
+ assert(q('[data-post=login]'));assert.equal(loads,0);
+ member={id:1};await view.render(training,1);
+ q('[data-post=write]').click();
+ const text=q('textarea');
+ assert.equal(text.getAttribute('maxlength'),'5000');
+ text.value='我的 **训练心得** <script>alert(1)</script>';
+ await view.render(training,2);
+ assert.equal(q('textarea'),text,'polling cannot replace the draft');
+ assert.equal(q('.reflection-tools').querySelectorAll('[data-md]').length,5);
+ q('[data-post=read]').click();
+ assert(q('.reflection-writing').hidden);assert(q('.reflection-reading strong'));
+ assert(!q('.reflection-reading script'));
+ q('[data-post=read]').click();
+ assert(!q('.reflection-writing').hidden);
+ assert.equal(text.value,'我的 **训练心得** <script>alert(1)</script>');
+ q('form').onsubmit({preventDefault(){}});
+ await new Promise(setImmediate);
+ assert.equal(writes[0].expectedPlayer,1);assert.equal(writes[0].expectedUpdated,0);
+ assert(q('article strong'));assert(!q('script'));assert(q('article').textContent.includes('<script>'));
+ assert(!q('[data-post=write]'));assert(q('[data-post=edit]'));
+ q('[data-own-post] .light-markdown').click();
+ assert(q('.reflection-stage .reflection-editor'));assert(q('textarea').value.includes('我的'));
+ q('[data-post=cancel]').click();await new Promise(setImmediate);
+ assert(!q('.reflection-stage'));assert(q('[data-own-post] .light-markdown'));
+ member={id:2};await view.render(training,3);
+ assert(!q('[data-post=edit]'));assert(q('[data-post=write]'));
+ member=null;await view.render(training,4);
+ assert(q('[data-post=login]'));assert(!q('article'));
+ const late=mod.init(box,{getMe:()=>member,api:()=>new Promise(done=>{resolve=done;})});
+ member={id:1};const waiting=late.render(training,4);member=null;
+ await late.render(training,4);resolve({posts});await waiting;
+ assert(q('[data-post=login]'));assert(!q('article'),'a late response cannot leak a post after logout');
+ console.log('PASS: member-only posts, editing, safe Markdown, draft preservation, account switching and logout.');
+}
+verifyTrainingPosts().catch(error=>{console.error(error);process.exitCode=1;});
