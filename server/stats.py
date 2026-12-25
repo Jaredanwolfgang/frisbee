@@ -417,7 +417,9 @@ class StatsStore:
         if not isinstance(lines, dict) or set(lines) not in ({'offense','defense'}, {'offense','defense','third'}):
             raise StatsError(400, '请提供 A Line、B Line 名单，C Line 可选。')
         if 'third' in current and 'third' not in lines:
-            raise StatsError(409, '本场已启用 C Line，请刷新后再保存分组。')
+            # An older client submitting just A/B cannot discard an existing third roster.
+            if raw.get('removeThird') is not True or 'expectedLines' not in raw:
+                raise StatsError(409, '本场已启用 C Line，请刷新后再保存分组。')
         if not isinstance(guests, list) or len(guests) > MAX_PLAYERS:
             raise StatsError(400, '临时队员名单无效。')
         pools = {}

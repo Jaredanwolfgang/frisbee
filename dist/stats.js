@@ -63,7 +63,8 @@ const StatsUI=(()=>{
  // The legacy roster keys remain stable on the wire. The opening role is independent.
  const poolKeys={a:'offense',b:'defense',c:'third'};
  const lineName=side=>({offense:'A Line',defense:'B Line',third:'C Line'})[side];
- const poolsFor=g=>Object.keys(poolKeys).filter(k=>g?.lines?.[poolKeys[k]]?.length);
+ // An empty line is still selectable. Only this match's explicit C Line enables a third tab.
+ const poolsFor=g=>isScrimmage(g)?[]:Array.isArray(g.lines?.third)?['a','b','c']:['a','b'];
  let pointPool=null,matchType='formal',poolDrafts=null;
  function switchPointStart(side){
   if(side===pointStart)return;
@@ -203,7 +204,8 @@ const StatsUI=(()=>{
    pick.hidden=internal||!pools.length;
    pick.innerHTML=pools.map(k=>'<button type="button" data-pool="'+k+'" aria-pressed="'+(pointPool===k)+'">'+lineName(poolKeys[k])+'</button>').join('');
    if(!internal&&pools.length){
-    $('#point-setup-note').textContent=(editingPoint?'修改第 '+pointOrdinal(g,editingPoint.seq)+' 分 · ':'')+'已选 '+pointSel.size+' 人 · 从全部队员补选';
+    const hint=g.lines?.[poolKeys[pointPool]]?.length?'可从全部队员补选':'从全部队员选择';
+    $('#point-setup-note').textContent=(editingPoint?'修改第 '+pointOrdinal(g,editingPoint.seq)+' 分 · ':'')+'已选 '+pointSel.size+' 人 · '+hint;
    }
    $('#point-confirm').disabled=!editable||(internal?(!pointSides.a.size||!pointSides.b.size):!pointSel.size);$('#point-confirm').textContent=editingPoint?'保存阵容':internal?'开始这一分':'确认上场';
   }
@@ -402,6 +404,12 @@ const StatsUI=(()=>{
   const g=currentGame();
   if(!g){missingPage('games');return;}
   const editable=canEdit()&&g.status==='live'&&!busy;
+  if(pointMode&&!editingPoint&&pointPool==='c'&&!poolsFor(g).includes('c')){
+   pointPool='a';
+   pointSel=poolDrafts.a;
+   showAllPlayers=false;
+   clearChipSearch();
+  }
   const allowGuest=canEdit()&&g.status==='live'&&!isScrimmage(g);
   $('#stats-guest-open').hidden=!allowGuest;
   const guestForm=$('#stats-guest-form');
@@ -707,10 +715,15 @@ const StatsUI=(()=>{
    if(!isScrimmage(g)||lastEvent.side==='a')pointStart='defense';
    else if(lastEvent.side==='b')pointStart='offense';
   }
-  const pools=splitPoint(g)?[]:poolsFor(g);
-  pointPool=pools.includes(last?.pool)?last.pool:pools[0]||null;
+  const pools=poolsFor(g);
+  const assigned=pools.find(k=>g.lines?.[poolKeys[k]]?.length);
+  pointPool=point?(point.pool??null):pools.includes(last?.pool)?last.pool:assigned||pools[0]||null;
   poolDrafts=!point&&pointPool?Object.fromEntries(pools.map(k=>[k,new Set()])):null;
-  if(poolDrafts)pointSel=poolDrafts[pointPool];
+  if(poolDrafts){
+   // Preserve the previous lineup when no pre-game groups have members yet.
+   if(!assigned)poolDrafts[pointPool]=pointSel;
+   pointSel=poolDrafts[pointPool];
+  }
   showAllPlayers=false;$('#stats-chips').scrollTop=0;
   sel={thrower:null,receiver:null,secondary:null};
   renderGame();
@@ -728,7 +741,8 @@ const StatsUI=(()=>{
   if(!g||!pointSel.size){deps.toast('请至少选择一名上场队员。');return;}
   const line=[...pointSel],start=pointStart,body=internal?{kind:'point',sides:{a:[...pointSides.a],b:[...pointSides.b],offense:start==='offense'?'a':'b'}}:{kind:'point',line,start};
   const original=editingPoint;
-  if(!internal)body.pool=pointPool;
+  // Editing a historical point must not silently relabel an ungrouped or retired line.
+  if(!internal&&(!original||pointPool!==(original.pool??null)))body.pool=pointPool;
   if(!original){body.quick=true;body.expectedTail=g.events.at(-1)?.seq||0;}
   const path='stats/games/'+g.id+(original?'/points/'+original.seq:'/events');
   if(original)body.expected=original;
@@ -858,8 +872,11 @@ const StatsUI=(()=>{
  }
  function updateLineCounts(){
   $('#game-line-fields').classList.toggle('with-third',!!lineDraft.third);
-  $('#line-third').hidden=$('#line-member-heading').hidden=!lineDraft.third;
-  $('#line-add-third').hidden=!!lineDraft.third;
+  $('#line-third').hidden=!lineDraft.third;
+  const toggle=$('#line-add-third');
+  toggle.setAttribute('aria-expanded',String(!!lineDraft.third));
+  toggle.textContent=lineDraft.third?'− 移除 C Line':'＋ 添加分组';
+  $('#line-note').textContent=lineDraft.original.third&&!lineDraft.third?'保存后停用 C Line，保留历史阵容':'可兼组，每分单独选攻防';
   $('#line-count-c').textContent=lineDraft.third?.size||0;
   $('#line-count-o').textContent=lineDraft.offense.size;
   $('#line-count-d').textContent=lineDraft.defense.size;
@@ -881,8 +898,9 @@ const StatsUI=(()=>{
   const existing=side=>[...lineDraft[side]].filter(Number.isInteger).sort((a,b)=>a-b);
   const lines=Object.fromEntries(lineSides().map(k=>[k,existing(k)]));
   const newGuests=lineDraft.guests.map(p=>({name:p.name,number:p.number,lines:lineSides().filter(side=>lineDraft[side].has(p.id))}));
-  if(!newGuests.length&&lineSides().every(side=>JSON.stringify(lines[side])===JSON.stringify(lineDraft.original[side])))return {};
-  return {lines,newGuests,expectedLines:editingGameId?lineDraft.original:undefined};
+  const removeThird=!!lineDraft.original.third&&!lineDraft.third;
+  if(!removeThird&&!newGuests.length&&lineSides().every(side=>JSON.stringify(lines[side])===JSON.stringify(lineDraft.original[side])))return {};
+  return {lines,newGuests,expectedLines:editingGameId?lineDraft.original:undefined,removeThird:removeThird||undefined};
  }
  function bindLineForm(){
   const dialog=$('#stats-new-game-dialog');
@@ -897,7 +915,13 @@ const StatsUI=(()=>{
   $('#game-edit-lines').onclick=()=>{
    if($('#stats-new-game-form').reportValidity?.()!==false)gameStep(true);
   };
-  $('#line-add-third').onclick=()=>{if(lineDraft&&!lineDraft.third){lineDraft.third=new Set();renderLineRoster();}};
+  $('#line-add-third').onclick=()=>{
+   if(!lineDraft||busy)return;
+   // Re-enabling the column before saving restores the unsaved choices.
+   if(lineDraft.third){lineDraft.savedThird=lineDraft.third;lineDraft.third=null;}
+   else lineDraft.third=lineDraft.savedThird||new Set();
+   renderLineRoster();
+  };
   $('#line-guest-toggle').onclick=()=>guestEntry($('#line-guest-fields').hidden);
   $('#line-guest-add').onclick=addDraftGuest;
   $('#line-search').oninput=()=>{renderLineRoster();$('#line-roster').scrollTop=0;};
@@ -913,6 +937,7 @@ const StatsUI=(()=>{
    if(lineRemove){
     lineDraft.guests=lineDraft.guests.filter(p=>p.id!==lineRemove);
     for(const side of lineSides())lineDraft[side].delete(lineRemove);
+    lineDraft.savedThird?.delete(lineRemove);
     renderLineRoster();return;
    }
    const id=lineMember.startsWith('new-')?lineMember:Number(lineMember),pool=lineDraft[lineSide];
@@ -985,7 +1010,7 @@ const StatsUI=(()=>{
   $('#stats-players-btn').onclick=()=>deps.requestEdit(openPlayers);
   $('#stats-new-game').onclick=()=>deps.requestEdit(()=>{
    editingGameId=null;scrimmageTrainingId=null;$('#stats-video-field').hidden=true;$('#stats-opponent-field').hidden=false;$('#stats-game-opponent').disabled=false;
-   $('#stats-new-game-note').textContent='下一步可选 A / B Line、添加 C Line 和本场临时队员。';
+   $('#stats-new-game-note').textContent='默认 A、B 两组，下一步可添加分组和临时队员。';
    $('#stats-new-game-form').reset();
    resetLineForm();
    $('#stats-new-game-dialog').showModal();focusStatsForm('#stats-new-game-dialog','#stats-game-name');
@@ -1124,7 +1149,7 @@ const StatsUI=(()=>{
    const key=event.target.closest('[data-pool]')?.dataset.pool;
    if(!key||!pointMode||busy)return;
    pointPool=key;
-   if(poolDrafts)pointSel=poolDrafts[key];
+   if(poolDrafts)pointSel=poolDrafts[key]||(poolDrafts[key]=new Set());
    showAllPlayers=false;clearChipSearch();$('#stats-chips').scrollTop=0;
    renderGame();
   };

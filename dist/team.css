@@ -644,7 +644,11 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 #game-form-step{margin-left:auto;padding:4px 10px;border-radius:20px;color:var(--body-ink);background:var(--accent-faint);font-size:13px;font-variant-numeric:tabular-nums}
 #game-edit-lines{min-height:44px}
 #game-line-fields{--line-column:90px;display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:10px}
-#game-line-fields>.muted{font-size:13px;line-height:1.6}
+.line-options{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.line-options .muted{font-size:13px;line-height:1.5}
+#line-add-third{flex:none;border:0;background:none;color:var(--accent-ink);font-size:14px;font-weight:600;min-height:44px;padding:0 2px}
+#line-add-third[aria-expanded=true]{color:var(--muted)}
+#line-add-third:hover{text-decoration:underline;text-underline-offset:3px}
 .line-tools,#line-guest-fields{display:flex;gap:8px;align-items:center}
 #game-line-fields input{flex:1;width:0;min-width:0;min-height:44px;padding-inline:10px}
 #game-line-fields .quiet-btn{white-space:nowrap;min-height:44px;padding:7px 12px;color:var(--accent-ink)}
@@ -1032,7 +1036,6 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 .point-pools button{flex:1;min-height:42px;border:1px solid var(--line);background:var(--surface);color:var(--body-ink);border-radius:7px}
 .point-pools button[aria-pressed=true],.stats-chip.is-secondary{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
 #game-line-fields.with-third :is(.line-columns,.line-row){grid-template-columns:minmax(0,1fr) repeat(3,clamp(54px,15vw,76px))}
-#game-line-fields #line-add-third{padding-inline:6px;font-size:13px}
 .line-columns span:last-child{color:var(--accent-ink)}
 #stats-recorder .stats-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #stats-recorder .rec-btn{min-width:0;min-height:54px;padding:9px 3px}

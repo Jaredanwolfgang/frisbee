@@ -261,7 +261,10 @@
         <button type="button" class="quiet-btn" id="game-edit-lines" hidden>调整分组</button>
       </div>
       <section id="game-line-fields" aria-label="赛前分组" hidden>
-        <p class="muted">分组可兼任。每分单独选 O 开或 D 开。</p>
+        <div class="line-options">
+          <span id="line-note" class="muted">可兼组，每分单独选攻防</span>
+          <button type="button" id="line-add-third" aria-controls="line-third line-roster" aria-expanded="false">＋ 添加分组</button>
+        </div>
         <div class="line-tools">
           <input id="line-search" type="search" aria-label="搜索盘名或号码" placeholder="搜索盘名或号码" autocomplete="off">
           <button type="button" class="quiet-btn" id="line-guest-toggle" aria-controls="line-guest-fields" aria-expanded="false">＋ 临时队员</button>
@@ -273,7 +276,7 @@
         </div>
         <p id="line-error" role="alert" hidden></p>
         <div class="line-columns" aria-live="polite">
-          <span><button type="button" class="quiet-btn" id="line-add-third">＋ C Line</button><span id="line-member-heading" hidden>队员</span></span>
+          <span>队员</span>
           <span>A Line <b id="line-count-o">0</b></span><span>B Line <b id="line-count-d">0</b></span><span id="line-third" hidden>C Line <b id="line-count-c">0</b></span>
         </div>
         <div id="line-roster" role="group" aria-label="本场队员"></div>

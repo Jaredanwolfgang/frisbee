@@ -54,6 +54,29 @@ class SidelineTest(unittest.TestCase):
         self.assertEqual(self.request('DELETE',base+'/events')[1]['removed'],edited)
         self.event(game,'goal',None,b,**quick)
 
+    def test_optional_third_line_is_scoped_to_one_match(self):
+        a = self.player('队员甲', 1)
+        ab = {'offense':[a], 'defense':[]}
+        abc = dict(ab, third=[a])
+        game = self.request('POST', '/api/stats/games', {'name':'普通场', 'lines':ab})[1]['game']
+        self.assertEqual(game['lines'], ab)
+        gid = game['id']
+        url = '/api/stats/games/' + gid
+        self.assertEqual(self.request('PUT', url, {'lines':abc, 'expectedLines':ab})[1]['game']['lines'], abc)
+        point = self.event(gid, 'point', None, line=[a], start='offense', pool='c')['event']
+        other = self.request('POST', '/api/stats/games', {'name':'下一场'})[1]['game']
+        self.assertEqual(other['lines'], {'offense':[], 'defense':[]})
+        self.assertEqual(self.request('PUT', url, {'lines':ab, 'expectedLines':abc})[0], 409)
+        remove = {'lines':ab, 'removeThird':True}
+        self.assertEqual(self.request('PUT', url, remove)[0], 409)
+        self.assertEqual(self.request('PUT', url, dict(remove, expectedLines=ab))[0], 409)
+        updated = self.request('PUT', url, dict(remove, expectedLines=abc))[1]['game']
+        self.assertEqual(updated['lines'], ab)
+        self.assertEqual(updated['events'], [point])
+        self.event(gid, 'point', None, line=[a], start='offense', pool='c', expect=400)
+        saved = self.request('PUT', url+'/points/1', {'expected':point, 'line':[a], 'start':'defense'})[1]
+        self.assertEqual(saved['event']['pool'], 'c')
+
     def test_scrimmage_sides_and_third_line(self):
         a,b,c,d = [self.player('队员'+str(i),i) for i in range(4)]
         tid = self.request('POST','/api/stats/trainings',{'name':'训练'})[1]['training']['id']

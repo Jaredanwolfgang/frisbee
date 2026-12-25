@@ -54,7 +54,12 @@ const click=s=>{const el=$(s);assert(el,'missing '+s);assert(!el.disabled,'disab
 (async()=>{
  cx.stats.init({api,toast:t=>toasts.push(t),canEdit:()=>true,toggleEdit(){},openTeam(){},requestEdit:f=>f?.(),getDrills:()=>catalog});await tick();
  win.scrollTo(0,620);
- click('[data-stats-game="formal"]');click('#rec-point');click('[data-stats-chip="1"]');
+ click('[data-stats-game="formal"]');click('#rec-point');
+ const lineTabs=()=>[...doc.querySelectorAll('#point-pools [data-pool]')].map(b=>b.dataset.pool);
+ assert.deepEqual(lineTabs(),['a','b'],'empty match still offers both default Lines');
+ click('[data-pool="b"]');click('[data-stats-chip="2"]');click('[data-pool="a"]');
+ assert.equal($('[data-stats-chip="2"]').getAttribute('aria-pressed'),'false');
+ click('[data-stats-chip="1"]');
  assert.equal(win.scrollY,0);
  click('#stats-guest-open');assert(!$('#stats-guest-form').hidden);
  $('#stats-guest-name').value='小飞';$('#stats-guest-number').value='';
@@ -161,7 +166,13 @@ async function verifyLinePools(){
  const before=calls.length;await submit();
  assert.equal(calls.length,before,'step one does not create a partial game');
  assert(!$('#game-line-fields').hidden);
- assert($('#line-third').hidden);click('#line-add-third');assert(!$('#line-third').hidden);pick(4,'third');
+ const columns=()=>[...doc.querySelectorAll('.line-row:first-child [data-line-side]')].map(b=>b.dataset.lineSide);
+ assert.deepEqual(columns(),['offense','defense']);
+ assert($('#line-third').hidden);assert(!$('.line-columns button'));
+ click('#line-add-third');assert(!$('#line-third').hidden);pick(4,'third');
+ assert.deepEqual(columns(),['offense','defense','third']);
+ click('#line-add-third');assert.deepEqual(columns(),['offense','defense']);
+ click('#line-add-third');assert.equal($('#line-count-c').textContent,'1','undoing removal keeps the draft');
  pick(1,'offense');pick(2,'defense');pick(2,'offense');
  click('#line-guest-toggle');$('#line-guest-name').value='外援一';$('#line-guest-number').value='0';
  click('#line-guest-add');pick('new-1','offense');
@@ -193,5 +204,12 @@ async function verifyLinePools(){
  assert.deepEqual([...$('#stats-event-log').querySelectorAll('#stats-event-log summary .play-tag')].map(e=>e.textContent),['SA','A','G']);
  click('#rec-edit-point');click('#point-offense');
  assert.equal($(chip(3)).getAttribute('aria-pressed'),'true','editing an existing point keeps its lineup');
+ click('#point-cancel');click('#stats-new-game');
+ $('#stats-game-date').value='2026-12-20';await submit();
+ assert.deepEqual(columns(),['offense','defense'],'the next game must never inherit C Line');
+ assert($('#line-third').hidden);
+ pick(1,'offense');await submit();await tick();
+ assert.deepEqual(calls.filter(c=>c.path==='stats/games'&&c.method==='POST').at(-1).body.lines,{offense:[1],defense:[]});
+ assert($('[data-pool="b"]')&&!$('[data-pool="c"]'),'a blank B is available, C must be requested');
  console.log('PASS: pregame A/B/C pools, independent O/D, explicit SA and shared T, temporary players, return to step one, cross-line picks and per-point edits.');
 }
