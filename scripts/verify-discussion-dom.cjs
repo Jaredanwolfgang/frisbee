@@ -151,6 +151,20 @@ async function verifyStartup(){
  assert(!doc.querySelector('[data-team-scope]'));
  doc.querySelector('[data-dial="training"]').click();assert(doc.querySelector('#participation-detail').open);
  assert.equal(doc.querySelectorAll('[data-history=training]').length,2);doc.querySelector('#participation-detail').close();
+ // Only G and A have percentile data. Missing axes must not be plotted as zero.
+ const oldEvents=Array.from({length:10},(_,i)=>[
+  {kind:'point',seq:2*i+1,line:[1,2,3],start:'offense'},
+  {kind:'goal',seq:2*i+2,from:2,to:1}
+ ]).flat();
+ state.games=[{...g,id:'historical',trainingId:null,events:oldEvents}];state.revision++;
+ poll();await new Promise(setImmediate);
+ const profile=doc.querySelector('.member-home .profile-block');
+ assert(profile.textContent.includes('有效 10 分'));
+ assert.equal(profile.querySelectorAll('.profile-dot').length,2);
+ assert.equal(profile.querySelector('polygon.profile-shape'),null);
+ assert.equal(profile.querySelectorAll('.rank-track').length,2);
+ assert.deepEqual([...profile.querySelectorAll('.profile-values b')].map(el=>el.textContent),['10.0','0.0','—','—','—']);
+ assert.doesNotMatch(profile.innerHTML,/Pnull|NaN|undefined/);
  // Only missing entries appear, with internal scroll retained on refresh.
  win.HTMLElement.prototype.getBoundingClientRect=function(){const i=this.parentElement?.dataset.teamFeed?[...this.parentElement.children].indexOf(this):0;return{top:i*60,bottom:(i+1)*60,left:0,right:390,width:390,height:60};};
  state.me.joinedOn=null;state.players[0].joinedOn=null;state.games=[];state.trainings=Array.from({length:8},(_,i)=>({...t,id:'past-'+i,name:'历史训练'+i,heldOn:'2026-10-'+String(i+1).padStart(2,'0'),attendees:[1],comments:i<2?[{id:800+i,player:1,text:'已写心得',deleted:false,parentId:null,created:stamp,at:stamp}]:[]}));state.revision++;
