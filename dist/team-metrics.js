@@ -192,6 +192,37 @@ const TeamMetrics=(()=>{
   const present=list.filter(g=>participates(g,p.id)).length;
   return {list,present,total:list.length,rate:list.length?Math.round(present/list.length*100):null};
  }
+ // Calendar and dials share eligibility. A scheduled session is never a missed session.
+ function schedule(data,me,today){
+  const training=attendance(data.trainings,me,today),game=participation(data.games,me,today);
+  const entries=[];
+  function collect(kind,items,stats){
+   const counted=new Set(stats.list),isTraining=kind==='training';
+   for(const item of items){
+    const date=/^[1-9]\d{3}-\d{2}-\d{2}$/.test(item.heldOn)?item.heldOn:'';
+    const present=isTraining?item.attendees.includes(me.id):participates(item,me.id);
+    if(date&&me.joinedOn&&date<me.joinedOn&&!present)continue;
+    let status,label;
+    if(counted.has(item)){
+     status=present?'present':'absent';
+     label=(present?'已':'未')+(isTraining?'出勤':'上场');
+    }else if(item.status==='cancelled'){
+     status='other';label='已取消';
+    }else if(date>today||item.status==='planned'){
+     status='planned';label='计划中';
+    }else if(item.status==='live'){
+     status='live';label='未结束';
+    }else{
+     status='other';label=date?'无上场记录':'未统计';
+    }
+    entries.push({id:item.id,kind,name:item.name,date,status,label});
+   }
+  }
+  collect('training',data.trainings,training);
+  collect('game',data.games,game);
+  entries.sort((a,b)=>b.date.localeCompare(a.date));
+  return {entries,training,game};
+ }
  function pending(data,p,today,attendance){
   const games=data.games.concat(data.trainings.flatMap(t=>t.games)).filter(g=>g.status==='finished'&&
     (!g.heldOn||g.heldOn<=today)&&participates(g,p.id)).map(entry=>({kind:'game',entry}));
@@ -200,6 +231,6 @@ const TeamMetrics=(()=>{
     (kind==='game'||c.parentId==null))).sort((a,b)=>(b.entry.heldOn||'').localeCompare(a.entry.heldOn||'')||b.entry.created-a.entry.created);
  }
  function personal(data,p,today,practice=false){const source=practice?data.trainings.flatMap(t=>t.games):data.games;const games=gamesByDate(source.filter(g=>participates(g,p.id))),finished=games.filter(g=>g.status==='finished');return{games,finished,totals:tally(finished,p.id),attendance:attendance(data.trainings,p,today)};}
- return{badge,participation,pending,zero,groupPoints,faultOf,rates,summarize,profile,gamesByDate,pointStart,sideOf,score,formalScore,participates,tally,eligible,attendance,personal};
+ return{badge,participation,schedule,pending,zero,groupPoints,faultOf,rates,summarize,profile,gamesByDate,pointStart,sideOf,score,formalScore,participates,tally,eligible,attendance,personal};
 })();
 if(typeof module!=='undefined')module.exports=TeamMetrics;

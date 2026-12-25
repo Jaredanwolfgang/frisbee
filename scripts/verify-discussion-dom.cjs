@@ -75,7 +75,7 @@ async function verifyStartup(){
  const errors=[];let poll;let inboxRows=[];let signedOut=false,editor=false;
  const cx={document:doc,window:win,URLSearchParams,Intl,Date,console,setInterval:fn=>{poll=fn;return 0;},parseFloat,getComputedStyle:()=>({columnGap:'12px'}),MobileUI:{isPhone:()=>false,afterDialogClose:fn=>fn()},bindTap:(el,fn)=>el.onclick=fn};
  require('./team-page-history.cjs')(cx);
- cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','reactions.js','discussion.js','drill-journal.js','team-metrics.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
+ cx.setTimeout=()=>0;cx.clearTimeout=()=>{};vm.createContext(cx);vm.runInContext(fs.readFileSync('dist/lite-markdown.js','utf8')+'\n'+fs.readFileSync('dist/markdown-editor.js','utf8')+'\n'+['bili-video.js','discussion-text.js','review-sync/reminders.js','video-review.js','reactions.js','discussion.js','drill-journal.js','team-metrics.js','participation-calendar.js','team-hub.js','team-messages.js','stats.js'].map(name=>fs.readFileSync('dist/'+name,'utf8')).join('\n')+'\nglobalThis.stats=StatsUI;',cx);
  cx.stats.init({api:async(path,options)=>{
   if(path==='stats/logout'){signedOut=true;return{me:null};}
   if(signedOut)throw new Error('offline after logout');
@@ -150,7 +150,29 @@ async function verifyStartup(){
  assert.deepEqual([...doc.querySelectorAll('.member-home .figure-label')].map(el=>el.textContent.trim()),['得分','助攻','二助','防守','失误']);
  assert(!doc.querySelector('[data-team-scope]'));
  doc.querySelector('[data-dial="training"]').click();assert(doc.querySelector('#participation-detail').open);
- assert.equal(doc.querySelectorAll('[data-history=training]').length,2);doc.querySelector('#participation-detail').close();
+ assert.equal(doc.querySelectorAll('[data-history=training]').length,2);
+ const calendar=doc.querySelector('#participation-detail'),cal=selector=>calendar.querySelector(selector);
+ assert.equal(calendar.querySelectorAll('.cal-month').length,12);
+ cal('[data-cal-date="2026-10-22"]').click();
+ assert.equal(calendar.querySelectorAll('[data-history=training]').length,1);
+ assert.equal(cal('[data-history=training]').dataset.entry,'before-join');
+ cal('[data-cal-reset]').click();
+ assert.equal(calendar.querySelectorAll('[data-history=training]').length,2);
+ cal('[data-cal-mode=all]').click();
+ state.games=['finished','finished','live','live'].map((status,i)=>({...g,id:'multi-'+i,heldOn:'2026-10-29',
+  trainingId:null,status,name:'比赛 <b>名称</b>',events:[{kind:'point',line:[i===1?2:1]}]}));
+ state.revision++;poll();await new Promise(setImmediate);
+ cal('[data-cal-mode=game]').click();
+ const day=cal('[data-cal-date="2026-10-29"]');
+ assert.equal(day.querySelectorAll('i').length,3);
+ day.click();
+ assert.equal(calendar.querySelectorAll('[data-history=game]').length,4);
+ assert(cal('[data-history=game]').textContent.includes('<b>名称</b>'));
+ assert.equal(cal('.activity-entry b b'),null);
+ cal('[data-cal-mode=all]').click();cal('[data-cal-date="2026-10"]').click();
+ assert.equal(calendar.querySelectorAll('[data-history]').length,6);
+ calendar.close();assert(!calendar.classList.contains('calendar-open'));
+ assert.equal(cal('[data-history]'),null);
  // Only G and A have percentile data. Missing axes must not be plotted as zero.
  const oldEvents=Array.from({length:10},(_,i)=>[
   {kind:'point',seq:2*i+1,line:[1,2,3],start:'offense'},
@@ -165,6 +187,11 @@ async function verifyStartup(){
  assert.equal(profile.querySelectorAll('.rank-track').length,2);
  assert.deepEqual([...profile.querySelectorAll('.profile-values b')].map(el=>el.textContent),['10.0','0.0','—','—','—']);
  assert.doesNotMatch(profile.innerHTML,/Pnull|NaN|undefined/);
+ profile.querySelector('.open-plot').click();
+ assert(calendar.open&&!calendar.classList.contains('calendar-open'));
+ assert(cal('.profile-values')&&cal('#participation-body').textContent.includes('T 越少'));
+ assert.equal(calendar.querySelectorAll('.profile-dot').length,2);
+ calendar.close();
  // Only missing entries appear, with internal scroll retained on refresh.
  win.HTMLElement.prototype.getBoundingClientRect=function(){const i=this.parentElement?.dataset.teamFeed?[...this.parentElement.children].indexOf(this):0;return{top:i*60,bottom:(i+1)*60,left:0,right:390,width:390,height:60};};
  state.me.joinedOn=null;state.players[0].joinedOn=null;state.games=[];state.trainings=Array.from({length:8},(_,i)=>({...t,id:'past-'+i,name:'历史训练'+i,heldOn:'2026-10-'+String(i+1).padStart(2,'0'),attendees:[1],comments:i<2?[{id:800+i,player:1,text:'已写心得',deleted:false,parentId:null,created:stamp,at:stamp}]:[]}));state.revision++;

@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const M=require('../dist/team-metrics.js');
+const calendar=require('../dist/participation-calendar.js');
 const p={id:1,joinedOn:'2026-10-01'},today='2026-10-27';
 const training=(id,day,status,attendees)=>({id,heldOn:day,status,attendees,games:[],comments:[]});
 const trainings=[training('old','2026-09-30','completed',[1]),training('yes','2026-10-10','completed',[1]),training('no','2026-10-12','completed',[]),training('future','2026-11-01','completed',[]),training('planned','2026-10-13','planned',[]),training('cancelled','2026-10-14','cancelled',[])];
@@ -67,7 +68,9 @@ assert.equal(M.tally([{...scrim,events:[twoSides,{kind:'goal',from:3,to:4}]}],3)
 assert.equal(M.profile([fixture],1).ready,false);
 const chart=M.profile(Array(5).fill(fixture),1);
 assert(chart.ready);assert.equal(chart.points,10);assert.equal(chart.values[0].value,5);
-assert(chart.values[4].rank>M.profile(Array(5).fill(fixture),2).values[4].rank);
+const turnovers=[1,2,3].map(id=>M.profile(Array(5).fill(fixture),id).values[4]);
+assert.deepEqual(turnovers.map(t=>[t.value,t.rank]),[[5,50],[10,17],[0,83]],
+ 'T keeps the actual rate but fewer turnovers plot farther out');
 // Old events keep quick unset, even when the SA was restored from a pass chain.
 const oldPoint={kind:'point',seq:1,line:[1,2,3],start:'offense'};
 const oldGoal={kind:'goal',from:2,to:1};
@@ -119,3 +122,36 @@ assert.deepEqual(remaining.map(r=>r.kind),['training','game']);
 session.comments.push({player:1,parentId:null});
 assert.equal(M.pending({games:[],trainings:[session]},p,today,{list:[session]}).length,0);
 console.log('PASS: point outcomes, two-sided turnovers, SA, sample gates, participation and discussion reminders.');
+
+// The calendar is a view of the schedule, not a change to the participation denominator.
+const match=(id,day,status,line)=>({id,heldOn:day,status,events:line?[{kind:'point',line}]:[]});
+const calendarData={
+ trainings:[
+  training('before','2026-09-11','completed',[]),training('credited','2026-09-20','completed',[1]),
+  training('absent','2026-10-20','completed',[]),training('next','2026-11-01','planned',[1]),
+  training('cancelled','2026-10-20','cancelled',[1]),training('later','2026-12-01','completed',[1])
+ ],
+ games:[
+  match('a','2026-10-20','finished',[1]),match('b','2026-10-20','finished',[2]),
+  match('live','2026-10-20','live',[1]),match('future','2026-10-28','live',[]),
+  match('missing','2026-10-21','finished'),match('undated','','finished',[1])
+ ]
+};
+const schedule=M.schedule(calendarData,p,today);
+assert.deepEqual([schedule.training.present,schedule.training.total,schedule.game.present,schedule.game.total],[1,2,2,3]);
+assert.deepEqual(Object.fromEntries(schedule.entries.map(e=>[e.id,e.status])),{
+ credited:'present',absent:'absent',next:'planned',cancelled:'other',later:'planned',
+ a:'present',b:'absent',live:'live',future:'planned',missing:'other',undated:'present'
+});
+assert.equal(schedule.entries.filter(e=>e.date==='2026-10-20').length,5);
+assert.equal(M.schedule({games:[],trainings:[]},p,today).entries.length,0);
+for(const year of [2023,2024,2026,2012]){
+ const weeks=calendar.weeks(year),days=weeks.flat().filter(Boolean);
+ assert.equal(days.length,year%4===0?366:365);
+ assert.equal(new Set(days).size,days.length);
+ assert.equal(days[0],year+'-01-01');assert.equal(days.at(-1),year+'-12-31');
+ for(const week of weeks)week.forEach((date,i)=>{
+  if(date)assert.equal(new Date(date+'T00:00:00Z').getUTCDay(),(i+1)%7);
+ });
+}
+console.log('PASS: dated and undated history, pre-join credit, mixed days, cancelled, planned, live and leap years.');

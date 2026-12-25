@@ -1075,12 +1075,12 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 .home-block header,#participation-detail header,.home-controls,.metric-help{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .home-block h2,#participation-title{font-size:16px;margin:0;line-height:1.4}
 .home-block h2 small{color:var(--accent-ink);font-weight:650;background:var(--accent-soft);border-radius:20px;padding:2px 8px;vertical-align:1px}
-.home-block small,.home-block p,.metric-help,.activity-entry small,#participation-body p{font-size:12px!important;color:var(--muted);line-height:1.5;margin:0}
+.home-block small,.home-block p,.metric-help,#participation-body p{font-size:12px!important;color:var(--muted);line-height:1.5;margin:0}
 .home-activity{grid-area:activity}
 .activity-pair,.home-rates,.home-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
 .activity-pair{flex:1}
 .activity-dial{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;background:none;border:0;color:var(--ink);display:flex;gap:12px;align-items:center;justify-content:center;padding:4px;min-width:0}
-.activity-dial>span:last-child,.activity-entry>span{display:grid;gap:5px;text-align:left}
+.activity-dial>span:last-child{display:grid;gap:5px;text-align:left}
 .activity-dial strong{font-size:14px}
 .ring{position:relative;display:grid;place-items:center;flex:none;width:clamp(86px,8.3vw,112px);aspect-ratio:1}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:var(--line);stroke-width:6}
@@ -1105,7 +1105,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 .home-figures>div>span,.home-rates span,.profile-values>div>span{color:var(--body-ink);font-size:13px}
 .home-figures b,.home-rates b{font-size:22px;line-height:1.2}
 .metric-help{min-height:28px;padding:0;border:0;background:none}
-.metric-help span,.pending-entry span{color:var(--accent-ink);font-weight:600}
+.metric-help .metric-info,.pending-entry span{color:var(--accent-ink);font-weight:600}
 .public-impact{margin-bottom:var(--page-gap,16px)}
 .public-impact .home-rates{border-top:0;padding-top:0}
 .home-tasks{grid-area:tasks;min-height:0}
@@ -1121,6 +1121,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 .profile-plot{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:10px;align-items:center;flex:1}
 .profile-radar{display:block;max-width:100%;height:clamp(138px,24dvh,218px);margin:auto;fill:none;stroke:var(--line)}
 .profile-radar text{fill:var(--body-ink);font-size:16px;stroke:none;text-anchor:middle;font-weight:600}
+.profile-radar .profile-empty{paint-order:stroke;stroke:var(--surface);stroke-width:6px;fill:var(--muted)}
 .profile-radar .profile-shape{stroke:var(--accent);stroke-width:2.5;fill:var(--accent);fill-opacity:.18;stroke-linejoin:round}
 .profile-radar .profile-dot{fill:var(--accent);stroke:var(--surface)}
 .profile-values{container:profile-rows / inline-size}
@@ -1136,9 +1137,6 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 #participation-detail header{padding:12px 16px;border-bottom:1px solid var(--line)}
 #participation-body{padding:12px 16px;max-height:64dvh;overflow:auto}
 #participation-body p{font-size:14px!important;line-height:1.7;margin-bottom:10px}
-.activity-entry{grid-template-columns:minmax(0,1fr) auto}
-.activity-entry strong{border-radius:7px;padding:5px 9px;font-size:12px;color:#205d56;background:#dcf1e9}
-.activity-entry[data-present=false] strong{color:#883f2d;background:#fae8de}
 @media(hover:hover){.pending-entry:hover,.activity-entry:hover,.activity-dial:hover{background:var(--accent-faint)}}
 @media(min-width:761px) and (max-width:1040px){
  .activity-dial{flex-direction:column}
@@ -1154,7 +1152,8 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
   .member-home{min-height:100%}
  }
  .home-block{gap:9px;padding:12px 14px;border-radius:14px}
- .home-block h2{font-size:15px!important;line-height:1.4}
+ .home-block h2{font-size:16px!important;line-height:1.35}
+ .member-home>.home-block{flex-shrink:0}
  .home-block header small,.activity-dial small,.profile-values small,.home-rates small{font-size:12px!important}
  .member-home .home-activity header{display:none}
  .activity-dial{gap:8px;padding:0}
@@ -1163,6 +1162,18 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .ring{width:clamp(46px,14.8vw,64px)}.ring b{font-size:14px}
  .home-controls .team-scope button{padding:4px 12px;min-height:36px}
  .home-controls select{height:42px;min-width:0}
+ .member-home .home-controls select{font-weight:600;border:none;background:transparent;padding-inline:0;width:auto}
+ .member-home .home-controls .team-scope button{font-size:13px!important}
+ .member-home .home-figures{display:flex;justify-content:space-between;gap:7px;padding:3px 0;overflow-x:auto}
+ .member-home .home-figures>div{display:flex;flex:none;align-items:center;border:0;gap:5px}
+ .member-home .home-figures>div>span{display:flex;align-items:center}
+ .member-home .home-figures b{font-size:clamp(17px,5.2vw,21px);line-height:1.25}
+ .member-home .home-figures .play-tag{height:21px;min-width:21px;padding:0 3px}
+ .member-home .home-rates{padding:8px 0;background:var(--surface-soft);border:none;border-radius:9px}
+ .member-home .home-rates span{font-size:12px;color:var(--muted)}
+ .member-home .home-rates b{font-size:clamp(16px,4.7vw,19px)}
+ .member-home .home-rates small{font-size:11px!important}
+ .member-home .home-rates>div{gap:2px 4px;justify-content:center}
  .home-rates{padding-top:8px}
  .home-figures span,.home-rates span,.profile-values span{font-size:13px}
  .home-figures b,.home-rates b{font-size:19px}
@@ -1170,11 +1181,25 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .home-rates>div{display:flex;align-items:baseline;flex-wrap:wrap}
  .home-rates span{flex-basis:100%}
  .metric-help{min-height:28px;font-size:12px!important;text-align:left;flex-wrap:wrap;gap:2px 8px}
- .metric-help span{white-space:nowrap;margin-left:auto}
- .profile-plot{gap:10px;grid-template-columns:minmax(0,1fr) minmax(135px,1fr)}
- .profile-radar{height:clamp(116px,16dvh,156px);width:100%}
- .profile-radar text{font-size:20px}
+ .metric-help .metric-info{white-space:nowrap;margin-left:auto}
+ /* Keep the chart centred. The corner controls and chart share the same row. */
+ .member-home .profile-block{display:grid;position:relative;grid-template-columns:minmax(0,1fr)}
+ .member-home .profile-block :is(header,.profile-plot){grid-area:1/1}
+ .member-home .profile-block header{align-self:start;z-index:1}
+ .member-home .profile-block :is(header small,.profile-values,p){display:none}
+ .member-home .profile-block .open-plot{
+  position:absolute;inset:0;display:grid;place-items:start end;width:100%;height:100%;
+  padding:12px 14px;border-radius:inherit;outline-offset:-3px;-webkit-tap-highlight-color:transparent
+ }
+ .member-home .open-plot:hover{background:transparent;color:var(--accent)}
+ .member-home .profile-plot{display:block}
+ .member-home .profile-radar{height:clamp(146px,22dvh,208px);width:100%}
+ .member-home .profile-radar text{font-size:17px}
  .profile-values>div{padding:3px 0;gap:5px;font-size:14px}
+ .profile-values>div>span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+ .profile-values small{color:var(--muted)}
+ #participation-body .profile-plot{grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+ #participation-body .profile-radar{height:clamp(164px,27dvh,235px);width:100%}
  .member-home .home-block p{font-size:12px!important}
  .home-tasks{flex:1 0 auto;gap:6px;min-height:94px}
  .pending-list{min-height:46px;scrollbar-gutter:auto}
@@ -1190,7 +1215,6 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 @container member-board (max-height:740px){
  .member-home{gap:8px;padding-block:10px}
  .member-home .home-block{gap:7px;padding-block:10px}
- .member-home .profile-values>div{padding-block:2px}
 }
 @media(max-width:365px){
  .home-block{padding-inline:10px}
@@ -1201,34 +1225,48 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .activity-dial strong{font-size:13px}
  .activity-dial small{font-size:12px!important}
  .ring{width:46px}.ring b{font-size:13px}
- .profile-plot{gap:5px}
  .home-rates b,.home-figures b{font-size:17px}
- .profile-block header{flex-wrap:wrap;gap:4px}
 }
 @container member-board (max-height:659px){
- .member-home .profile-block>:not(header){display:none}
- .member-home .profile-block .open-plot{display:block}
+ .member-home .home-stats{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+ .member-home .home-controls{display:contents}
+ .member-home .home-controls .team-scope{grid-area:1/3}
+ .member-home .home-controls select{grid-area:1/1}
+ .member-home .metric-help{grid-area:1/2;justify-content:flex-start;gap:4px;min-height:36px;margin-left:5px}
+ .member-home .metric-help .metric-info{margin:0;font-size:14px}
+ .member-home .metric-help span span{display:none}
+ .member-home :is(.home-figures,.home-rates){grid-column:1/-1}
+ .member-home .profile-radar{height:clamp(132px,25cqh,162px)}
+ .member-home .profile-radar text{font-size:19px}
 }
 @container member-board (max-height:530px){
- .member-home{gap:6px;padding-block:8px}
- .member-home .home-block{padding-block:7px;gap:5px}
- .member-home .profile-block header small{display:none}
-}
-@container member-board (max-height:460px){
- .member-home .home-tasks header{padding-bottom:0;border:0}
- .member-home .profile-block{padding-block:2px}
- .member-home .metric-help{min-height:24px}
- .member-home .home-rates{padding-top:5px}
+ .member-home{gap:7px;padding-block:7px}
+ .member-home .home-block{padding-block:8px;gap:6px}
+ .member-home .ring{width:48px}
+ .member-home .home-stats{gap:4px}
+ .member-home .home-controls select{height:38px}
+ .member-home .home-controls .team-scope button{min-height:32px}
+ .member-home .profile-radar{height:128px}
+ .member-home .profile-radar text{font-size:21px}
+ .member-home .home-tasks{min-height:86px;gap:2px}
+ .member-home .home-tasks header{padding-bottom:2px}
+ .member-home .home-rates{padding-block:5px}
  .member-home .pending-entry{min-height:44px}
  .member-home .pending-list{min-height:44px}
 }
-@container member-board (max-height:405px){
- .member-home{padding-block:6px}
- .member-home .home-stats{gap:3px;padding-block:5px}
- .member-home .home-activity{padding-block:5px}
- .member-home .profile-block .open-plot{min-height:36px}
- .member-home .home-tasks{min-height:0}
- .member-home .home-tasks header{display:none}
+@container member-board (max-width:308px) and (max-height:659px){
+ .member-home .metric-summary{display:none}
+}
+@container member-board (max-width:318px){
+ .member-home .home-figures{gap:4px}
+ .member-home .home-figures>div{gap:3px}
+ .member-home .home-figures b{font-size:16px}
+ .member-home .home-rates small{flex-basis:100%;line-height:1.15}
+}
+@container member-board (max-height:480px){
+ .member-home .profile-radar{height:116px}
+ .member-home .ring{width:44px}
+ .member-home .home-rates small{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
 
 /* Consistent event keys on the pitch, in the log and on the member dashboard. */
