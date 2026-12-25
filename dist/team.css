@@ -757,6 +757,8 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .stats-game-card-main{min-width:0}
  .stats-game-card-main strong{line-height:1.45}
  .stats-game-card-side{font-variant-numeric:tabular-nums}
+ /* Keep the training header and all five panes on the same desktop edges. */
+ #training-page .stats-game-shell{padding-inline:clamp(16px,5vw - 32px,64px)}
  .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
   /* Mirror the back button's track to center the tabs independently of the actions. */
   display:grid;grid-template-columns:var(--back-width) minmax(0,1fr) auto minmax(0,1fr) var(--back-width);
