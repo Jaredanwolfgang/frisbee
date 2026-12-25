@@ -68,6 +68,46 @@ assert.equal(M.profile([fixture],1).ready,false);
 const chart=M.profile(Array(5).fill(fixture),1);
 assert(chart.ready);assert.equal(chart.points,10);assert.equal(chart.values[0].value,5);
 assert(chart.values[4].rank>M.profile(Array(5).fill(fixture),2).values[4].rank);
+// Old events keep quick unset, even when the SA was restored from a pass chain.
+const oldPoint={kind:'point',seq:1,line:[1,2,3],start:'offense'};
+const oldGoal={kind:'goal',from:2,to:1};
+const legacy=game('finished',[oldPoint,{kind:'pass',from:3,to:2},{...oldGoal,secondary:3},
+ {...oldPoint,seq:4},oldGoal]);
+const historic=M.profile(Array(5).fill(legacy),3);
+assert.equal(historic.points,10);
+assert.deepEqual(historic.values.map(v=>[v.code,v.points,v.value]),[
+ ['G',10,0],['A',10,0],['SA',5,10],['D',0,null],['T',0,null]
+]);
+assert.equal(historic.values[2].rank,null,'five observed SA points do not meet the threshold');
+assert.equal(historic.values[3].rank,null,'unknown is not a zero-rated axis');
+assert.equal(historic.focus.code,'G','only ranked metrics may suggest a review');
+assert.equal(M.profile(Array(10).fill(legacy),3).values[2].rank,83);
+const partial=game('finished',[oldPoint,{kind:'defense',from:3},{kind:'turnover',from:1,to:2},{kind:'goal',to:1},
+ {...oldPoint,seq:5},{kind:'opponent_goal',pointSeq:5}]);
+assert.deepEqual(M.profile([partial],2).values.map(v=>v.value),[0,null,null,0,5]);
+assert.deepEqual(M.profile([partial],3).values.map(v=>v.value),[0,null,null,5,0]);
+assert.deepEqual(M.profile([legacy,fixture],3).values.map(v=>v.points),[4,4,3,2,2]);
+const mixed=game('finished',[oldPoint,oldGoal,{...oldPoint,seq:3,quick:true},
+ {kind:'defense',from:1},{kind:'goal',to:1,quick:true},
+ {...oldPoint,seq:6},{kind:'turnover',from:2}]);
+assert.deepEqual(M.profile([mixed],1).values.map(v=>v.points),[2,1,0,1,1],
+ 'unfinished and quick points do not turn untracked legacy metrics into zeroes');
+const badTurn=game('finished',[oldPoint,{kind:'turnover',from:1},{kind:'turnover',from:null},oldGoal]);
+assert.equal(M.profile([badTurn,partial],1).values[4].value,0,'skip numerator and denominator together on incomplete attribution');
+assert.equal(M.profile([scrim],4).values[0].value,10);
+const incomplete=[
+ {...legacy,status:'live'},game('finished',[oldGoal]),game('finished',[oldPoint]),
+ game('finished',[{...oldPoint,line:[]},oldGoal]),game('finished',[{...oldPoint,line:[1,1]},oldGoal]),
+ game('finished',[{...oldPoint,line:[1,3]},oldGoal]),
+ game('finished',[oldPoint,oldGoal,{kind:'opponent_goal',pointSeq:1}]),
+ {...scrim,events:[twoSides,oldGoal]}, {...scrim,events:[oldPoint,oldGoal]}
+];
+assert.equal(M.profile(incomplete,1).points,0);
+assert(M.profile(incomplete,1).values.every(v=>v.value===null&&v.rank===null));
+assert.equal(M.tally([legacy],3).passes,1,'profile conversion preserves legacy passes');
+const duo=game('finished',[{...oldPoint,line:[1,2,-1]},oldGoal]);
+assert.equal(M.profile(Array(10).fill(duo),1).ready,false,'a temporary guest cannot supply the third qualifying member');
+console.log('PASS: legacy lineups, independent metric coverage, missing ranks, attached outcomes and invalid point isolation.');
 const skipped={...fixture,events:[{kind:'point',line:[3]}]};
 const rate=M.participation([fixture,skipped,{...skipped,heldOn:'2026-09-01'},{...skipped,status:'live'},{...skipped,events:[]}],p,today);
 assert.equal(rate.rate,50);assert.equal(rate.total,2);

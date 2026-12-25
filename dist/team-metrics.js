@@ -59,36 +59,99 @@ const TeamMetrics=(()=>{
   const pct=(n,d)=>d?Math.round(n/d*100):null;
   return {winRate:pct(t.wins,t.resolved),holdRate:pct(t.holds,t.oResolved),breakRate:pct(t.breaks,t.dResolved)};
  }
- // Single pass for all participants. Practice winners must have a known side.
+ function hasLineup({point,events,result},practice){
+  if(!result||events.filter(e=>e.kind==='goal'||e.kind==='opponent_goal').length!==1)return false;
+  const line=point.line||[],roster=new Set(line);
+  if(!line.length||line.length!==roster.size||line.some(id=>!Number.isInteger(id)||!id))return false;
+  if(practice){
+   if(!point.sides||!['a','b'].includes(result.side))return false;
+   const {a,b}=point.sides;
+   if(!a?.length||!b?.length||a.length+b.length!==line.length||
+    line.some(id=>a.includes(id)===b.includes(id)))return false;
+  }
+  for(const e of events){
+   const actors=[e.from,e.to,e.secondary].filter(id=>id!=null);
+   if(actors.some(id=>!roster.has(id)))return false;
+   if(practice&&actors.some(id=>sideOf(point,id)!==e.side))return false;
+  }
+  return true;
+ }
+ function turnoverKnown(e){
+  const fault=faultOf(e);
+  return (fault==='receiver'||e.from!=null)&&(fault==='thrower'||e.to!=null);
+ }
+ // Legacy games lack collection flags. Only use evidence from valid legacy
+ // points in this game, never from another match or later quick-entry points.
+ function profileCoverage(game,groups){
+  const available=new Map();
+  if(game.status!=='finished')return available;
+  const valid=groups.filter(g=>hasLineup(g,!!(g.point.sides||game.trainingId)));
+  const tracked=new Set();
+  for(const {point,events} of valid){
+   if(point.quick)continue;
+   for(const e of events){
+    if(e.kind==='goal'&&e.from!=null)tracked.add('assists');
+    if(e.kind==='goal'&&e.secondary!=null)tracked.add('secondary');
+    if(e.kind==='defense'&&e.from!=null)tracked.add('defense');
+    if(e.kind==='turnover'&&turnoverKnown(e))tracked.add('turnover');
+   }
+  }
+  for(const {point,events,result} of valid){
+   const recorded=kind=>point.quick||tracked.has(kind);
+   const complete=(kind,check)=>recorded(kind)&&events.every(e=>e.kind!==kind||check(e));
+   const conceded=result.kind==='opponent_goal';
+   available.set(point,{
+    goals:conceded||result.to!=null,
+    assists:conceded?recorded('assists'):result.from!=null,
+    secondary:conceded?recorded('secondary'):result.secondary!=null,
+    steals:complete('defense',e=>e.from!=null),
+    turnovers:complete('turnover',turnoverKnown)
+   });
+  }
+  return available;
+ }
+ // Totals retain even ungrouped events. The profile has a separate denominator per axis.
  function summarize(games){
   const players={},sample={},team=zero();
   const row=(table,id)=>table[id]||(table[id]=zero());
-  function count(e,eligible){
+  function count(e,available){
    addEvent(team,e,null);
    for(const id of new Set([e.from,e.to,e.secondary])){
     if(id==null)continue;
     addEvent(row(players,id),e,id);
-    if(eligible)addEvent(row(sample,id),e,id);
+    if(available){
+     const t=sample[id];
+     if((e.kind==='defense'&&!available.steals)||(e.kind==='turnover'&&!available.turnovers))continue;
+     addEvent(t,e,id);
+    }
    }
   }
   for(const game of games){
    const {groups,loose}=groupPoints(game);
+   const coverage=profileCoverage(game,groups);
    // Old games without SA collection must not dilute a player's average.
    const tracked=new Set((game.events||[]).filter(e=>e.secondary!=null).map(e=>e.secondary));
    for(const e of loose)count(e,false);
    for(const {point,events,result} of groups){
     const practice=!!(point.sides||game.trainingId);
     const known=!!result&&(!practice||(point.sides&&['a','b'].includes(result.side)));
-    const eligible=known&&point.quick===true;
+    const available=coverage.get(point);
     if(!practice)addPoint(team,point.start,known?result.kind==='goal':null);
     for(const id of point.line||[]){
      if(point.quick)tracked.add(id);
      const start=pointStart(point,id);
      const won=!known?null:practice?sideOf(point,id)===result.side:result.kind==='goal';
      addPoint(row(players,id),start,won);
-     if(eligible)addPoint(row(sample,id),start,won);
+     if(available){
+      const t=row(sample,id);
+      addPoint(t,start,won);
+      t.valid??={};
+      for(const [key,observed] of Object.entries(available)){
+       if(observed)t.valid[key]=(t.valid[key]||0)+1;
+      }
+     }
     }
-    for(const e of events)count(e,eligible);
+    for(const e of events)count(e,available);
    }
    if(tracked.size)team.saGames++;
    for(const id of tracked)row(players,id).saGames++;
@@ -105,18 +168,20 @@ const TeamMetrics=(()=>{
  ];
  function profile(games,id){
   const {sample}=summarize(games),mine=sample[id]||zero();
-  const cohort=Object.entries(sample).filter(([pid,t])=>Number(pid)>0&&t.resolved>=10).map(([,t])=>t);
-  const ready=mine.resolved>=10&&cohort.length>=3;
+  const members=Object.entries(sample).filter(([pid])=>Number(pid)>0).map(([,t])=>t);
   const values=axes.map(([key,code,label,tip])=>{
-   const rate=t=>t.resolved?t[key]*10/t.resolved:null;
-   const value=rate(mine);
-   if(!ready)return {code,label,value,rank:null};
+   const count=t=>t.valid?.[key]||0;
+   const rate=t=>count(t)?t[key]*10/count(t):null;
+   const points=count(mine),value=rate(mine);
+   const cohort=members.filter(t=>count(t)>=10);
+   if(points<10||cohort.length<3||id<=0)return {code,label,points,value,rank:null};
    // Midrank for ties, inverted for turnovers. No fabricated skill grades.
    const diff=cohort.map(t=>(rate(t)-value)*(code==='T'?-1:1));
    const rank=Math.round(100*diff.reduce((n,x)=>n+(x<0?1:x===0 ? 0.5 : 0),0)/cohort.length);
-   return {code,label,value,rank,tip};
+   return {code,label,points,value,rank,tip};
   });
-  const focus=ready?values.filter(v=>v.rank<35).sort((a,b)=>a.rank-b.rank)[0]:null;
+  const ready=values.some(v=>v.rank!=null);
+  const focus=values.filter(v=>v.rank!=null&&v.rank<35).sort((a,b)=>a.rank-b.rank)[0]||null;
   return {points:mine.resolved,ready,values,focus};
  }
  function eligible(t,p,today){return t.status==='completed'&&!!t.heldOn&&t.heldOn<=today&&(!p?.joinedOn||t.heldOn>=p.joinedOn||t.attendees.includes(p.id));}

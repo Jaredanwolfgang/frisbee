@@ -92,10 +92,24 @@ const TeamHub=(()=>{
     const [x,y]=coord(i,94);
     return '<line x1="116" y1="102" x2="'+coord(i,72)[0]+'" y2="'+coord(i,72)[1]+'"/><text x="'+x+'" y="'+(y+5)+'">'+code+'</text>';
    }).join('');
-   const shape=profile.ready?'<polygon class="profile-shape" points="'+vertices(v=>72*v.rank/100)+'"/>':'';
+   // A missing rank is a gap on the radar, never a point at its centre.
+   const dots=profile.values.map((v,i)=>v.rank==null?null:coord(i,72*v.rank/100));
+   const shape=dots.every(Boolean)?'<polygon class="profile-shape" points="'+dots.join(' ')+'"/>':
+    dots.map((p,i)=>{
+     if(!p)return '';
+     const next=dots[(i+1)%dots.length];
+     return (next?'<line class="profile-shape" x1="'+p[0]+'" y1="'+p[1]+'" x2="'+next[0]+'" y2="'+next[1]+'"/>':'')+
+      '<circle class="profile-dot" cx="'+p[0]+'" cy="'+p[1]+'" r="3.5"/>';
+    }).join('');
    const svg='<svg class="profile-radar" viewBox="0 -4 232 202" aria-hidden="true">'+grid+labels+shape+'</svg>';
-   const rows=profile.values.map(v=>'<div><span>'+TeamMetrics.badge(v.code)+' '+v.label+'</span>'+(profile.ready?'<svg class="rank-track tag-'+v.code+'" aria-hidden="true"><rect width="'+v.rank+'%" height="100%" rx="2.5"/></svg>':'')+'<b>'+(v.value==null?'—':v.value.toFixed(1))+'</b>'+(profile.ready?'<small>P'+v.rank+'</small>':'')+'</div>').join('');
-   const note=profile.ready?(profile.focus?'建议复盘 · '+profile.focus.tip:'暂无明显低项，可结合场上角色复盘。'):'满 10 分且至少 3 名队员达标后显示队内百分位。';
+   const rows=profile.values.map(v=>{
+    const bar=v.rank==null?'':'<svg class="rank-track tag-'+v.code+'" aria-hidden="true"><rect width="'+v.rank+'%" height="100%" rx="2.5"/></svg>';
+    const sample=v.points?'有效 '+v.points+' 分':'暂无有效记录';
+    return '<div title="'+sample+'"><span>'+TeamMetrics.badge(v.code)+' '+v.label+'</span>'+
+     '<small class="axis-sample">'+(v.points?v.points+' 分':'未记录')+'</small>'+bar+
+     '<b>'+(v.value==null?'—':v.value.toFixed(1))+'</b>'+(profile.ready?'<small>'+(v.rank==null?'—':'P'+v.rank)+'</small>':'')+'</div>';
+   }).join('');
+   const note=profile.focus?'建议复盘 · '+profile.focus.tip:dots.every(Boolean)?'暂无明显低项，可结合场上角色复盘。':'各项单独计算，至少 3 人各满 10 分后显示该项百分位。';
    return '<section class="home-block profile-block"><header><h2>能力谱系</h2><small>有效 '+profile.points+' 分 · 每 10 分</small><button type="button" class="open-plot">查看图表 ›</button></header>'+
     '<div class="profile-plot">'+svg+'<div class="profile-values">'+rows+'</div></div><p>'+note+'</p></section>';
   }
@@ -137,7 +151,9 @@ const TeamHub=(()=>{
    }
    if(!e.target.closest('.metric-help'))return;
    $('#participation-title').textContent='统计说明';
-   $('#participation-body').innerHTML='<div class="metric-guide"><p>G 得分 · A 助攻 · SA 二助 · D 防守成功 · T 失误</p><p>训练按已完成场次统计。比赛参与率只算正式比赛，点圆盘可看明细。待参与包含本人上场的正式比赛和训练赛，发言或回复后移出。已出勤的训练需要发一条一级心得。</p><p>上场效率只计有明确胜方的上场分。赢分率按所在队得分计算，O 开保分率、D 开破发率分别统计进攻开、防守开时的赢分比例。它们反映阵容表现，受同伴和对手影响。</p><p>总计和场均包括已结束的历史比赛。SA 场均只计本人有新版上场记录或明确二助的场次，未采集时显示「—」。共同失误双方各记一次 T，全队只算一次。对方自行失误不计 D。</p><p>能力谱系仅用有结果的新版记录，按每 10 个上场分折算，同类比赛至少 3 名各满 10 分的正式队员才比较。P 表示队内百分位，同值取中间名次。T 越少越靠外。低于 P35 的项目供复盘参考，位置分工和触盘次数会影响结果。</p></div>';
+   $('#participation-body').innerHTML='<div class="metric-guide"><p>G 得分 · A 助攻 · SA 二助 · D 防守成功 · T 失误</p><p>训练按已完成场次统计。比赛参与率只算正式比赛，点圆盘可看明细。待参与包含本人上场的正式比赛和训练赛，发言或回复后移出。已出勤的训练需要发一条一级心得。</p><p>上场效率只计有明确胜方的上场分。赢分率按所在队得分计算，O 开保分率、D 开破发率分别统计进攻开、防守开时的赢分比例。它们反映阵容表现，受同伴和对手影响。</p><p>总计和场均包括已结束的历史比赛。SA 场均只计本人有新版上场记录或明确二助的场次，未采集时显示「—」。共同失误双方各记一次 T，全队只算一次。对方自行失误不计 D。</p>'+
+    '<p>能力谱系包含已结束的新旧比赛，只计阵容完整、胜方明确的分。每项按自己的有效分数折算至每 10 分。得分时没记助攻或二助，该分跳过对应项。旧场次整场没记防守或失误时，跳过对应项。没有有效记录显示「—」。</p>'+
+    '<p>同类比赛中，本人和至少两名其他正式队员该项各满 10 分才显示队内百分位 P。同值取中间名次，T 越少越靠外。低于 P35 的项目供复盘参考，位置分工和触盘次数会影响结果。</p></div>';
    detail.showModal();
   });
   const empty=text=>'<p class="team-empty">'+text+'</p>';
