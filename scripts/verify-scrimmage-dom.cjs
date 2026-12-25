@@ -42,7 +42,7 @@ async function api(path,options){if(!options&&path.includes('/notes'))return{not
  }
  if(path==='stats/games/formal/guests'){const guest={id:-1,guest:true,...body};formal.guests.push(guest);return{guest,revision:++state.revision};}
  if(path==='stats/games/formal/events'){if(options.method==='DELETE')return{removed:formal.events.pop(),revision:++state.revision};const event={...body,seq:formal.events.length+1,at:now};formal.events.push(event);return{event,revision:++state.revision};}
- if(path.endsWith('/events')){let event;if(options.method==='DELETE')return{removed:game.events.pop(),revision:++state.revision};if(body.kind==='point')event={seq:++seq,at:now,kind:'point',line:body.sides?[...body.sides.a,...body.sides.b]:body.line,start:body.sides?(body.sides.offense==='a'?'offense':'defense'):body.start,...(body.sides?{sides:body.sides}:{})};else{const point=game.events.filter(e=>e.kind==='point').at(-1);event={seq:++seq,at:now,kind:body.kind,from:body.from,to:body.to??null,side:point.sides.a.includes(body.from)?'a':'b'};}game.events.push(clone(event));return{event,revision:++state.revision};}
+ if(path.endsWith('/events')){let event;if(options.method==='DELETE')return{removed:game.events.pop(),revision:++state.revision};if(body.kind==='point')event={seq:++seq,at:now,kind:'point',line:body.sides?[...body.sides.a,...body.sides.b]:body.line,start:body.sides?(body.sides.offense==='a'?'offense':'defense'):body.start,...(body.sides?{sides:body.sides}:{})};else{const point=game.events.filter(e=>e.kind==='point').at(-1);event={seq:++seq,at:now,kind:body.kind,from:body.from,to:body.to??null,fault:body.fault,secondary:body.secondary,side:point.sides.a.includes(body.from??body.to)?'a':'b'};}game.events.push(clone(event));return{event,revision:++state.revision};}
  if(options.method==='PUT'&&path.startsWith('stats/trainings/')){training.drills=body.drills.map(id=>catalog.find(d=>d.id===id));return{training:clone(training),revision:++state.revision};}
  if(options.method==='PUT'){Object.assign(game,body);return{game:clone(game),revision:++state.revision};}
  return clone(state);
@@ -54,7 +54,12 @@ const click=s=>{const el=$(s);assert(el,'missing '+s);assert(!el.disabled,'disab
 (async()=>{
  cx.stats.init({api,toast:t=>toasts.push(t),canEdit:()=>true,toggleEdit(){},openTeam(){},requestEdit:f=>f?.(),getDrills:()=>catalog});await tick();
  win.scrollTo(0,620);
- click('[data-stats-game="formal"]');click('#rec-point');click('[data-stats-chip="1"]');
+ click('[data-stats-game="formal"]');click('#rec-point');
+ const lineTabs=()=>[...doc.querySelectorAll('#point-pools [data-pool]')].map(b=>b.dataset.pool);
+ assert.deepEqual(lineTabs(),['a','b'],'empty match still offers both default Lines');
+ click('[data-pool="b"]');click('[data-stats-chip="2"]');click('[data-pool="a"]');
+ assert.equal($('[data-stats-chip="2"]').getAttribute('aria-pressed'),'false');
+ click('[data-stats-chip="1"]');
  assert.equal(win.scrollY,0);
  click('#stats-guest-open');assert(!$('#stats-guest-form').hidden);
  $('#stats-guest-name').value='小飞';$('#stats-guest-number').value='';
@@ -113,7 +118,7 @@ const click=s=>{const el=$(s);assert(el,'missing '+s);assert(!el.disabled,'disab
  assert.equal($('#stats-game-page').tagName,'SECTION');assert($('#training-page').hidden);
  assert.equal(win.location.hash,'#team/games/practice');
  assert($('#rec-opponent-goal').hidden);assert($('#stats-guest-open').hidden);assert(!$('[data-stats-chip="-1"]'));
- assert(!$('#stats-game-sub').textContent.includes('外部'));assert(!$('#stats-score-b-box').hidden);assert.equal($('#stats-score-label').textContent,'A 队');assert($('#rec-pass').disabled);
+ assert(!$('#stats-game-sub').textContent.includes('外部'));assert(!$('#stats-score-b-box').hidden);assert.equal($('#stats-score-label').textContent,'A 队');assert(!$('#rec-pass'));assert($('#rec-goal').disabled);
  click('#stats-game-date-edit');assert($('#stats-opponent-field').hidden);assert($('#stats-game-opponent').disabled);$('#stats-new-game-dialog').close();
  click('#rec-point');assert($('#stats-recorder').classList.contains('scrimmage-setting'));assert($('#point-confirm').disabled);
  click('[data-stats-chip="1"]');click('[data-stats-chip="2"]');click('[data-pick-side="b"]');click('[data-stats-chip="3"]');click('[data-stats-chip="4"]');assert(!$('#point-confirm').disabled);
@@ -123,13 +128,20 @@ const click=s=>{const el=$(s);assert(el,'missing '+s);assert(!el.disabled,'disab
  for(let i=5;i<=9;i++)click('[data-stats-chip="'+i+'"]');
  click('#point-defense');click('#point-confirm');await tick();
  assert.deepEqual(calls.at(-1).body.sides,{a:[2,1],b:[3,4],offense:'b'});assert.equal($('#stats-chips').querySelectorAll('button').length,4);assert($('#stats-show-all').hidden);
- click('[data-stats-chip="1"]');click('[data-stats-chip="3"]');assert($('#rec-pass').disabled,'cross-team selection changes holder instead of forming a pass');
+ click('[data-stats-chip="1"]');click('[data-stats-chip="3"]');assert(!$('#rec-drop').hidden,'cross-team selection replaces the first player');
  click('[data-stats-chip="4"]');click('#rec-goal');await tick();assert.equal($('#stats-score-b').textContent,'1');assert.equal($('#stats-score-us').textContent,'0');assert($('#rec-goal').disabled);assert(!$('#rec-undo').disabled,'a scored point can still be undone');
  click('#rec-undo');await tick();assert.equal($('#stats-score-b').textContent,'0');
+ click('[data-stats-chip="1"]');click('#rec-drop');await tick();
+ assert.deepEqual([game.events.at(-1).from,game.events.at(-1).to,game.events.at(-1).fault],[null,1,'receiver']);
+ click('[data-stats-chip="1"]');click('[data-stats-chip="2"]');click('#rec-turn');await tick();
+ assert.equal(game.events.at(-1).fault,'both');assert($('#stats-boxscore [data-stat=turnovers]'));
  click('[data-stats-chip="3"]');click('#rec-defense');await tick();click('[data-stats-chip="3"]');click('[data-stats-chip="4"]');click('#rec-goal');await tick();
  click('#rec-point');assert.equal($('#point-offense').getAttribute('aria-pressed'),'true','after B scores A receives next');assert($('[data-pick-side="a"]').textContent.includes('2/7'),'the previous lineup is retained');
  click('#point-confirm');await tick();click('[data-stats-chip="1"]');click('[data-stats-chip="2"]');click('#rec-goal');await tick();assert.equal($('#stats-score-us').textContent,'1');assert.equal($('#stats-score-b').textContent,'1');
  click('#stats-tab-log');assert($('#stats-event-log').textContent.includes('B 队得分'));assert($('#stats-event-log').textContent.includes('A 队得分'));assert(!$('#stats-event-log').textContent.includes('我方得分'));
+ for(const code of ['T','D','A','G']){
+  for(const area of ['summary','.stats-point-body'])assert.equal($('#stats-event-log '+area+' .tag-'+code).textContent,code);
+ }
  click('#stats-new-game');assert(!$('#stats-opponent-field').hidden,'formal matches retain the opponent input');assert(!$('#stats-game-opponent').disabled);$('#stats-new-game-dialog').close();
  click('#stats-game-close');assert.equal($('#training-body').scrollTop,340);
  click('#training-game-add');assert($('#stats-opponent-field').hidden,'new scrimmages have no opponent field');
@@ -154,6 +166,13 @@ async function verifyLinePools(){
  const before=calls.length;await submit();
  assert.equal(calls.length,before,'step one does not create a partial game');
  assert(!$('#game-line-fields').hidden);
+ const columns=()=>[...doc.querySelectorAll('.line-row:first-child [data-line-side]')].map(b=>b.dataset.lineSide);
+ assert.deepEqual(columns(),['offense','defense']);
+ assert($('#line-third').hidden);assert(!$('.line-columns button'));
+ click('#line-add-third');assert(!$('#line-third').hidden);pick(4,'third');
+ assert.deepEqual(columns(),['offense','defense','third']);
+ click('#line-add-third');assert.deepEqual(columns(),['offense','defense']);
+ click('#line-add-third');assert.equal($('#line-count-c').textContent,'1','undoing removal keeps the draft');
  pick(1,'offense');pick(2,'defense');pick(2,'offense');
  click('#line-guest-toggle');$('#line-guest-name').value='外援一';$('#line-guest-number').value='0';
  click('#line-guest-add');pick('new-1','offense');
@@ -164,17 +183,33 @@ async function verifyLinePools(){
  click('#game-form-previous');assert.equal($('#stats-game-name').value,'交流赛');
  await submit();await submit();await tick();
  const creation=calls.find(c=>c.path==='stats/games'&&c.method==='POST').body;
- assert.deepEqual(creation.lines,{offense:[1,2],defense:[2]});
+ assert.deepEqual(creation.lines,{offense:[1,2],defense:[2],third:[4]});
  assert.deepEqual(creation.newGuests,[{name:'外援一',number:0,lines:['offense']}]);
  assert($(chip(1))&&$(chip(-10))&&!$(chip(3)));
  click(chip(1));click('#point-defense');
+ assert.equal($(chip(1)).getAttribute('aria-pressed'),'true','D start does not change A Line');
+ click('[data-pool="c"]');assert($(chip(4))&&!$(chip(1)));
+ click('[data-pool="b"]');
  assert(!$(chip(1))&&$(chip(2))&&!$(chip(-10)));
- click('#point-offense');assert.equal($(chip(1)).getAttribute('aria-pressed'),'true');
+ click('#point-offense');click('[data-pool="a"]');assert.equal($(chip(1)).getAttribute('aria-pressed'),'true');
  click('#stats-show-all');click(chip(3));click('#stats-show-all');
  assert.equal($(chip(3)).getAttribute('aria-pressed'),'true','supplements remain visible');
- click(chip(-10));click('#point-confirm');await tick();
+ click(chip(-10));click('#point-defense');click('#point-confirm');await tick();
+ assert.equal(calls.at(-1).body.pool,'a');assert.equal(calls.at(-1).body.start,'defense');
  assert.deepEqual(calls.find(c=>c.path==='stats/games/pools/events').body.line,[1,3,-10]);
- click('#rec-edit-point');click('#point-defense');
+ click(chip(1));click(chip(3));click(chip(-10));
+ assert($('#rec-turn').hidden);click('#rec-goal');await tick();
+ assert.equal(calls.at(-1).body.secondary,-10);
+ assert($('#stats-event-log').textContent.includes('SA 外援'));
+ assert.deepEqual([...$('#stats-event-log').querySelectorAll('#stats-event-log summary .play-tag')].map(e=>e.textContent),['SA','A','G']);
+ click('#rec-edit-point');click('#point-offense');
  assert.equal($(chip(3)).getAttribute('aria-pressed'),'true','editing an existing point keeps its lineup');
- console.log('PASS: pregame O/D pools, temporary players, return to step one, cross-line picks and per-point edits.');
+ click('#point-cancel');click('#stats-new-game');
+ $('#stats-game-date').value='2026-12-20';await submit();
+ assert.deepEqual(columns(),['offense','defense'],'the next game must never inherit C Line');
+ assert($('#line-third').hidden);
+ pick(1,'offense');await submit();await tick();
+ assert.deepEqual(calls.filter(c=>c.path==='stats/games'&&c.method==='POST').at(-1).body.lines,{offense:[1],defense:[]});
+ assert($('[data-pool="b"]')&&!$('[data-pool="c"]'),'a blank B is available, C must be requested');
+ console.log('PASS: pregame A/B/C pools, independent O/D, explicit SA and shared T, temporary players, return to step one, cross-line picks and per-point edits.');
 }

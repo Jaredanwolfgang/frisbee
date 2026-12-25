@@ -175,6 +175,11 @@ class StatsStore:
                 "ALTER TABLE stats_trainings ADD COLUMN held_on TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE stats_games ADD COLUMN held_on TEXT NOT NULL DEFAULT ''",
                 "ALTER TABLE stats_games ADD COLUMN video_meta TEXT NOT NULL DEFAULT ''",
+                "ALTER TABLE stats_games ADD COLUMN third_line INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE stats_events ADD COLUMN quick INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE stats_events ADD COLUMN secondary_id INTEGER",
+                "ALTER TABLE stats_events ADD COLUMN fault TEXT",
+                "ALTER TABLE stats_events ADD COLUMN pool TEXT",
                 "ALTER TABLE stats_events ADD COLUMN sides TEXT",
                 "ALTER TABLE stats_events ADD COLUMN side TEXT",
                 "ALTER TABLE stats_trainings ADD COLUMN status TEXT NOT NULL DEFAULT 'completed'",
@@ -250,6 +255,14 @@ class StatsStore:
     @staticmethod
     def event(row):
         out = {'seq': row['seq'], 'kind': row['kind'], 'from': row['from_id'], 'to': row['to_id'], 'at': row['created']}
+        if row['quick']:
+            out['quick'] = True
+        if row['pool']:
+            out['pool'] = row['pool']
+        if row['secondary_id'] is not None:
+            out['secondary'] = row['secondary_id']
+        if row['fault']:
+            out['fault'] = row['fault']
         if row['kind'] == 'opponent_goal':
             out['pointSeq'] = row['result_point_seq']
         if row['kind'] == 'point':
@@ -384,7 +397,10 @@ class StatsStore:
 
     @staticmethod
     def game_lines(db, game_id):
+        # Keep the two original wire keys so existing games and clients retain their rosters.
         lines = {'offense': [], 'defense': []}
+        if db.execute('SELECT third_line FROM stats_games WHERE id=?', (game_id,)).fetchone()[0]:
+            lines['third'] = []
         for row in db.execute('SELECT side,player_id FROM stats_game_lines WHERE game_id=? ORDER BY side,player_id', (game_id,)):
             lines[row['side']].append(row['player_id'])
         return lines
@@ -398,8 +414,12 @@ class StatsStore:
             raise StatsError(409, '本场分组已更新，请刷新后重新调整。')
         lines = raw.get('lines', current)
         guests = raw.get('newGuests', [])
-        if not isinstance(lines, dict) or set(lines) != POINT_START:
-            raise StatsError(400, '请提供 O-Line 和 D-Line 名单。')
+        if not isinstance(lines, dict) or set(lines) not in ({'offense','defense'}, {'offense','defense','third'}):
+            raise StatsError(400, '请提供 A Line、B Line 名单，C Line 可选。')
+        if 'third' in current and 'third' not in lines:
+            # An older client submitting just A/B cannot discard an existing third roster.
+            if raw.get('removeThird') is not True or 'expectedLines' not in raw:
+                raise StatsError(409, '本场已启用 C Line，请刷新后再保存分组。')
         if not isinstance(guests, list) or len(guests) > MAX_PLAYERS:
             raise StatsError(400, '临时队员名单无效。')
         pools = {}
@@ -409,17 +429,18 @@ class StatsStore:
             pools[side] = {match_player_id(pid) for pid in ids}
             if len(pools[side]) != len(ids):
                 raise StatsError(400, '同一分组内有重复队员。')
-        self.validate_participants(db, game_id, pools['offense'] | pools['defense'])
+        self.validate_participants(db, game_id, set().union(*pools.values()))
         # Resolve new guests only after validating all existing IDs. A guest may play both lines.
         for guest in guests:
             row, created = self.insert_guest(db, game_id, guest)
             if not created:
                 raise StatsError(400, '本场已有相同盘名和号码的临时队员。')
             sides = guest.get('lines', [])
-            if not isinstance(sides, list) or len(sides) > 2 or any(s not in ('offense','defense') for s in sides):
+            if not isinstance(sides, list) or len(sides) > len(pools) or any(s not in tuple(pools) for s in sides) or len(set(sides)) != len(sides):
                 raise StatsError(400, '临时队员分组无效。')
             for side in sides:
                 pools[side].add(-row['id'])
+        db.execute('UPDATE stats_games SET third_line=? WHERE id=?', ('third' in pools,game_id))
         db.execute('DELETE FROM stats_game_lines WHERE game_id=?', (game_id,))
         db.executemany('INSERT INTO stats_game_lines(game_id,side,player_id) VALUES (?,?,?)',
                        ((game_id, side, pid) for side, ids in pools.items() for pid in ids))
@@ -569,7 +590,7 @@ class StatsStore:
                 raise StatsError(404, '这名队员不存在。')
             # Soft-deleted games keep their events for recovery, but they no longer pin the roster.
             active = 'FROM stats_events JOIN stats_games ON stats_games.id=stats_events.game_id WHERE stats_games.deleted=0'
-            if db.execute(f'SELECT 1 {active} AND (stats_events.from_id=? OR stats_events.to_id=?) LIMIT 1', (id_, id_)).fetchone():
+            if db.execute(f'SELECT 1 {active} AND (stats_events.from_id=? OR stats_events.to_id=? OR stats_events.secondary_id=?) LIMIT 1', (id_, id_, id_)).fetchone():
                 raise StatsError(409, '这名队员在未删除的比赛中还有记录，不能删除；可先删除相关比赛，或修改盘名与号码。')
             for row in db.execute(f"SELECT stats_events.line AS line {active} AND stats_events.kind='point' AND stats_events.line IS NOT NULL"):
                 if id_ in json.loads(row['line'] or '[]'):
@@ -1155,6 +1176,14 @@ class StatsStore:
             if not participant:
                 raise StatsError(400, '记录中的队员不在本场名单里，请先刷新名单。')
 
+    @staticmethod
+    def point_pool(game, raw):
+        pool = raw.get('pool')
+        if pool is not None and (game['training_id'] or pool not in ('a','b','c') or
+                                 (pool == 'c' and not game['third_line'])):
+            raise StatsError(400, '本场没有这个分组。')
+        return pool
+
     def update_point(self, game_id, seq, raw):
         if not isinstance(raw, dict):
             raise StatsError(400, '阵容格式无效。')
@@ -1175,41 +1204,68 @@ class StatsStore:
                 raise StatsError(400, '请沿用本分原有的分队方式。')
             self.validate_participants(db, game_id, line)
             following = db.execute(
-                'SELECT kind,from_id,to_id,side FROM stats_events WHERE game_id=? AND seq>? ORDER BY seq',
+                'SELECT kind,from_id,to_id,secondary_id,side FROM stats_events WHERE game_id=? AND seq>? ORDER BY seq',
                 (game_id,seq))
             for event in following:
                 if event['kind'] == 'point':
                     break
                 allowed = sides[event['side']] if sides and event['side'] in ('a','b') else line
-                if any(pid is not None and pid not in allowed for pid in (event['from_id'],event['to_id'])):
+                if any(pid is not None and pid not in allowed for pid in (event['from_id'],event['to_id'],event['secondary_id'])):
                     raise StatsError(409, '本分已有传盘、得分或防守记录，相关队员需留在原队的上场阵容中。')
-            db.execute('UPDATE stats_events SET line=?, start=?, sides=? WHERE game_id=? AND seq=?',
-                       (json.dumps(line),start,json.dumps(sides) if sides else None,game_id,seq))
+            pool = self.point_pool(game, raw) if 'pool' in raw else row['pool']
+            db.execute('UPDATE stats_events SET line=?, start=?, sides=?, pool=? WHERE game_id=? AND seq=?',
+                       (json.dumps(line),start,json.dumps(sides) if sides else None,pool,game_id,seq))
             db.execute('UPDATE stats_games SET updated=? WHERE id=?',(self.now(),game_id))
             saved = db.execute('SELECT * FROM stats_events WHERE game_id=? AND seq=?',(game_id,seq)).fetchone()
             return {'event':self.event(saved),'revision':self.revision(db,True)}
 
-    def update_pass(self, game_id, seq, raw):
-        if not isinstance(raw, dict):
-            raise StatsError(400, '传接盘记录格式无效。')
-        thrower = match_player_id(raw.get('from'))
-        receiver = match_player_id(raw.get('to'))
+    @staticmethod
+    def play_fields(kind, raw, quick=False):
+        # Legacy turnovers with two IDs charged only the receiver. Never infer shared fault.
+        thrower = match_player_id(raw['from']) if raw.get('from') is not None else None
+        receiver = match_player_id(raw['to']) if raw.get('to') is not None else None
+        secondary = match_player_id(raw['secondary']) if raw.get('secondary') is not None else None
+        fault = raw.get('fault')
         if thrower == receiver:
-            raise StatsError(400, '传盘人和接盘人不能是同一人。')
+            raise StatsError(400, '请选择队员，传接盘不能是同一人。')
+        if secondary is not None and (kind != 'goal' or thrower is None or secondary == thrower):
+            raise StatsError(400, '二助需要有助攻队员，且两人不能相同。')
+        if kind != 'turnover' and fault is not None:
+            raise StatsError(400, '仅失误可选择责任人。')
+        if kind == 'defense' and receiver is not None:
+            raise StatsError(400, 'D 只需选择防守队员。')
+        if kind in ('pass','goal') and (receiver is None or (thrower is None and (kind == 'pass' or not quick))):
+            raise StatsError(400, '请指定传盘人与接盘人。')
+        if kind == 'turnover':
+            if fault is None and not quick:
+                if thrower is None:
+                    raise StatsError(400, '请选择传盘人。')
+            elif not ((fault == 'both' and thrower is not None and receiver is not None)
+                      or (fault == 'thrower' and thrower is not None)
+                      or (fault == 'receiver' and receiver is not None)):
+                raise StatsError(400, '请选择传盘失误、接盘失误或双方共同失误。')
+        return thrower, receiver, secondary, fault
+
+    def update_play(self, game_id, seq, raw):
+        if not isinstance(raw, dict):
+            raise StatsError(400, '记录格式无效。')
         with self.transaction() as db:
             game = self.live_game(db, game_id)
             if game['training_id'] and not db.execute(
                 'SELECT 1 FROM stats_trainings WHERE id=? AND deleted=0', (game['training_id'],)
             ).fetchone():
                 raise StatsError(404, '这次训练已删除。')
-            row = db.execute("SELECT * FROM stats_events WHERE game_id=? AND seq=? AND kind IN ('pass','goal')",
+            row = db.execute("SELECT * FROM stats_events WHERE game_id=? AND seq=? AND kind IN ('pass','goal','turnover','defense')",
                              (game_id,seq)).fetchone()
             if not row:
-                raise StatsError(404, '这条传盘或得分记录已不存在。')
+                raise StatsError(404, '这条记录已不存在。')
             event = self.event(row)
             if raw.get('expected') != event:
                 raise StatsError(409, '这条记录已经变化，请取消并重新打开。')
-            self.validate_participants(db, game_id, [thrower, receiver])
+            payload = {'secondary':event.get('secondary'), 'fault':event.get('fault'), **raw}
+            thrower, receiver, secondary, fault = self.play_fields(event['kind'], payload, row['quick'])
+            actors = {thrower, receiver, secondary} - {None}
+            self.validate_participants(db, game_id, actors)
             point_row = db.execute("SELECT * FROM stats_events WHERE game_id=? AND seq<? AND kind='point' ORDER BY seq DESC LIMIT 1",
                                    (game_id,seq)).fetchone()
             point = self.event(point_row) if point_row else None
@@ -1219,28 +1275,29 @@ class StatsStore:
             side = row['side']
             sides = point.get('sides') if point else None
             if sides:
-                teams = [team for team in ('a','b') if thrower in sides[team] or receiver in sides[team]]
+                teams = [team for team in ('a','b') if actors.intersection(sides[team])]
                 if len(teams) > 1:
-                    raise StatsError(400, '传盘人和接盘人必须属于本分的同一队。')
+                    raise StatsError(400, '相关队员必须属于本分的同一队。')
                 if teams:
                     side = teams[0]
                 if side not in ('a','b'):
                     raise StatsError(409, '请先在这分阵容中指定队员所属的队伍。')
             lineup = list(sides[side] if sides else point['line']) if point else []
             added, removed = [], []
-            if point and (thrower not in lineup or receiver not in lineup):
+            if point and not actors.issubset(lineup):
                 # A replacement must preserve all other events in THIS point.
-                used = {thrower,receiver}
+                used = actors.copy()
                 for play in db.execute('SELECT * FROM stats_events WHERE game_id=? AND seq>? ORDER BY seq',
                                        (game_id,point['seq'])):
                     if play['kind'] == 'point':
                         break
                     if play['seq'] != seq:
-                        used.update((play['from_id'],play['to_id']))
-                for old, new in ((event['from'],thrower),(event['to'],receiver)):
-                    if new in lineup:
+                        used.update((play['from_id'],play['to_id'],play['secondary_id']))
+                previous = (event['from'],event['to'],event.get('secondary'))
+                for old, new in zip(previous, (thrower,receiver,secondary)):
+                    if new is None or new in lineup:
                         continue
-                    replace = next((pid for pid in (old,event['from'],event['to']) if pid in lineup and pid not in used), None)
+                    replace = next((pid for pid in (old,*previous) if pid in lineup and pid not in used), None)
                     if replace is not None:
                         lineup.remove(replace)
                         removed.append(replace)
@@ -1258,13 +1315,11 @@ class StatsStore:
                 db.execute('UPDATE stats_events SET line=?,sides=? WHERE game_id=? AND seq=?',
                            (json.dumps(lineup),json.dumps(sides) if sides else None,game_id,point['seq']))
                 point['line'] = lineup
-            db.execute('UPDATE stats_events SET from_id=?,to_id=?,side=? WHERE game_id=? AND seq=?',
-                       (thrower,receiver,side,game_id,seq))
+            db.execute('UPDATE stats_events SET from_id=?,to_id=?,secondary_id=?,fault=?,side=? WHERE game_id=? AND seq=?',
+                       (thrower,receiver,secondary,fault,side,game_id,seq))
             db.execute('UPDATE stats_games SET updated=? WHERE id=?',(self.now(),game_id))
-            event.update({'from':thrower,'to':receiver})
-            if side:
-                event['side'] = side
-            return {'event':event,'point':point if added else None,'revision':self.revision(db,True)}
+            saved = db.execute('SELECT * FROM stats_events WHERE game_id=? AND seq=?',(game_id,seq)).fetchone()
+            return {'event':self.event(saved),'point':point if added else None,'revision':self.revision(db,True)}
 
     @staticmethod
     def point_scored(db, game_id, point_seq):
@@ -1281,7 +1336,12 @@ class StatsStore:
         if not isinstance(raw, dict) or raw.get('kind') not in EVENT_KINDS:
             raise StatsError(400, '记录类型无效。')
         kind = raw['kind']
-        from_id = to_id = None
+        quick = raw.get('quick', False)
+        if type(quick) is not bool or (quick and kind == 'pass'):
+            raise StatsError(400, '场边记录类型无效。')
+        if (kind != 'goal' and raw.get('secondary') is not None) or (kind != 'turnover' and raw.get('fault') is not None):
+            raise StatsError(400, '事件信息与类型不匹配。')
+        from_id = to_id = secondary = fault = pool = None
         line_json = start = sides_json = side = None
         result_point = None
         sides = None
@@ -1296,17 +1356,12 @@ class StatsStore:
             if result_point is not None and (type(result_point) is not int or not 1 <= result_point <= MAX_EVENTS):
                 raise StatsError(400, '分数编号无效。')
         else:
-            from_id = match_player_id(raw.get('from'))
-            if kind in ('pass', 'goal'):
-                to_id = match_player_id(raw.get('to'))
-            elif kind == 'turnover':
-                to_id = match_player_id(raw.get('to')) if raw.get('to') is not None else None
-            elif raw.get('to') is not None:
-                raise StatsError(400, '防守成功只需要记录防守队员。')
-            if to_id == from_id:
-                raise StatsError(400, '传盘人和接盘人不能是同一人。')
+            from_id, to_id, secondary, fault = self.play_fields(kind, raw, quick)
+        actors = {from_id, to_id, secondary} - {None}
         with self.transaction() as db:
             game = self.live_game(db, game_id)
+            if kind == 'point':
+                pool = self.point_pool(game, raw)
             if kind == 'opponent_goal' and game['training_id'] is not None:
                 raise StatsError(400, '训练赛请使用 A、B 两队的得分记录。')
             if game['training_id'] is not None:
@@ -1323,8 +1378,8 @@ class StatsStore:
                     if db.execute("SELECT 1 FROM stats_events WHERE game_id=? AND seq>? AND kind='goal'", (game_id,point['seq'])).fetchone():
                         raise StatsError(409, '这一分已得分，请先开始新的一分，或撤销上一条得分。')
                     lineup = json.loads(point['sides'])
-                    side = 'a' if from_id in lineup['a'] else 'b' if from_id in lineup['b'] else None
-                    if side is None or (to_id is not None and to_id not in lineup[side]):
+                    side = next((team for team in ('a','b') if actors.issubset(lineup[team])), None)
+                    if side is None:
                         raise StatsError(400, '只能记录本分上场队员；传盘人与接盘人必须属于同一队。')
             elif sides is not None:
                 raise StatsError(400, '两队队内阵容仅用于训练赛。')
@@ -1339,16 +1394,22 @@ class StatsStore:
                         raise StatsError(404, '这分记录不存在。')
                 if target is not None and self.point_scored(db,game_id,target):
                     raise StatsError(409, '这一分已记得分，请先开始新的一分。')
-            player_ids = {from_id, to_id} - {None} | (set(line) if kind == 'point' else set())
+            if quick and kind not in ('point','opponent_goal'):
+                current = db.execute("SELECT * FROM stats_events WHERE game_id=? AND kind='point' ORDER BY seq DESC LIMIT 1", (game_id,)).fetchone()
+                if not current or raw.get('expectedPoint') != self.event(current):
+                    raise StatsError(409, '本分阵容已变化，请刷新后再记录。')
+                if not actors.issubset(json.loads(current['line'])):
+                    raise StatsError(400, '只能记录本分上场队员。')
+            player_ids = actors | (set(line) if kind == 'point' else set())
             self.validate_participants(db, game_id, player_ids)
             last = db.execute('SELECT max(seq) FROM stats_events WHERE game_id=?', (game_id,)).fetchone()[0] or 0
-            if kind == 'opponent_goal' and (type(raw.get('expectedTail')) is not int or raw['expectedTail'] != last):
+            if (quick or kind == 'opponent_goal') and (type(raw.get('expectedTail')) is not int or raw['expectedTail'] != last):
                 raise StatsError(409, '本场记录已有更新，请刷新后重试。')
             if last >= MAX_EVENTS:
                 raise StatsError(400, f'单场最多记录 {MAX_EVENTS} 条，请新建比赛。')
             stamp = self.now()
-            db.execute('INSERT INTO stats_events(game_id,seq,kind,from_id,to_id,line,start,sides,side,result_point_seq,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                       (game_id, last + 1, kind, from_id, to_id, line_json, start, sides_json, side, result_point, stamp))
+            db.execute('INSERT INTO stats_events(game_id,seq,kind,from_id,to_id,line,start,sides,side,result_point_seq,created,quick,pool,secondary_id,fault) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                       (game_id, last + 1, kind, from_id, to_id, line_json, start, sides_json, side, result_point, stamp, quick, pool, secondary, fault))
             db.execute('UPDATE stats_games SET updated=? WHERE id=?', (stamp, game_id))
             row = db.execute('SELECT * FROM stats_events WHERE game_id=? AND seq=?', (game_id, last + 1)).fetchone()
             return {'event': self.event(row), 'revision': self.revision(db, True)}
@@ -1411,7 +1472,7 @@ class StatsStore:
             if method == 'PUT' and len(rest) == 2 and rest[0] == 'points' and re.fullmatch(r'[1-9][0-9]{0,8}',rest[1]):
                 return self.update_point(game_id,int(rest[1]),data)
             if method == 'PUT' and len(rest) == 2 and rest[0] == 'events' and re.fullmatch(r'[1-9][0-9]{0,8}',rest[1]):
-                return self.update_pass(game_id,int(rest[1]),data)
+                return self.update_play(game_id,int(rest[1]),data)
             if rest == ['events'] and method == 'POST':
                 return self.add_event(game_id, data)
             if rest == ['events'] and method == 'DELETE':
