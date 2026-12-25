@@ -175,18 +175,6 @@
 [data-theme=night] :is(#workspace-name,.card h3,.team-card h2,.creation-header h2) { letter-spacing:.015em }
 [data-theme=night] :is(.card h3,.stats-game-card-main strong,.stats-game-heading h2,.editor-head h2) { word-spacing:-.2em }
 [data-theme=night] .library #search::placeholder { font-family:var(--sport) }
-[data-theme=night] :is(.card .kind-chip,.team-metric>span,.rule-chapter-grid strong) { font-size:14px!important }
-@media (min-width:601px) {
- [data-theme=night] :is(.team-card h2,.stats-section-head h3) { font-size:18px!important }
- [data-theme=night] :is(#kind-tabs button,#list-title,#list-count,.team-nav button,.team-scope button,
-  .cards .card h3,.stats-game-tabs button,.workspace-option,.rule-chapter-grid strong) { font-size:16px!important }
- [data-theme=night] .cards .card-meta { font-size:13px!important }
-}
-@media (max-width:600px) {
- [data-theme=night] :is(.library #kind-tabs button,.library .card h3,.rule-chapter-grid strong) { font-size:16px!important }
- [data-theme=night] :is(.team-nav button,.stats-game-tabs button) { font-size:14px!important }
- [data-theme=night] .cards .card-meta { font-size:12px!important }
-}
 @media (min-width:375px) and (max-width:600px) {
  [data-theme=night] #workspace-name { font-size:14px }
 }

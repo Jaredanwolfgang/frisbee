@@ -18,3 +18,7 @@ jobs:
       - run: python3 -B -m unittest discover -s tests
       - run: node scripts/verify-catalog.cjs
       - run: node --check dist/app.js
+      - name: Check responsive layout in Chrome
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run test:layout

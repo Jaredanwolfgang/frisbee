@@ -254,7 +254,6 @@
  font:400 11px/1.5 var(--sport);
  letter-spacing:.06em;
 }
-[data-theme=chiikawa] .library #kind-tabs [data-kind=drill] { font-size:14px!important }
 [data-theme=chiikawa] .team-page-heading .team-eyebrow { display:none }
 [data-theme=chiikawa] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
  width:1.35em;

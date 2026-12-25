@@ -9,7 +9,7 @@
  font-size:13px;min-height:40px;padding:0 10px;box-shadow:0 2px 6px #1727380c;
 }
 #theme-shop {
- --pad:24px;
+ --pad:var(--dialog-padding);
  width:min(762px,94vw);max-width:100%;background:var(--surface-soft);
  color:var(--ink);border-radius:20px;overflow:hidden;
 }
@@ -28,13 +28,13 @@
 #theme-shop .shop-heading {
  flex:none;background:none;border:none;padding:17px calc(var(--pad) - 8px) 6px var(--pad);
 }
-#theme-shop-title { margin:0;outline:none;font-size:22px;font-weight:750;line-height:1.4 }
+#theme-shop-title { margin:0;outline:none;font-size:var(--type-dialog);font-weight:650;line-height:1.4 }
 #shop-wallet { margin-left:auto;gap:5px;font-size:14px;color:var(--body-ink) }
 #shop-wallet b { font-size:19px;font-variant-numeric:tabular-nums;color:var(--ink) }
 #theme-shop [data-shop=close] { color:var(--body-ink);width:42px;height:42px;padding:0;background:none }
 .shop-tabs { flex:none;padding:0 var(--pad);gap:26px;border-bottom:1px solid var(--line) }
 #theme-shop .shop-tabs button {
- background:none;padding:0 2px;min-height:46px;color:var(--muted);font-size:15px;
+ background:none;padding:0 2px;min-height:46px;color:var(--muted);font-size:var(--type-control);
  border-bottom:3px solid transparent;border-radius:0;
 }
 #theme-shop .shop-tabs button[aria-pressed=true] { border-color:var(--accent);color:var(--accent-ink) }
@@ -43,13 +43,13 @@
 #shop-hint,#shop-summary { margin:16px 0;font-size:14px;color:var(--muted);line-height:1.6 }
 #shop-summary { font-size:13px;text-align:center;margin:18px 0 20px;overflow-wrap:anywhere }
 #shop-feedback { flex:none;text-align:center;padding:12px var(--pad);color:var(--accent-ink);background:var(--accent-soft);font-size:14px }
-.shop-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px }
+.shop-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--page-gap) }
 .shop-card,.shop-settings {
  background:var(--surface);border-radius:14px;overflow:hidden;
  border:1px solid var(--line);box-shadow:0 2px 3px #32161306;
 }
 .shop-info { justify-content:space-between;padding:11px 13px;flex-wrap:wrap }
-#theme-shop h3 { margin:0;font-size:16px;line-height:1.4;font-weight:680;color:var(--ink) }
+#theme-shop h3 { margin:0;font-size:var(--type-card);line-height:1.4;font-weight:600;color:var(--ink) }
 .shop-actions { margin-left:auto }
 /* Keep a rapid second tap on the original target from spending points. */
 #theme-shop [data-shop=cancel] { order:1;min-width:46px }
@@ -127,16 +127,14 @@
 }
 @media (max-width:600px) {
  #theme-shop {
-  --pad:16px;position:fixed;inset:0;margin:0;width:100%;height:100vh;height:100dvh;max-height:100dvh;
+  --pad:var(--page-inset);position:fixed;inset:0;margin:0;width:100%;height:100vh;height:100dvh;max-height:100dvh;
   border:none;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
  }
  #theme-shop .shop-heading { padding-top:10px }
- #theme-shop-title { font-size:20px }
  .shop-tabs { gap:20px }
  .shop-grid { gap:12px }
  #theme-shop [data-shop=confirm] { min-width:56px }
  .shop-card { border-radius:12px }
- #theme-shop h3 { font-size:15px }
  .shop-art { aspect-ratio:1.52 }
  .shop-art span { display:none }
  [data-theme-id=night] .shop-art::after { background-position:center;background-size:82% auto }
@@ -154,7 +152,6 @@
  #theme-shop .shop-actions [data-shop=cancel] { padding:0 6px;font-size:13px }
 }
 @media (max-width:365px) {
- #theme-shop { --pad:10px }
  .shop-grid { gap:8px }
  .shop-info { padding:9px 7px }
  #theme-shop .shop-actions button { font-size:13px;padding:0 7px }

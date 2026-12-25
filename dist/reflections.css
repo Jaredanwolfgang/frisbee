@@ -4,7 +4,6 @@
  #training-page .stats-game-tabs button{width:auto;min-width:0;padding-inline:2px}
 }
 @media(max-width:600px){
- #training-page .stats-game-tabs{padding-inline:6px}
  #training-page .stats-game-tabs button>span{display:none}
 }
 @media(min-width:940px) and (hover:hover) and (pointer:fine){
@@ -14,22 +13,22 @@
 .discussion-video-select select{min-width:0;text-overflow:ellipsis}
 .discussion-message header .review-scope{max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--timestamp)}
 .reflection-page{
- display:grid;align-content:start;gap:var(--team-gap);width:100%;min-width:0;
+ display:grid;align-content:start;gap:var(--page-gap);width:100%;min-width:0;
  padding-bottom:max(20px,env(safe-area-inset-bottom))
 }
 .reflection-page [hidden]{display:none!important}
 .reflection-card{
  background:var(--surface);border:1px solid var(--line);border-radius:14px;
- padding:var(--team-inset);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0
+ padding:var(--panel-padding);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0
 }
 .reflection-page :is(.reflection-heading,header,footer,.reflection-tools,.reflection-preview){display:flex;align-items:center;gap:12px;min-width:0}
 .reflection-page :is(h3,p){margin:0;overflow-wrap:anywhere}
-.reflection-page h3{font-size:18px;line-height:1.45}
+.reflection-page h3{font-size:var(--type-section);line-height:1.45}
 .reflection-page :is(header>div,header>h3,.reflection-heading>div){margin-right:auto;min-width:0}
 .reflection-page header strong{overflow-wrap:anywhere}
-.reflection-page :is(small,time){font-size:13px;color:var(--muted);font-weight:400;line-height:1.5}
+.reflection-page :is(small,time){font-size:var(--type-meta);color:var(--muted);font-weight:400;line-height:1.5}
 .reflection-page time{display:block}
-.reflection-page .light-markdown{font-size:16px;line-height:1.85;overflow-wrap:anywhere;min-width:0}
+.reflection-page .light-markdown{overflow-wrap:anywhere;min-width:0}
 .reflection-page .light-markdown p+p{margin-top:.8em}
 .reflection-page .reflection-photo{display:block;max-width:100%;max-height:65dvh;object-fit:contain;border-radius:10px;justify-self:center}
 .reflection-page button{flex:none;min-height:40px;white-space:nowrap}
@@ -61,7 +60,7 @@
  grid-template-columns:1fr auto 1fr;
  grid-template-rows:auto auto minmax(0,1fr) auto auto;
  background:var(--surface);border:1px solid var(--line);border-radius:inherit;backface-visibility:hidden;
- --editor-pad:var(--team-inset)
+ --editor-pad:var(--panel-padding)
 }
 .reflection-page .reflection-editor header{
  grid-area:1/1/2/-1;min-height:64px;padding:8px var(--editor-pad);
@@ -111,12 +110,12 @@
 .reflection-editor:has(:focus-visible) .word-count{color:var(--accent-ink)}
 .reflection-editor :is(.reflection-title,textarea)::placeholder{color:var(--muted);opacity:.74}
 .reflection-page .reflection-editor input.reflection-title{
- font-size:clamp(24px,2.4vw,32px)!important;font-weight:700;line-height:1.4;
+ font-size:var(--type-page)!important;font-weight:700;line-height:1.4;
  flex:none;min-height:46px;margin-bottom:16px
 }
 .reflection-editor .md-editor{flex:1;min-height:0}
 .reflection-page .reflection-editor textarea.md-input{
- display:block;resize:none;font-size:17px!important;line-height:1.9;min-height:0;
+ display:block;resize:none;font-size:var(--type-reading)!important;line-height:1.8;min-height:0;
  height:100%;max-height:none;overflow:auto;overscroll-behavior:contain;color:var(--body-ink)
 }
 .reflection-editor .reflection-preview{align-self:flex-start;flex-direction:column;flex:0 0 24%;gap:0}
@@ -125,8 +124,8 @@
 .reflection-editor .reflection-reading{width:100%;overflow:auto;gap:18px;overscroll-behavior:contain}
 .reflection-editor .reflection-reading>*{flex:none}
 .reflection-reading .reflection-photo{align-self:center}
-.reflection-page article h3{font-size:clamp(21px,2vw,26px);line-height:1.45}
-.reflection-page article .light-markdown{line-height:1.85;font-size:clamp(16px,1.3vw,17px);color:var(--body-ink)}
+.reflection-page article h3{font-size:var(--type-dialog);line-height:1.45}
+.reflection-page article .light-markdown{color:var(--body-ink)}
 .reflection-page .reflection-editor footer{
  grid-area:4/1/5/-1;justify-content:space-between;gap:12px;
  padding:12px var(--editor-pad);border-top:1px solid var(--divider)
@@ -161,7 +160,6 @@
  .reflection-editor .photo-limit span{display:none}
  .reflection-page .reflection-editor footer{gap:6px}
  .reflection-page .reflection-editor footer small{white-space:nowrap}
- .reflection-page .reflection-editor input.reflection-title{font-size:23px!important}
 }
 @media(max-width:420px){
  .reflection-editor .reflection-tools [data-post=photo] span{display:none}
@@ -174,13 +172,13 @@
 @media(max-height:560px),(max-width:850px) and (orientation:landscape){
  .reflection-page .reflection-editor header{min-height:44px;padding-block:2px}
  .reflection-writing,.reflection-reading{padding-top:8px}
- .reflection-page .reflection-editor input.reflection-title{font-size:20px!important;min-height:30px;margin-bottom:6px}
+ .reflection-page .reflection-editor input.reflection-title{font-size:var(--type-page)!important;min-height:30px;margin-bottom:6px}
  .reflection-editor .reflection-preview img{height:36px}
 }
 html.keyboard-open .reflection-editor footer,html.keyboard-open .reflection-editor .reflection-preview{display:none}
 html.keyboard-open .reflection-editor header{min-height:42px;padding-block:2px}
 html.keyboard-open .reflection-writing{padding-top:8px}
-html.keyboard-open .reflection-page .reflection-editor input.reflection-title{min-height:34px;margin-bottom:4px;font-size:20px!important}
+html.keyboard-open .reflection-page .reflection-editor input.reflection-title{min-height:34px;margin-bottom:4px}
 html.keyboard-compact .reflection-editor .reflection-paper:has(textarea:focus) .reflection-title,
 html.keyboard-open .reflection-editor.is-linking .reflection-writing{display:none}
 html.keyboard-open .reflection-editor .md-format-panel.is-inline{max-height:none;flex:1;overflow:auto}

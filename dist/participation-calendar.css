@@ -1,6 +1,6 @@
 /* Participation history shares the existing accessible detail dialog. */
 #participation-detail.calendar-open{
- --cal-pad:clamp(16px,2.5vw,26px);
+ --cal-pad:var(--dialog-padding);
  --cal-pitch:16px;
  --cal-heading:32px;
  --cal-empty:color-mix(in srgb,var(--surface) 88%,var(--muted));
@@ -9,7 +9,7 @@
 }
 #participation-detail.calendar-open[open]{display:flex;flex-direction:column}
 #participation-detail.calendar-open header{flex:none;padding:14px var(--cal-pad);gap:8px}
-.calendar-open #participation-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;font-size:19px;line-height:1.45}
+.calendar-open #participation-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;font-size:var(--type-dialog);line-height:1.45}
 .calendar-open #participation-title small{font-size:13px;color:var(--muted);font-weight:450}
 #participation-detail.calendar-open #participation-body{
  display:flex;flex-direction:column;min-height:0;max-height:none;padding:0 var(--cal-pad) 12px;
@@ -97,7 +97,7 @@ i[data-cal-state]{background:var(--cal-color)}
 @media(max-width:600px){
  #participation-detail.calendar-open{--cal-pad:14px;--cal-pitch:clamp(21px,calc((100vw - 78px)/14),24px);width:calc(100% - 20px);max-height:92dvh}
  #participation-detail.calendar-open header{padding-block:9px}
- .calendar-open #participation-title{font-size:17px;gap:2px 10px}
+ .calendar-open #participation-title{gap:2px 10px}
  .calendar-open #participation-title small{font-size:12px}
  .cal-controls{margin:12px 0 6px;gap:6px}
  .cal-tabs{gap:1px}

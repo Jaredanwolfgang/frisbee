@@ -12,8 +12,7 @@
 .light-markdown>:last-child{margin-bottom:0}
 .light-markdown .md-context{font-size:13px;color:var(--muted);margin-bottom:4px}
 .light-markdown .discussion-deleted{font-size:13px;color:var(--muted)}
-.drill-note-main .light-markdown{margin-top:4px;line-height:1.75}
-.drill-history-observations .light-markdown{font-size:16px;line-height:1.85}
+.drill-note-main .light-markdown{margin-top:4px}
 .md-editor-host{position:relative}
 .md-editor{position:relative;min-width:0;width:100%}
 .md-editor>textarea{display:block;width:100%;padding-right:42px}

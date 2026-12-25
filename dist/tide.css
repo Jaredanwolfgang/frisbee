@@ -200,7 +200,7 @@
  clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);
 }
 [data-theme=tide] #list-count,[data-theme=tide] .team-eyebrow { color:var(--muted) }
-[data-theme=tide] .library #kind-tabs [data-kind=drill] { font-size:15px!important;font-weight:600 }
+[data-theme=tide] .library #kind-tabs [data-kind=drill] { font-weight:600 }
 [data-theme=tide] .library .card-preview {
  border:1px solid var(--line);border-radius:8px;margin:11px 11px 0;background:var(--field-mini);
 }
