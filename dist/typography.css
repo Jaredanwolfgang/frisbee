@@ -1,7 +1,7 @@
 /* One type scale for the UI; field SVG labels and icon glyphs keep their geometry. */
 :root{
- --type-page:22px;--type-dialog:20px;--type-section:16px;--type-card:15px;
- --type-body:14px;--type-reading:15px;--type-control:14px;--type-meta:12px;--type-caption:11px;
+ --type-page:20px;--type-dialog:18px;--type-section:16px;--type-card:15px;
+ --type-body:14px;--type-reading:15px;--type-control:14px;--type-note:13px;--type-meta:12px;--type-caption:11px;
 }
 body{font-size:var(--type-body);line-height:1.5}
 /* Text roles deliberately override the older, per-screen size declarations. */
@@ -15,7 +15,7 @@ body{font-size:var(--type-body);line-height:1.5}
 .stats-section-head h3,.team-card h2,.team-section-heading h2,.team-password-form h3,
 .creation-page #ai-plan-preview h4,.rule-card h3,.rule-section-title h3,.creation-preview-heading h3,#ai-plan-preview h3,#ai-review-title,
 #coach-knowledge-results h3,#ai-source-body h3{font-size:var(--type-section)!important;font-weight:650;line-height:1.5}
-.card h3,.stats-game-card-main strong,.team-feed-row strong,.team-written-review strong,
+.card h3,.rule-chapter-grid strong,.stats-game-card-main strong,.team-feed-row strong,.team-written-review strong,
 .stats-player-row strong,.stats-drill-row strong,#team-roster-grid .team-player-card strong{
  font-size:var(--type-card)!important;font-weight:600;line-height:1.5
 }
@@ -30,22 +30,29 @@ label,.inspector label,.section-label,.stats-form-fields>label,.stats-player-for
 .creation-page .create-form>label,.creation-page .create-counts label,.creation-page #ai-tactic-form>label,
 .creation-page#ai-review-section>label,#coach-brief label{font-size:var(--type-body)!important;line-height:1.5}
 input,select,textarea{font-size:var(--type-body)!important;font-weight:400;line-height:1.5}
+textarea::placeholder{font-size:var(--type-body);line-height:1.5}
 #search,.search #search,#ai-description,#ai-formal-description,#ai-question{font-size:16px!important}
 /* Reading and conversations use the same readable size in either language. */
 #rules-panel .rule-copy p,#rules-panel .rule-copy p.rule-en,.rule-card p,.rule-context p,
 #rule-visual-dialog figcaption,.ai-answer,.ai-user p,.coach-message p,#ai-source-body p,
 #rules-sources .help-content p,
-#coach-knowledge-results article p,#coach-knowledge-results blockquote,.frame-notes-preview p,
-.stats-comment p,.team-written-review p,.creation-page .creation-step-notes{
+#coach-knowledge-results article p,#coach-knowledge-results blockquote,
+.stats-comment p,.team-written-review p{
  font-size:var(--type-reading)!important;line-height:1.8
 }
-#ai-chat-intro p,#coach-intro p,.creation-lead,.share-content p,.delete-content p,#auth-form>p,
+#coach-intro p,.creation-lead,.share-content p,.delete-content p,#auth-form>p,
 .stats-form-fields>p,.stats-new-game-form .muted,.team-empty,.stats-empty,.team-pending-note,
 .team-profile-avatar p,.team-personal-banner p,.ai-lead,.ai-step-list,.ai-step-list p{
  font-size:var(--type-body)!important;line-height:1.7
 }
+/* Notes stay quieter than discussion text. Inputs retain a separate touch size. */
+.card-desc,#frame-notes-preview,.creation-page .creation-step-notes,.drill-history-heading p,#ai-chat-intro p,
+.drill-note-main .light-markdown,.drill-history-observations .light-markdown,
+.drill-note p,.drill-history-observations p,.stats-drill-row>small{
+ font-size:var(--type-note)!important;font-weight:400;line-height:1.65
+}
 /* Secondary information has one size, instead of shrinking independently per view. */
-.tactic-overview,.card-meta,.card-desc,.list-heading,footer,.server-banner,.empty,.saved-indicator,.kind-chip,
+.tactic-overview,.card-meta,.list-heading,footer,.server-banner,.empty,.saved-indicator,.kind-chip,
 body small,.stats-game-heading span,.stats-game-card-main span,.stats-game-card-side small,.stats-badge,
 .stats-section-head .muted,.stats-form-note,.stats-scroll-note,.stats-hint,#stats-event-count,
 .stats-comment header time,.stats-comment header i,.stats-event-row time,.stats-event-row .stats-desc em,
@@ -83,15 +90,14 @@ body small,.stats-game-heading span,.stats-game-card-main span,.stats-game-card-
 }
 .stats-chip i,.stats-chip .stats-number,.stats-chip .stats-g,.rec-btn small{font-size:var(--type-caption)!important;line-height:1.4}
 .rec-btn strong{font-size:var(--type-control)!important;line-height:1.5}
-.stats-table td b{font-size:16px!important;line-height:1.5;font-variant-numeric:tabular-nums}
+.stats-table td b{font-size:var(--type-body)!important;line-height:1.5;font-variant-numeric:tabular-nums}
 .team-metric>strong,.team-more-metrics strong,.team-attendance-score strong,.stats-score strong{
  font-size:28px!important;line-height:1.25;font-variant-numeric:tabular-nums
 }
 .stats-game-card-side b{font-size:20px;line-height:1.4;font-variant-numeric:tabular-nums}
 .team-eyebrow,.coach-eyebrow,.workspace-menu-label{font-size:var(--type-caption)!important;line-height:1.6}
 @media(max-width:600px){
- :root{--type-page:20px;--type-dialog:18px;--type-body:15px;--type-reading:16px}
- input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+ :root{--type-page:18px}
  .workspace-toggle{font-size:13px!important}
  .board-actions button,#editor.phone-viewing .board-column:not(.board-fullscreen) #fullscreen-btn{font-size:0!important}
  .stats-game-heading span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4;overflow:hidden}
@@ -99,10 +105,12 @@ body small,.stats-game-heading span,.stats-game-card-main span,.stats-game-card-
  .stats-game-tabs button{font-size:13px!important}
  .team-nav button{font-size:12px!important}
  .stats-game-card{gap:8px}
- .kind-chip{font-size:var(--type-caption)!important}
  .card-meta{gap:5px 9px}
  .card-desc{line-height:1.6}
  .ai-chat-shell>header span{font-size:var(--type-meta)!important}
+}
+@media(max-width:850px),(pointer:coarse){
+ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
 }
 
 .creation-progress i{font-size:var(--type-caption)!important;line-height:1}

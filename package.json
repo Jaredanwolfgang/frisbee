@@ -2,6 +2,10 @@
   "name": "tiga-frisbee",
   "private": true,
   "scripts": {
-    "dev": "python3 -B scripts/dev.py"
+    "dev": "python3 -B scripts/dev.py",
+    "test:layout": "node scripts/verify-layout.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
   }
 }

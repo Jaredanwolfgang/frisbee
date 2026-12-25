@@ -32,6 +32,8 @@ The GitHub repository is `git@github.com:Jaredanwolfgang/frisbee.git` and its de
 - Run checks appropriate to the change and report their results in the PR.
 - For changes affecting storage or the tactic model, run `python3 -m unittest discover -s tests` and `node scripts/verify-catalog.cjs` before requesting review.
 - For interface changes, check relevant mobile and desktop flows when available. State clearly when real-device verification was not possible.
+- Reuse the workspace insets, gaps and panel padding in `dist/styles.css` and the text roles in `dist/typography.css`. Keep theme-specific decoration independent of layout. The two statistics tables share their sizing rules in `dist/team.css`.
+- With Chrome installed, run `npm ci` and `npm run test:layout` for the responsive checks. Use `npm run test:layout -- --full` to test additional viewport sizes and theme combinations.
 
 ## Production deployment
 

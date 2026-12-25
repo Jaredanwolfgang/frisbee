@@ -93,6 +93,24 @@ python3 -B scripts/build-rule-visuals.py /path/to/hand-signals.pdf /path/to/pull
 
 ## 验证
 
+### 响应式布局
+
+页面外边距由 `dist/styles.css` 的 `--page-left` 和 `--page-right` 统一计算。普通页面用 `.workspace`，手机固定页面在内容层应用一次边距。区块间距用 `--page-gap`，卡片和弹窗内边距分别用 `--panel-padding` 和 `--dialog-padding`。全屏场地和视频保留完整可用空间。
+
+字号按 `dist/typography.css` 中的用途选择。正文使用 `--type-body`，长文和讨论使用 `--type-reading`，备注使用 `--type-note`，标签和时间使用 `--type-meta`。两张统计表共用 `dist/team.css` 中的表格样式。
+
+安装 Chrome 后执行以下检查。测试用 Playwright 启动独立浏览器，使用内置示例和模拟数据，不依赖线上账号或数据库。
+
+```bash
+npm ci
+npm run test:layout
+npm run test:layout -- --full
+```
+
+常规检查覆盖手机、平板、桌面和访客视图，扩展检查增加更多断点及主题组合。自动测量无法替代真机键盘和安全区域的手动检查。
+
+### 功能检查
+
 ```bash
 python3 -B -m unittest discover -s tests
 node scripts/verify-catalog.cjs

@@ -197,7 +197,6 @@
  letter-spacing:.09em;
  font-weight:400;
 }
-[data-theme=dune] #kind-tabs [data-kind=drill] { font-size:13px!important }
 [data-theme=dune] :is(#list-title,.team-card h2,.creation-header h2,.team-section-heading h2)::before {
  width:.54em;
  height:.54em;
@@ -242,7 +241,6 @@
 }
 [data-theme=dune] .card .kind-chip.drill {
  background-color:transparent;
- font-size:11px!important;
 }
 [data-theme=dune] .discussion-thread>.discussion-message { border-radius:10px }
 [data-theme=dune] .discussion-replies { border-color:var(--line) }

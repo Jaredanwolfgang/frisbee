@@ -101,7 +101,6 @@ body .workspace .topbar {
  font-weight:400;
  font-synthesis:none;
 }
-#kind-tabs [data-kind=drill] { font-size:16px!important }
 .team-eyebrow,.coach-eyebrow { color:var(--brick);letter-spacing:.09em }
 .library .list-heading { align-items:center;gap:12px }
 .library .list-heading::after {
@@ -111,7 +110,8 @@ body .workspace .topbar {
  background:radial-gradient(circle,#ba966b 1px, transparent 1.3px) repeat-x left center / 5px 3px;
 }
 #list-title,.team-section-heading h2,.team-card h2,.creation-header h2,.rule-section-title h3 { font-weight:800;color:var(--ink) }
-#list-title,#list-count { font-size:14px }
+#list-title { font-size:var(--type-body) }
+#list-count { font-size:var(--type-meta) }
 #list-count { order:1;white-space:nowrap;color:var(--accent-ink);font-family:var(--sport) }
 #list-title::before,.team-card h2::before,.creation-header h2::before,.team-section-heading h2::before {
  content:"";
@@ -139,7 +139,7 @@ body .workspace .topbar {
  border-radius:4px;
 }
 .card .kind-chip.drill { background:var(--gold);color:var(--on-gold);font-weight:400 }
-.rule-chapter-grid span { color:var(--brick);font-size:15px!important }
+.rule-chapter-grid span { color:var(--brick) }
 .team-metric>strong,.team-record-value>strong,.stats-game-card-side b { color:var(--brick) }
 #team-dashboard>.team-metrics .team-metric,.team-card,.team-player-card,.stats-game-card { background-color:var(--surface-soft) }
 .team-detail .stats-game-tabs button[aria-selected=true] { font-weight:750 }
@@ -153,7 +153,6 @@ body .workspace .topbar {
 }
 @media (min-width:601px) {
  .card .card-preview { border-right:0 }
- .cards .card h3 { font-size:16px!important }
 }
 @media (min-width:940px) and (hover:hover) and (pointer:fine) {
  .team-detail .stats-game-tabs button[aria-selected=true] {
