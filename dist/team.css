@@ -750,15 +750,16 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
   grid-auto-columns:calc((100% + var(--page-gap)) / var(--roster-columns) - var(--page-gap))
  }
  @media (min-width:1360px){#team-roster-grid{--roster-columns:4}}
+ /* Keep list actions, detail headers and tab panels on the same edges. */
+ #team-overview:has(>:is([data-team-pane=games],[data-team-pane=trainings]):not([hidden])),
+ .team-detail .stats-game-shell{width:min(100%,clamp(860px,86vw,1160px));margin-inline:auto}
  :is(#stats-games,#trainings-list,#training-games){
-  grid-template-columns:repeat(auto-fill,minmax(min(100%,410px),1fr));gap:var(--page-gap)
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:var(--page-gap)
  }
- .stats-games .stats-game-card{padding:16px var(--panel-padding);gap:12px;min-width:0}
+ .stats-games .stats-game-card{padding:12px 14px;gap:10px;min-width:0;min-height:90px}
  .stats-game-card-main{min-width:0}
  .stats-game-card-main strong{line-height:1.45}
  .stats-game-card-side{font-variant-numeric:tabular-nums}
- /* Keep the training header and all five panes on the same desktop edges. */
- #training-page .stats-game-shell{padding-inline:clamp(16px,5vw - 32px,64px)}
  .team-detail .stats-game-shell:not(:has(>#stats-guest-form:not([hidden]))){
   /* Mirror the back button's track to center the tabs independently of the actions. */
   display:grid;grid-template-columns:var(--back-width) minmax(0,1fr) auto minmax(0,1fr) var(--back-width);
@@ -797,11 +798,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  #training-games>.stats-empty{grid-column:1/-1}
  :is(#training-attendance-chips,#stats-chips) .stats-empty{grid-column:1/-1}
  .team-detail .stats-recorder{column-gap:var(--page-gap)}
- .team-detail #stats-boxscore :is(th,td){padding:12px 14px;font-variant-numeric:tabular-nums}
- .team-detail #stats-boxscore tbody tr:hover{background:var(--accent-faint)}
- #stats-event-log .stats-point-meta{margin-left:8px}
- #stats-event-log .stats-point-group>summary{gap:12px;padding:10px 14px}
- #stats-event-log .stats-point-group>summary:hover{background:var(--accent-faint)}
+ #stats-boxscore tbody tr:hover,#stats-event-log .stats-point-group>summary:hover{background:var(--accent-faint)}
  .team-detail .discussion-view:not(:has(.discussion-media:not([hidden])))>*{width:min(100%,1080px)}
 }
 
@@ -1445,6 +1442,41 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
 @media(min-width:940px){
  #stats-panel .stats-table thead :is(th,td){padding:10px}
  #stats-panel .stats-table tbody :is(th,td){padding-inline:10px}
+}
+@media(min-width:940px) and (hover:hover) and (pointer:fine){
+ /* Keep all eleven metrics visible. Stack the fractions on narrower laptops. */
+ #stats-game-page :is(#stats-pane-box,#stats-pane-log){padding-block:14px}
+ #stats-game-page :is(#stats-pane-box,#stats-pane-log) .stats-section-head{margin-bottom:10px}
+ #stats-pane-box .stats-table-wrap{container-type:inline-size}
+ #stats-panel #stats-boxscore :is(th,td){padding:8px 6px}
+ #stats-panel #stats-boxscore tbody :is(th,td){padding-block:5px}
+ #stats-boxscore [data-stat]{text-align:center}
+ #stats-boxscore :is([data-stat=turnovers],[data-stat=points],[data-stat=winRate]){border-left:1px solid var(--divider)}
+ #stats-boxscore td b{font-size:var(--type-body)!important}
+ #stats-boxscore .stats-table-name{display:inline-block;max-width:7em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+ @container (min-width:1000px){
+  #stats-boxscore .stats-table-name{max-width:11em}
+  #stats-boxscore td:has(small) b{display:inline-block;min-width:4.5ch;text-align:right}
+  #stats-boxscore td small{display:inline-block;min-width:5ch;margin-inline-start:6px;text-align:left}
+  #stats-panel #stats-boxscore tbody :is(th,td){padding-block:9px}
+ }
+
+ /* One compact row per point. The event chain can wrap independently. */
+ #stats-event-log{gap:0;grid-template-columns:minmax(0,1fr)}
+ #stats-event-log .stats-point-group{border:0;border-top:1px solid var(--divider);border-radius:0}
+ #stats-event-log .stats-point-group>summary{min-height:42px;padding:7px 10px;gap:12px}
+ #stats-event-log .stats-point-group:not(.loose)>summary{
+  display:grid;grid-template-columns:56px 84px 126px minmax(0,1fr) 12px
+ }
+ #stats-event-log .stats-point-group>summary em{justify-self:start}
+ #stats-event-log .stats-point-group>summary .stats-point-meta{min-width:0;margin:0}
+ #stats-event-log .stats-point-group>summary::after{
+  content:"";grid-column:-2;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+ }
+ #stats-event-log .stats-point-group[open]>summary::after{transform:rotate(225deg)}
+ #stats-event-log .stats-point-body{padding:6px 12px}
+ #stats-event-log .point-roster{padding-bottom:5px}
+ #stats-event-log .stats-event-row{min-height:38px;padding-block:5px}
 }
 @media(max-width:760px){
  #stats-panel{--team-gap:12px;--team-inset:clamp(10px,3.1vw,14px)}
