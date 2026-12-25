@@ -575,7 +575,8 @@ html{
 .rule-chapter-grid,.rule-section>header,.rule-rows{padding-inline:var(--panel-padding)}
 .rule-section{margin-bottom:var(--page-gap)}
 @media (min-width:940px) and (hover:hover) and (pointer:fine){
- html{scrollbar-gutter:stable}
+ /* Stay centered when the browser reserves a physical scrollbar track. */
+ html{scrollbar-gutter:stable both-edges}
  .topbar{height:68px;min-height:68px;padding-block:9px;border-bottom:1px solid var(--line)}
  .tabs button,.filter-options select,.rule-shortcuts button{min-height:40px}
  .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr))}

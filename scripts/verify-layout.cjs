@@ -82,7 +82,10 @@ async function verify(page, member, widths, themes) {
       const left = bounds.left+parseFloat(css.paddingLeft), right = bounds.right-parseFloat(css.paddingRight);
       const width = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth>width+1) issues.push('page overflow '+(document.documentElement.scrollWidth-width));
-      if (Math.abs(left+right-width)>1 || right-left>1161 || left<11) issues.push('frame '+[left,right,width]);
+      // On desktop both gutters stay reserved, while clientWidth only subtracts
+      // a visible scrollbar. Check centering against the entire viewport there.
+      const centerWidth = getComputedStyle(html).scrollbarGutter.includes('both-edges') ? innerWidth : width;
+      if (Math.abs(left+right-centerWidth)>1 || right-left>1161 || left<11) issues.push('frame '+[left,right,centerWidth]);
       for(const sel of ['.topbar',...selectors]){
         const el = [...document.querySelectorAll(sel)].find(e=>e.offsetWidth);
         if(sel==='.topbar' && !el) continue;
