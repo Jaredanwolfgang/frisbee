@@ -117,6 +117,8 @@ async function verifyStartup(){
  doc.querySelector('#training-tab-comments').click();
  assert(!doc.querySelector('#training-tab-comments').classList.contains('has-unread'),'entering discussion clears its dot');
  assert.equal(doc.querySelector('#training-page').hidden,false);
+ assert.equal(doc.querySelector('#training-discussion iframe'),null);
+ assert(doc.querySelector('#training-discussion .discussion-attach').hidden);
  assert(doc.querySelector('#team-overview').hidden);
  assert.equal(doc.querySelector('#training-page').tagName,'SECTION');
  assert.equal(win.location.hash,'#team/trainings/fixture-training/comments');
@@ -143,11 +145,17 @@ async function verifyStartup(){
  assert.equal(averageRows.find(r=>r.textContent.includes('晚添加的队员')).lastElementChild.textContent,'50%1/2');
  assert(doc.querySelector('#team-roster-grid').textContent.includes('训练 2/2'));
  assert(doc.querySelector('#team-dashboard').textContent.includes('出勤 2 / 2 次'));
- // Both dashboard lists keep every record while their viewport fits exactly five rows.
+ assert.equal(doc.querySelectorAll('[data-dial]').length,2);
+ assert.deepEqual([...doc.querySelectorAll('.member-home .home-figures .play-tag')].map(el=>el.textContent),['G','A','SA','D','T']);
+ assert.deepEqual([...doc.querySelectorAll('.member-home .figure-label')].map(el=>el.textContent.trim()),['得分','助攻','二助','防守','失误']);
+ assert(!doc.querySelector('[data-team-scope]'));
+ doc.querySelector('[data-dial="training"]').click();assert(doc.querySelector('#participation-detail').open);
+ assert.equal(doc.querySelectorAll('[data-history=training]').length,2);doc.querySelector('#participation-detail').close();
+ // Only missing entries appear, with internal scroll retained on refresh.
  win.HTMLElement.prototype.getBoundingClientRect=function(){const i=this.parentElement?.dataset.teamFeed?[...this.parentElement.children].indexOf(this):0;return{top:i*60,bottom:(i+1)*60,left:0,right:390,width:390,height:60};};
  state.me.joinedOn=null;state.players[0].joinedOn=null;state.games=[];state.trainings=Array.from({length:8},(_,i)=>({...t,id:'past-'+i,name:'历史训练'+i,heldOn:'2026-10-'+String(i+1).padStart(2,'0'),attendees:[1],comments:i<2?[{id:800+i,player:1,text:'已写心得',deleted:false,parentId:null,created:stamp,at:stamp}]:[]}));state.revision++;
  poll();await new Promise(setImmediate);
- for(const list of doc.querySelectorAll('[data-team-feed]')){assert.equal(list.children.length,8);assert.equal(list.closest('.team-personal-records').style.getPropertyValue('--team-record-slots'),'5');list.scrollTop=120;}
+ for(const list of doc.querySelectorAll('[data-team-feed]')){assert.equal(list.children.length,6);assert(!list.textContent.includes('历史训练1'));list.scrollTop=120;}
  poll();await new Promise(setImmediate);for(const list of doc.querySelectorAll('[data-team-feed]'))assert.equal(list.scrollTop,120,'polling preserves record-list scroll');
  // Inbox deep links land in either a formal match or the right training scrimmage.
  const author={player:2,name:'队友',number:2,created:stamp,at:stamp,parentId:null,deleted:false};
@@ -157,9 +165,14 @@ async function verifyStartup(){
  inboxRows=[{id:501,trainingId:null,gameId:formal.id,gameName:formal.name,trainingName:null,commentId:901,name:'队友',text:formal.comments[0].text,heldOn:'2026-10-28',unread:true},{id:502,trainingId:'training-links',gameId:scrim.id,gameName:scrim.name,trainingName:'训练',commentId:902,name:'队友',text:scrim.comments[0].text,heldOn:'2026-10-28',unread:true}];
  poll();await new Promise(setImmediate);assert(doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'));
  assert.equal(doc.querySelector('.notification-dot').textContent,'2');
- assert.equal(doc.querySelector('[data-team-tab=games]').dataset.unread,'1','scrimmage is only counted under training');
+ assert.equal(doc.querySelector('[data-team-tab=games]').dataset.unread,'2','both match types accessible in games');
  assert.equal(doc.querySelector('[data-team-tab=trainings]').dataset.unread,'1');
  assert.equal(doc.querySelector('#trainings-list .unread-count').textContent,'1');
+ doc.querySelector('[data-match-type=practice]').click();
+ assert(doc.querySelector('#stats-games [data-stats-game="training-match"]'));
+ assert(!doc.querySelector('#stats-games [data-stats-game="formal-match"]'));
+ doc.querySelector('[data-match-type=formal]').click();
+ assert(doc.querySelector('#stats-games [data-stats-game="formal-match"]'));
  doc.querySelector('#team-password-form').reset=()=>{};
  doc.querySelector('#stats-login').click();
  assert(doc.querySelector('#team-profile-dialog').open);
@@ -168,7 +181,7 @@ async function verifyStartup(){
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="501"]')});await new Promise(setImmediate);
  assert(!doc.querySelector('#stats-game-page').hidden);assert(doc.querySelector('#training-page').hidden);assert(doc.querySelector('#game-discussion [data-message="901"]'));
  const input=doc.querySelector('#game-discussion [data-d="text"]');input.value='@#2';input.selectionStart=input.selectionEnd=3;input.oninput();assert(!doc.querySelector('#game-discussion [data-d="mention-picker"]').hidden);assert(doc.querySelector('#game-discussion [data-mention-person="2"]'));assert.equal(doc.querySelector('#game-discussion [data-d="mention-search"]'),null);
- doc.querySelector('#stats-game-close').click();assert(!doc.querySelector('#team-notifications-page').hidden);assert(!doc.querySelector('[data-team-tab=games]').classList.contains('has-alert'));assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'),'formal reading does not clear training alerts');
+ doc.querySelector('#stats-game-close').click();assert(!doc.querySelector('#team-notifications-page').hidden);assert.equal(doc.querySelector('[data-team-tab=games]').dataset.unread,'1');assert(doc.querySelector('[data-team-tab=trainings]').classList.contains('has-alert'),'formal reading does not clear training alerts');
  await new Promise(setImmediate); // The inbox fetches a fresh page before showing any previews.
  assert.equal(doc.querySelector('.notification-dot').textContent,'1');
  await doc.querySelector('[data-messages-list]').onclick({target:doc.querySelector('[data-message-open="502"]')});await new Promise(setImmediate);
@@ -179,6 +192,7 @@ async function verifyStartup(){
  doc.querySelector('#team-password-form').reset=()=>{}; // linkedom omits the native form method.
  doc.querySelector('#stats-logout').click();await new Promise(setImmediate);
  assert(signedOut);assert.equal(errors.pop(),'已退出登录。');
+ assert(!doc.querySelector('.member-home'));assert(doc.querySelector('.public-impact'));
  const guestButton=doc.querySelector('#stats-login');
  assert(!guestButton.querySelector('.guest-avatar').hidden);
  assert.equal(guestButton.querySelector('.guest-avatar').getAttribute('src'),'guest-ultraman.svg');

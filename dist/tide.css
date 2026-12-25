@@ -255,3 +255,9 @@
 @media (max-width:309px) {
  [data-theme=tide][data-tide-folded] body:not(.team-detail-open) .workspace-nav { gap:0 }
 }
+
+/* Preserve sea controls while reserving the dashboard's usable space. */
+[data-theme=tide] body:is(.stats-mode,.trainings-mode):has(.member-home){--tide-space:clamp(54px,calc(100dvh - 810px),128px)}
+@media(max-width:760px){
+ [data-theme=tide]:not([data-tide-folded]) body:is(.stats-mode,.trainings-mode):not(.team-detail-open) #team-overview{--home-bay:var(--tide-space)}
+}

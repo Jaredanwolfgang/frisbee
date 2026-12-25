@@ -7,7 +7,7 @@ const TeamHub=(()=>{
  const stateLabel=t=>({planned:'计划中',completed:'已完成',cancelled:'已取消'}[t.status]||'未设置');
  const avatar=(p,size='')=>'<span class="team-avatar '+size+'">'+(p?.avatar?'<img src="'+esc(p.avatar)+'" alt="'+esc(p.name)+'的头像" width="64" height="64" decoding="async">':esc(p?.name?.slice(0,1)||'人'))+'</span>';
  function init(d){
-  let section='dashboard',scope='personal',practice=false,averages=false,lastId=null,trainingEdit=null,profileSaving=false,image=null,photoURL=null,zoom=1,offset={x:0,y:0},drag=null;
+  let section='dashboard',practice=false,averages=false,lastId=null,trainingEdit=null,profileSaving=false,image=null,photoURL=null,zoom=1,offset={x:0,y:0},drag=null;
   const state=d.getState;
   function navigate(next,updateURL=true){section=labels[next]?next:'dashboard';$$('[data-team-pane]').forEach(el=>el.hidden=el.dataset.teamPane!==section);$$('[data-team-tab]').forEach(el=>{if(el.dataset.teamTab===section)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});if(updateURL&&document.body.classList.contains('stats-mode'))browserHistory('replaceState',window.history.state,'',section==='dashboard'?'#team':'#team/'+section);render();}
   function renderHeader(){
@@ -37,59 +37,149 @@ const TeamHub=(()=>{
   function gameButton(g){return '<button type="button" class="team-feed-row" data-stats-game="'+esc(g.id)+'"><span class="team-feed-icon">◉</span><span><strong>'+esc(g.name)+'</strong><small>'+esc(g.heldOn||'日期未设置')+' · '+(g.status==='live'?'进行中':'已结束')+(g.opponent?' · vs '+esc(g.opponent):'')+'</small></span>'+TeamMessages.badge(state().notifications?.games?.[g.id])+'<span>›</span></button>';}
   function trainingButton(t,personal=false){const p=state().me;return '<button type="button" class="team-feed-row" data-training-card="'+esc(t.id)+'"><span class="team-feed-icon">◷</span><span><strong>'+esc(t.name)+'</strong><small>'+esc(t.heldOn)+' · '+stateLabel(t)+(personal&&p&&TeamMetrics.eligible(t,p,today())?' · '+(t.attendees.includes(p.id)?'已出勤':'未出勤'):'')+'</small></span>'+TeamMessages.badge(state().notifications?.trainings?.[t.id])+'<span>›</span></button>';}
   function panel(title,body,more='',extra=''){return '<section class="team-card '+extra+'"><div class="team-card-heading"><h2>'+title+'</h2>'+more+'</div>'+body+'</section>';}
-  function feed(id,body,label){return '<div class="team-personal-feed-scroll" data-team-feed="'+id+'" tabindex="0" role="region" aria-label="'+label+'">'+body+'</div>'; }
-  function fitPersonalFeeds(){for(const grid of $$('#team-dashboard .team-personal-records')){const lists=[...grid.querySelectorAll('[data-team-feed]')],counts=lists.map(list=>[...list.children].filter(el=>el.tagName==='BUTTON').length),height=Math.max(0,...[...grid.querySelectorAll('.team-record-summary-content')].map(el=>el.getBoundingClientRect().height));grid.style.setProperty('--team-record-slots',String(Math.min(5,Math.max(1,...counts))));if(height>0)grid.style.setProperty('--team-record-summary-height',Math.ceil(height)+'px');}}
-
-  window.addEventListener('resize',fitPersonalFeeds);if(window.ResizeObserver)new ResizeObserver(fitPersonalFeeds).observe($('#team-dashboard'));
+  const percent=n=>n==null?'—':n+'%';
+  const entered=(kind,item,me)=>kind==='training'?item.attendees.includes(me.id):TeamMetrics.participates(item,me.id);
+  function dial(kind,label,stats){
+   const number=stats.rate==null?'—':stats.rate+'%';
+   const subtitle=(kind==='training'?'出勤 ':'参赛 ')+stats.present+' / '+stats.total+(kind==='training'?' 次':' 场');
+   return '<button type="button" class="activity-dial" data-dial="'+kind+'" aria-haspopup="dialog" aria-label="'+label+' '+number+'，'+subtitle+'，查看明细">'+
+    '<span class="ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="31"/><circle cx="36" cy="36" r="31" pathLength="100" stroke-dasharray="'+(stats.rate||0)+' 100"/></svg><b>'+number+'</b></span>'+
+    '<span><strong>'+label+'</strong><small>'+subtitle+'</small></span></button>';
+  }
+  const detail=$('#participation-detail');
+  function showDetails(kind){
+   const {data,me}=state();
+   if(!me||detail.open)return;
+   const training=kind==='training';
+   const stats=training?TeamMetrics.attendance(data.trainings,me,today()):TeamMetrics.participation(data.games,me,today());
+   $('#participation-title').textContent=(training?'训练出勤':'正式比赛参与')+' · '+stats.present+' / '+stats.total;
+   const label=training?'出勤':'上场';
+   const rows=stats.list.map(item=>{
+    const yes=entered(kind,item,me);
+    return '<button type="button" class="activity-entry" data-entry="'+esc(item.id)+'" data-history="'+kind+'" data-present="'+yes+'"><span><b>'+esc(item.name)+'</b><small>'+esc(item.heldOn||'日期未设置')+'</small></span><strong>'+(yes?'✓ 已':'– 未')+label+'</strong></button>';
+   }).join('');
+   $('#participation-body').innerHTML='<p>'+(training?'统计已到日期且已完成的训练。':'只计已结束且有上场记录的正式比赛。')+'入队前仅纳入本人参与的场次。</p><div class="activity-history">'+(rows||empty('暂无可统计的场次。'))+'</div>';
+   detail.showModal();
+  }
+  detail.addEventListener('click',event=>{
+   const row=event.target.closest('[data-history]');
+   if(!row)return;
+   detail.close();
+   MobileUI.afterDialogClose(()=>row.dataset.history==='game'?d.openMatch(row.dataset.entry):d.openTraining(row.dataset.entry));
+  });
+  // Press and hold, tap and keyboard activation all open the same dated breakdown.
+  const dashboard=$('#team-dashboard');
+  let press=null,lastDashboard=null;
+  function cancelHold(){if(press)clearTimeout(press.timer);press=null;}
+  dashboard.addEventListener('pointerdown',event=>{
+   const ring=event.target.closest('[data-dial]');
+   cancelHold();
+   if(!ring||event.button!==0||event.isPrimary===false)return;
+   press={x:event.clientX,y:event.clientY,timer:setTimeout(()=>{
+    cancelHold();
+    if(ring.isConnected)showDetails(ring.dataset.dial);
+   },420)};
+  });
+  dashboard.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)cancelHold();});
+  for(const type of ['pointerup','pointercancel','pointerleave'])dashboard.addEventListener(type,cancelHold);
+  dashboard.addEventListener('contextmenu',e=>{if(e.target.closest('[data-dial]'))e.preventDefault();});
+  dashboard.addEventListener('click',e=>{const b=e.target.closest('[data-dial]');if(b)showDetails(b.dataset.dial);});
+  function radar(profile){
+   const coord=(i,r)=>[116+Math.sin(i*Math.PI*2/5)*r,102-Math.cos(i*Math.PI*2/5)*r].map(Math.round);
+   const vertices=fn=>profile.values.map((v,i)=>coord(i,fn(v))).join(' ');
+   const grid=[18,36,54,72].map(r=>'<polygon points="'+vertices(()=>r)+'"/>').join('');
+   const labels=profile.values.map(({code},i)=>{
+    const [x,y]=coord(i,94);
+    return '<line x1="116" y1="102" x2="'+coord(i,72)[0]+'" y2="'+coord(i,72)[1]+'"/><text x="'+x+'" y="'+(y+5)+'">'+code+'</text>';
+   }).join('');
+   const shape=profile.ready?'<polygon class="profile-shape" points="'+vertices(v=>72*v.rank/100)+'"/>':'';
+   const svg='<svg class="profile-radar" viewBox="0 -4 232 202" aria-hidden="true">'+grid+labels+shape+'</svg>';
+   const rows=profile.values.map(v=>'<div><span>'+TeamMetrics.badge(v.code)+' '+v.label+'</span>'+(profile.ready?'<svg class="rank-track tag-'+v.code+'" aria-hidden="true"><rect width="'+v.rank+'%" height="100%" rx="2.5"/></svg>':'')+'<b>'+(v.value==null?'—':v.value.toFixed(1))+'</b>'+(profile.ready?'<small>P'+v.rank+'</small>':'')+'</div>').join('');
+   const note=profile.ready?(profile.focus?'建议复盘 · '+profile.focus.tip:'暂无明显低项，可结合场上角色复盘。'):'满 10 分且至少 3 名队员达标后显示队内百分位。';
+   return '<section class="home-block profile-block"><header><h2>能力谱系</h2><small>有效 '+profile.points+' 分 · 每 10 分</small><button type="button" class="open-plot">查看图表 ›</button></header>'+
+    '<div class="profile-plot">'+svg+'<div class="profile-values">'+rows+'</div></div><p>'+note+'</p></section>';
+  }
+  function impact(t){
+   const rate=TeamMetrics.rates(t);
+   return [['赢分率',rate.winRate,t.wins,t.resolved],['O 开保分',rate.holdRate,t.holds,t.oResolved],['D 开破发',rate.breakRate,t.breaks,t.dResolved]].map(([name,value,n,total])=>
+    '<div><span>'+name+'</span><b>'+percent(value)+'</b><small>'+n+'/'+total+'</small></div>').join('');
+  }
+  function figure(code,label,number){
+   return '<div title="'+code+' '+label+'"><span>'+TeamMetrics.badge(code)+'<span class="figure-label"> '+label+'</span></span><b>'+number+'</b></div>';
+  }
+  function personalHome(data,me){
+   const m=TeamMetrics.personal(data,me,today(),practice),t=m.totals;
+   const formal=TeamMetrics.participation(data.games,me,today());
+   const todo=TeamMetrics.pending(data,me,today(),m.attendance);
+   const source=practice?data.trainings.flatMap(t=>t.games):data.games;
+   const profile=TeamMetrics.profile(source.filter(g=>g.status==='finished'),me.id);
+   const figures=[['G','得分',t.goals],['A','助攻',t.assists],['SA','二助',t.secondary],['D','防守',t.steals],['T','失误',t.turnovers]]
+    .map(([code,label,value])=>{
+     const games=code==='SA'?t.saGames:m.finished.length;
+     const number=games?(averages?(value/games).toFixed(1):value):'—';
+     return figure(code,label,number);
+    }).join('');
+   const rows=todo.map(({entry,kind})=>'<button type="button" class="pending-entry" data-team-review="'+kind+'" data-entry="'+esc(entry.id)+'"><time>'+esc(entry.heldOn?.slice(5)||'—')+'</time><b>'+esc(entry.name)+'</b><span>'+(kind==='training'?'写心得':'参与讨论')+' ›</span></button>').join('');
+   const controls='<div class="home-controls"><h2>上场表现</h2><select id="team-game-source" aria-label="统计范围"><option value="formal"'+(!practice?' selected':'')+'>正式比赛</option><option value="practice"'+(practice?' selected':'')+'>训练赛</option></select><div class="team-scope"><button type="button" data-team-average="total" aria-pressed="'+!averages+'">总计</button><button type="button" data-team-average="average" aria-pressed="'+averages+'">场均</button></div></div>';
+   return '<div class="member-home"><section class="home-block home-activity"><header><h2>我的参与</h2><small class="dial-instruction">长按圆盘查看明细</small><small class="dial-desktop">点击查看明细 ›</small></header><div class="activity-pair">'+
+    dial('training','训练出勤率',m.attendance)+dial('game','比赛参与率',formal)+'</div></section>'+
+    '<section class="home-block home-stats">'+controls+'<div class="home-figures">'+figures+'</div><div class="home-rates">'+impact(t)+'</div>'+
+    '<button class="metric-help" type="button" aria-haspopup="dialog">'+m.finished.length+' 场 · 上场 '+t.points+' 分 · 有结果 '+t.resolved+' 分 <span>统计说明 ⓘ</span></button></section>'+
+    radar(profile)+'<section class="home-block home-tasks"><header><h2>待参与 <small>'+todo.length+'</small></h2><small>训练心得与赛后讨论</small></header><div class="pending-list" data-team-feed="pending" role="region" tabindex="0" aria-label="待参与的讨论与心得">'+(rows||'<p>已全部完成，暂无待办。</p>')+'</div></section></div>';
+  }
+  dashboard.addEventListener('click',e=>{
+   if(e.target.closest('.open-plot')){
+    $('#participation-title').textContent='能力谱系';
+    const source=dashboard.querySelector('.profile-block');
+    $('#participation-body').innerHTML=source.querySelector('.profile-plot').outerHTML+source.querySelector('p').outerHTML;
+    detail.showModal();
+    return;
+   }
+   if(!e.target.closest('.metric-help'))return;
+   $('#participation-title').textContent='统计说明';
+   $('#participation-body').innerHTML='<div class="metric-guide"><p>G 得分 · A 助攻 · SA 二助 · D 防守成功 · T 失误</p><p>训练按已完成场次统计。比赛参与率只算正式比赛，点圆盘可看明细。待参与包含本人上场的正式比赛和训练赛，发言或回复后移出。已出勤的训练需要发一条一级心得。</p><p>上场效率只计有明确胜方的上场分。赢分率按所在队得分计算，O 开保分率、D 开破发率分别统计进攻开、防守开时的赢分比例。它们反映阵容表现，受同伴和对手影响。</p><p>总计和场均包括已结束的历史比赛。SA 场均只计本人有新版上场记录或明确二助的场次，未采集时显示「—」。共同失误双方各记一次 T，全队只算一次。对方自行失误不计 D。</p><p>能力谱系仅用有结果的新版记录，按每 10 个上场分折算，同类比赛至少 3 名各满 10 分的正式队员才比较。P 表示队内百分位，同值取中间名次。T 越少越靠外。低于 P35 的项目供复盘参考，位置分工和触盘次数会影响结果。</p></div>';
+   detail.showModal();
+  });
   const empty=text=>'<p class="team-empty">'+text+'</p>';
   function render(){
-   const {data,me,loaded,error}=state();if(lastId!==me?.id){scope=me?'personal':'team';lastId=me?.id;if($('#team-profile-dialog').open)$('#team-profile-dialog').close();}
+   const {data,me,loaded,error}=state();if(lastId!==me?.id){practice=averages=false;lastId=me?.id;if(detail.open)detail.close();if($('#team-profile-dialog').open)$('#team-profile-dialog').close();}
    renderHeader();
    const alerts=state().notifications;
-   // Scrimmages belong to the training total, never to the separate matches tab.
    for(const kind of ['games','trainings']){
     const tab=$('[data-team-tab="'+kind+'"]');
-    const count=data[kind].reduce((n,item)=>n+(alerts?.[kind]?.[item.id]||0),0);
+    const records=kind==='games'?data.games.concat(data.trainings.flatMap(t=>t.games)):data.trainings;
+    const count=records.reduce((n,item)=>n+(alerts?.[kind]?.[item.id]||0),0);
     tab.classList.toggle('has-alert',count>0);
     if(count)tab.dataset.unread=TeamMessages.display(count);
     else tab.removeAttribute('data-unread');
     tab.setAttribute('aria-label',labels[kind]+(count?'，'+count+' 条未读消息':''));
    }
-   $('#team-scope').hidden=!me||section!=='dashboard';$$('[data-team-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.teamScope===scope)));
-   $('#team-page-title').textContent=section==='dashboard'?(me&&scope==='personal'?'我的看板':'全队总览'):labels[section];
-   $('#stats-new-game').hidden=!d.canEdit()||section!=='games';$('#stats-players-btn').hidden=!d.canEdit()||section!=='players';$('#trainings-new').hidden=!d.canEdit()||section!=='trainings';$('#team-page-actions').hidden=!d.canEdit()||section==='dashboard';
+   const practiceList=d.matchType?.()==='practice';
+   $('#team-page-title').textContent=section==='dashboard'?(me?'我的看板':'全队总览'):labels[section];
+   $('#stats-new-game').hidden=!d.canEdit()||section!=='games'||practiceList;$('#stats-players-btn').hidden=!d.canEdit()||section!=='players';$('#trainings-new').hidden=!d.canEdit()||section!=='trainings';$('#team-page-actions').hidden=!d.canEdit()||section==='dashboard'||(section==='games'&&practiceList);
    const roster=$('#team-roster-grid'),rosterLeft=roster.scrollLeft;roster.dataset.rows=data.players.length>1?'2':'1';roster.innerHTML=data.players.map(p=>{const a=TeamMetrics.attendance(data.trainings,p,today());return '<article class="team-player-card">'+avatar(p)+'<div><strong>'+esc(p.name)+'</strong><small>#'+p.number+' · '+(p.gender==='female'?'女':p.gender==='male'?'男':'未设置')+'</small><small>训练 '+a.present+'/'+a.total+' · '+(a.rate===null?'暂无出勤率':a.rate+'%')+'</small></div>'+(d.canEdit()?'<span class="team-credential '+(p.loginReady?'':'pending')+'">'+(p.loginReady?'口令已设置':'待设置口令')+'</span>':'')+'</article>';}).join('')||empty('名单为空，管理员可以添加队员。');roster.scrollLeft=rosterLeft;syncRosterHint();
-   if(loaded&&section!=='dashboard')$('#stats-meta').textContent=section==='players'?data.players.length+' 名队员':section==='games'?data.games.length+' 场正式比赛':data.trainings.length+' 次训练';
-   if(!loaded){$('#team-dashboard').innerHTML=panel(error?'暂时无法同步':'正在加载',empty(error?esc(error):'正在连接全队数据…'));return;}
-   const moreOpen=$('.team-more-metrics')?.open,feedScroll=new Map($$('#team-dashboard [data-team-feed]').map(el=>[el.dataset.teamFeed,el.scrollTop]));let html='';
-   if(me&&scope==='personal'){
-    const m=TeamMetrics.personal(data,me,today(),practice),t=m.totals,a=m.attendance,divisor=averages?m.finished.length:1;
-    const number=value=>divisor?(averages?(value/divisor).toFixed(1):String(value)):'—';
-    html='';
-    html+='<div class="team-data-controls"><label class="sr-only" for="team-game-source">统计范围</label><select id="team-game-source"><option value="formal"'+(!practice?' selected':'')+'>正式比赛</option><option value="practice"'+(practice?' selected':'')+'>训练赛</option></select><div class="team-scope"><button type="button" data-team-average="total" aria-pressed="'+!averages+'">总计</button><button type="button" data-team-average="average" aria-pressed="'+averages+'">场均</button></div></div>';
-    html+='<div class="team-metrics">'+card('参赛',m.finished.length,'已结束 · 有本人记录')+card('得分',number(t.goals))+card('助攻',number(t.assists))+card('防守成功',number(t.steals))+'</div>';
-    html+='<details class="team-more-metrics"><summary>传盘、失误与上场数据</summary><div class="team-metrics">'+card('传盘完成',number(t.passes))+card('失误',number(t.turnovers))+card('上场分数',number(t.points))+card('进攻 / 防守开',number(t.oPoints)+' / '+number(t.dPoints))+'</div></details>';
-    const attendance=panel('我的训练考勤','<div class="team-record-summary"><div class="team-record-summary-content"><div class="team-record-value"><strong>'+(a.rate===null?'—':a.rate+'%')+'</strong><span>出勤 '+a.present+' / '+a.total+' 次</span></div><p class="team-caption">仅计已完成、日期已到的训练'+(me.joinedOn?' · 入队日期 '+esc(me.joinedOn)+'；入队前已登记的出勤也计入':'')+'</p></div></div>'+feed('attendance',a.list.map(t=>trainingButton(t,true)).join('')||empty('还没有符合统计条件的训练。'),'我的训练考勤记录'),'<button type="button" class="team-link" data-team-goto="trainings">全部训练 ↗</button>','team-record-card');
-
-    const candidates=[...m.games.filter(g=>g.status==='finished').map(g=>({kind:'game',entry:g})),...a.list.filter(t=>t.attendees.includes(me.id)).map(t=>({kind:'training',entry:t}))];
-    const pending=candidates.filter(x=>!x.entry.comments.some(c=>c.player===me.id&&!c.deleted));
-    const pendingRows=pending.map(x=>'<button type="button" class="team-feed-row" data-team-review="'+x.kind+'" data-entry="'+esc(x.entry.id)+'"><span class="team-feed-icon">✎</span><span><strong>'+esc(x.entry.name)+'</strong><small>'+(x.kind==='game'?(x.entry.trainingId?'训练赛心得':'比赛心得'):'训练心得')+' · 待撰写</small></span><span>›</span></button>').join('');
-    const writtenRows=candidates.filter(x=>x.entry.comments.some(c=>c.player===me.id&&!c.deleted)).map(x=>{const c=x.entry.comments.find(c=>c.player===me.id&&!c.deleted);return '<button type="button" class="team-feed-row" data-team-review="'+x.kind+'" data-entry="'+esc(x.entry.id)+'"><span class="team-feed-icon team-feed-done">✓</span><span><strong>'+esc(x.entry.name)+'</strong><small>已参与 · '+esc(LiteMarkdown.text(c.text))+'</small></span><span>›</span></button>';}).join('');
-
-    const reviews=panel('我的心得','<div class="team-record-summary"><div class="team-record-summary-content"><div class="team-record-value"><strong>'+pending.length+'</strong><span>场待记录</span></div><p class="team-caption">已参与 '+(candidates.length-pending.length)+' 场讨论</p></div></div>'+feed('reviews',pendingRows+writtenRows||empty('还没有可回顾的训练或比赛。'),'我的心得记录'),'','team-record-card');
-
-
-    html+='<div class="team-dashboard-grid team-personal-records">'+attendance+reviews+'</div>';
-    html+=panel('我的近期比赛',m.games.slice(0,4).map(gameButton).join('')||empty('还没有本人的参赛记录。'));
+   if(loaded&&section!=='dashboard')$('#stats-meta').textContent=section==='players'?data.players.length+' 名队员':section==='games'?(practiceList?data.trainings.flatMap(t=>t.games).length+' 场训练赛':data.games.length+' 场正式比赛'):data.trainings.length+' 次训练';
+   if(!loaded){lastDashboard=null;dashboard.innerHTML=panel(error?'暂时无法同步':'正在加载',empty(error?esc(error):'正在连接全队数据…'));return;}
+   const scroll=$('.pending-list')?.scrollTop||0;
+   let html='';
+   if(me){
+    html=personalHome(data,me);
    }else{
     const finished=data.games.filter(g=>g.status==='finished'),completed=data.trainings.filter(t=>TeamMetrics.eligible(t,null,today())),goals=finished.reduce((n,g)=>n+g.events.filter(e=>e.kind==='goal').length,0);
     html='<div class="team-metrics">'+card('队员',data.players.length,'一起奔跑的伙伴')+card('正式比赛',finished.length,'已结束的比赛')+card('训练',completed.length,'已完成的训练')+card('得分',goals,'正式比赛累计')+'</div>';
+    const total=TeamMetrics.summarize(finished).team;
+    html+='<div class="home-block public-impact"><header><h2>正式比赛 · 上场效率</h2><small>仅统计有结果的分</small></header><div class="home-rates">'+impact(total)+'</div><div class="home-figures">'+[['G','得分',total.goals],['A','助攻',total.assists],['SA','二助',total.saGames?total.secondary:'—'],['D','防守',total.steals],['T','失误',total.turnovers]].map(row=>figure(...row)).join('')+'</div></div>';
     if(d.canEdit())html+='<div class="team-admin-note"><span>管理模式已开启</span><button type="button" class="quiet-btn" data-team-create="game">＋ 比赛</button><button type="button" class="quiet-btn" data-team-create="training">＋ 训练</button><button type="button" class="quiet-btn" data-team-create="player">＋ 队员</button></div>';
     const upcoming=data.trainings.filter(t=>t.status==='planned').sort((a,b)=>a.heldOn.localeCompare(b.heldOn));
     html+='<div class="team-dashboard-grid">'+panel('训练安排',upcoming.slice(0,3).map(t=>trainingButton(t)).join('')||empty('暂无待进行的训练。'),'<button type="button" class="team-link" data-team-goto="trainings">全部训练 ↗</button>')+panel('近期比赛',TeamMetrics.gamesByDate(data.games).slice(0,3).map(gameButton).join('')||empty('暂无比赛记录。'),'<button type="button" class="team-link" data-team-goto="games">全部比赛 ↗</button>')+'</div>';
     html+=panel('一起训练',completed.slice().sort((a,b)=>b.heldOn.localeCompare(a.heldOn)).slice(0,3).map(t=>trainingButton(t)).join('')||empty('完成训练后，这里会留下全队的训练记录。'),'<button type="button" class="team-link" data-team-goto="players">队员与全队统计 ↗</button>');
    }
-   $('#team-dashboard').innerHTML=html;fitPersonalFeeds();for(const list of $$('#team-dashboard [data-team-feed]'))list.scrollTop=feedScroll.get(list.dataset.teamFeed)||0;if(moreOpen&&$('.team-more-metrics'))$('.team-more-metrics').open=true;
+   if(lastDashboard!==html){
+    cancelHold();
+    dashboard.innerHTML=html;
+    lastDashboard=html;
+   }
+   if($('.pending-list'))$('.pending-list').scrollTop=scroll;
   }
   function openProfile(){if(!state().me){d.login();return;}$('#account-password').open=false;$('#team-password-form').reset();$('#team-profile-status').textContent='';$('#team-profile-current').innerHTML=avatar(state().me,'team-avatar-large');$('#team-profile-dialog').showModal();$('#team-profile-title').focus({preventScroll:true});}
   function releasePhoto(){image?.close?.();image=null;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;$('#team-avatar-editor').hidden=true;$('#team-avatar-file').value='';}
@@ -118,7 +208,7 @@ const TeamHub=(()=>{
   };
   $('#team-switch-player').onclick=()=>{if(profileSaving)return;$('#team-profile-dialog').close();MobileUI.afterDialogClose(d.login);};
   const logout=$('#stats-logout').onclick;$('#stats-logout').onclick=()=>{if(profileSaving)return;$('#team-profile-dialog').close();logout();};
-  document.addEventListener('click',event=>{const tab=event.target.closest('[data-team-tab],[data-team-goto]');if(tab){navigate(tab.dataset.teamTab||tab.dataset.teamGoto);return;}const s=event.target.closest('[data-team-scope]');if(s){scope=s.dataset.teamScope;render();return;}const a=event.target.closest('[data-team-average]');if(a){averages=a.dataset.teamAverage==='average';render();return;}if(event.target.closest('[data-team-profile]'))openProfile();const create=event.target.closest('[data-team-create]');if(create){({game:()=>$('#stats-new-game').click(),training:()=>d.requestEdit(()=>openTrainingInfo()),player:()=>$('#stats-players-btn').click()})[create.dataset.teamCreate]();}const review=event.target.closest('[data-team-review]');if(review){if(review.dataset.teamReview==='game')d.openReview(review.dataset.entry);else d.openTrainingReview(review.dataset.entry);} });
+  document.addEventListener('click',event=>{const tab=event.target.closest('[data-team-tab],[data-team-goto]');if(tab){navigate(tab.dataset.teamTab||tab.dataset.teamGoto);return;}const a=event.target.closest('[data-team-average]');if(a){averages=a.dataset.teamAverage==='average';render();return;}if(event.target.closest('[data-team-profile]'))openProfile();const create=event.target.closest('[data-team-create]');if(create){({game:()=>$('#stats-new-game').click(),training:()=>d.requestEdit(()=>openTrainingInfo()),player:()=>$('#stats-players-btn').click()})[create.dataset.teamCreate]();}const review=event.target.closest('[data-team-review]');if(review){if(review.dataset.teamReview==='game')d.openReview(review.dataset.entry);else d.openTrainingReview(review.dataset.entry);} });
   $('#team-dashboard').addEventListener('change',event=>{if(event.target.id==='team-game-source'){practice=event.target.value==='practice';render();}});
   $$('[data-team-close]').forEach(b=>b.onclick=()=>{if(b.dataset.teamClose==='team-profile-dialog'&&profileSaving){d.toast('头像正在保存，请稍候。');return;}$('#'+b.dataset.teamClose).close();});
   $('#team-avatar-file').onchange=event=>loadPhoto(event.target.files[0]);$('#team-avatar-zoom').oninput=event=>{zoom=Number(event.target.value);draw();};$('#team-avatar-cancel').onclick=releasePhoto;$('#team-avatar-save').onclick=savePhoto;
@@ -135,7 +225,7 @@ const TeamHub=(()=>{
    MobileUI.afterDialogClose(fn);
   }
   renderHeader();
-  return{render,renderHeader,navigate,openProfile,leaveProfile,afterLogin:()=>{scope='personal';d.openTeam();navigate('dashboard');}};
+  return{render,renderHeader,navigate,openProfile,leaveProfile,afterLogin:()=>{d.openTeam();navigate('dashboard');}};
  }
  return{init};
 })();

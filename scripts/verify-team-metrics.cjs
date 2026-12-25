@@ -11,7 +11,7 @@ trainings[0].games=[game('finished',[{kind:'goal',from:1,to:2}])];
 const data={games,trainings};
 const personal=M.personal(data,p,today);
 assert.equal(personal.games.length,2);assert.equal(personal.finished.length,1);
-assert.deepEqual(personal.totals,{goals:1,assists:0,passes:1,turnovers:1,steals:1,points:1,oPoints:1,dPoints:0});
+assert.deepEqual(personal.totals,{secondary:0,saGames:0,resolved:1,wins:1,holds:1,oResolved:1,dResolved:0,breaks:0,goals:1,assists:0,passes:1,turnovers:1,steals:1,points:1,oPoints:1,dPoints:0});
 const practice=M.personal(data,p,today,true);
 assert.equal(practice.finished.length,1);assert.equal(practice.totals.assists,1);assert.equal(practice.totals.goals,0);
 assert.equal(M.personal(data,{id:9},today).finished.length,0);
@@ -41,3 +41,41 @@ assert.equal(a.list.some(t=>t.id==='earlier-missed'),false,'unattended pre-join 
 assert.equal(M.attendance(backfilled,{id:3,joinedOn:'2026-10-29'},'2026-10-30').total,1,'a new teammate is not charged for earlier practices');
 assert.equal(M.attendance(backfilled,{id:3,joinedOn:''},'2026-10-30').total,3,'no join date retains all completed past sessions');
 console.log('PASS: backfilled pre-join attendance is counted, later absences remain in the denominator, and new members are not charged for unrecorded pre-join practices.');
+
+const actions=[
+ {kind:'point',seq:1,line:[1,2,3],start:'offense',quick:true,pool:'b'},
+ {kind:'turnover',from:1,to:2,fault:'both'},
+ {kind:'turnover',from:null,to:2,fault:'receiver'},
+ {kind:'point',seq:4,line:[1,2,3],start:'defense',quick:true,pool:'b'},
+ {kind:'defense',from:3},
+ {kind:'goal',from:2,to:1,secondary:3,quick:true},
+ {kind:'point',seq:7,line:[1,3],start:'offense',quick:true},
+ {kind:'opponent_goal',pointSeq:1}
+];
+const fixture={status:'finished',heldOn:'2026-10-15',events:actions,comments:[]};
+assert.equal(M.tally([fixture,...games],1).saGames,1,'older games do not dilute SA averages');
+assert.equal(M.tally([fixture],3).saGames,1,'count games not points for SA');
+const result=M.summarize([fixture]);
+assert.equal(result.team.turnovers,2);assert.equal(result.players[1].turnovers,1);assert.equal(result.players[2].turnovers,2);
+assert.equal(result.players[3].secondary,1);assert.equal(result.players[2].passes,0);
+assert.equal(result.players[1].points,3);assert.equal(result.players[1].resolved,2);
+assert.deepEqual(M.rates(result.players[1]),{winRate:50,holdRate:0,breakRate:100});
+assert.equal(M.rates(M.zero()).winRate,null);
+const scrim={...fixture,trainingId:'training',events:[twoSides,{kind:'goal',from:3,to:4,side:'b'}]};
+assert.equal(M.rates(M.tally([scrim],3)).breakRate,100);assert.equal(M.rates(M.tally([scrim],1)).holdRate,0);
+assert.equal(M.tally([{...scrim,events:[twoSides,{kind:'goal',from:3,to:4}]}],3).resolved,0);
+assert.equal(M.profile([fixture],1).ready,false);
+const chart=M.profile(Array(5).fill(fixture),1);
+assert(chart.ready);assert.equal(chart.points,10);assert.equal(chart.values[0].value,5);
+assert(chart.values[4].rank>M.profile(Array(5).fill(fixture),2).values[4].rank);
+const skipped={...fixture,events:[{kind:'point',line:[3]}]};
+const rate=M.participation([fixture,skipped,{...skipped,heldOn:'2026-09-01'},{...skipped,status:'live'},{...skipped,events:[]}],p,today);
+assert.equal(rate.rate,50);assert.equal(rate.total,2);
+const reply={player:1,parentId:88};
+const practiceGame={...scrim,comments:[reply]};
+const session={...training('t','2026-10-21','completed',[1]),games:[practiceGame],comments:[reply]};
+const remaining=M.pending({games:[fixture,skipped],trainings:[session]},p,today,{list:[session]});
+assert.deepEqual(remaining.map(r=>r.kind),['training','game']);
+session.comments.push({player:1,parentId:null});
+assert.equal(M.pending({games:[],trainings:[session]},p,today,{list:[session]}).length,0);
+console.log('PASS: point outcomes, two-sided turnovers, SA, sample gates, participation and discussion reminders.');
