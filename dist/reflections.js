@@ -30,7 +30,7 @@ const TrainingReflections=(()=>{
  function card(post,me){
   const avatar=post.avatar?'<img src="'+esc(post.avatar)+'" alt="">':esc(Array.from(post.name)[0]);
   const photo=post.photo?'<img class="reflection-photo" loading="lazy" src="'+esc(post.photo)+'" alt="'+esc(post.name)+'分享的训练照片">':'';
-  return '<article class="reflection-card"><header><span class="discussion-avatar">'+avatar+'</span>'+
+  return '<article class="reflection-card"'+(post.player===me?' data-own-post':'')+'><header><span class="discussion-avatar">'+avatar+'</span>'+
    '<div><strong>'+esc(post.name)+'</strong> <small>#'+post.number+'</small><time>'+date(post.created)+(post.updated>post.created?' · 已编辑':'')+'</time></div>'+
    (post.player===me?'<button type="button" class="team-link" data-post="edit">编辑</button><button type="button" class="team-link" data-post="delete">删除</button>':'')+'</header>'+
    (post.title?'<h3>'+esc(post.title)+'</h3>':'')+'<div class="light-markdown">'+LiteMarkdown.render(post.text)+'</div>'+photo+'</article>';
@@ -39,19 +39,60 @@ const TrainingReflections=(()=>{
   let owner=null,training=null,version=null,posts=[],editing=false,busy=false,serial=0,format=null;
   const $=selector=>host.querySelector(selector);
   const path=()=>'stats/trainings/'+training+'/reflections';
-  function reset(){
-   serial++;format?.close();format=null;owner=training=version=null;posts=[];editing=busy=false;host.replaceChildren();
-  }
   function hide(){format?.close();}
+  function reset(){
+   serial++;hide();format=null;owner=training=version=null;posts=[];editing=busy=false;host.replaceChildren();
+  }
+  function flip(stage,back=false){
+   const form=stage.querySelector('form');
+   if(!form.animate||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+   // Use a short-lived, inert copy so the feed keeps its position and focus.
+   const origin=$('.reflection-list [data-post="edit"]')?.closest('article')||$('.reflection-empty')||$('.reflection-heading');
+   if(!origin)return;
+   const bounds=origin.getBoundingClientRect(),screen=stage.getBoundingClientRect();
+   const top=Math.max(0,bounds.top-screen.top),height=Math.min(bounds.height,screen.height-top);
+   if(!bounds.width||height<=0)return;
+   const front=origin.cloneNode(true);
+   front.inert=true;front.setAttribute('aria-hidden','true');front.classList.add('reflection-face');
+   Object.assign(front.style,{left:(bounds.left-screen.left)+'px',top:top+'px',width:bounds.width+'px',height:height+'px'});
+   stage.append(front);
+   const dx=screen.width/2-(bounds.left-screen.left+bounds.width/2);
+   const dy=screen.height/2-(top+height/2);
+   const direction=back?'reverse':'normal';
+   const turn=front.animate([
+    {transform:'perspective(1600px) rotateY(0deg)'},
+    {transform:'perspective(1600px) translate('+dx+'px,'+dy+'px) rotateY(-90deg) scale(1.05)'}
+   ],{duration:170,delay:back?220:0,easing:'ease-in',fill:'both',direction});
+   const unfold=form.animate([
+    {transform:'perspective(1900px) rotateY(90deg) scale(.78)'},
+    {transform:'perspective(1900px) rotateY(0deg) scale(1)'}
+   ],{duration:220,delay:back?0:170,easing:'ease-out',fill:'both',direction});
+   const animation=Promise.allSettled([turn.finished,unfold.finished]).then(()=>{
+    front.remove();turn.cancel();unfold.cancel();
+   });
+   return animation;
+  }
   function draw(){
    if(!owner){
     host.innerHTML='<div class="reflection-card reflection-empty"><p>训练心得和照片仅登录队员可见</p><button class="primary" data-post="login">队员登录</button></div>';
     return;
    }
+   if(!$('.reflection-list'))host.innerHTML='<div class="reflection-list"></div>';
    const own=posts.find(p=>p.player===owner);
-   host.innerHTML='<div class="reflection-heading"><div><h3>训练心得 <small>'+posts.length+' 篇</small></h3><small>仅登录队员可见</small></div>'+
+   $('.reflection-list').innerHTML='<div class="reflection-heading"><div><h3>训练心得 <small>'+posts.length+' 篇</small></h3><small>仅登录队员可见</small></div>'+
     (own?'':'<button type="button" class="primary" data-post="write">＋ 写心得</button>')+'</div>'+
     (posts.map(p=>card(p,owner)).join('')||'<div class="reflection-card reflection-empty">还没有心得，写下这次训练最值得记住的一刻吧。</div>');
+  }
+  async function finish(){
+   const stage=$('.reflection-stage');
+   if(!stage)return;
+   format.close();
+   if(!host.hidden)await flip(stage,true);
+   if(stage!==$('.reflection-stage'))return;
+   stage.remove();editing=false;format=null;
+   $('.reflection-list').inert=false;
+   const trigger=$('[data-post=edit]')||$('[data-post=write]');
+   if(trigger&&!host.hidden)trigger.focus({preventScroll:true});
   }
   async function render(t,revision){
    const user=d.getMe()?.id||null;
@@ -80,14 +121,20 @@ const TrainingReflections=(()=>{
    const request=++serial;busy=true;
    for(const control of host.querySelectorAll('button,input,textarea'))control.disabled=true;
    try{
-    await d.api(path(),{method,body:JSON.stringify({...body,expectedPlayer:owner,expectedUpdated:post?.updated||0})});
-    if(serial===request){
-     format?.close();editing=busy=false;version=null;
-     host.innerHTML='<p class="stats-empty">正在更新…</p>';
-     d.toast(method==='DELETE'?'已删除训练心得':'训练心得已发布');
-    }
+    const result=await d.api(path(),{method,body:JSON.stringify({...body,expectedPlayer:owner,expectedUpdated:post?.updated||0})});
+    if(serial!==request)return;
+    // Render the saved card behind the editor before turning it back over.
+    const snapshot=await d.api(path()).catch(()=>null);
+    if(serial!==request)return;
+    version=snapshot?result.revision:null;
+    if(snapshot){posts=snapshot.posts;draw();}
+    await finish();
+    if(serial!==request)return;
+    busy=false;
+    if(!snapshot)host.innerHTML='<p class="stats-empty">正在更新…</p>';
+    d.toast(method==='DELETE'?'已删除训练心得':'训练心得已发布');
     await d.refresh(true);
-    if(serial===request)await render({id:training},-1);
+    if(!snapshot&&serial===request)await render({id:training},-1);
    }catch(error){
     if(serial!==request)return;
     busy=false;
@@ -109,7 +156,8 @@ const TrainingReflections=(()=>{
     ['quote','引用','<path d="M9 6C5 6 3 9 3 13v5h6v-6H4m17-6c-4 0-6 3-6 7v5h6v-6h-5"/>'],
     ['link','插入链接','<path d="m10 13 4-4m-5 0 4-4a5 5 0 0 1 7 7l-3 3M7 9l-3 3a5 5 0 0 0 7 7l4-4"/>']
    ].map(([kind,label,path])=>'<button type="button" data-md="'+kind+'" title="'+label+'" aria-label="'+label+'">'+icon(path)+'</button>').join('');
-   host.innerHTML=`<form class="reflection-editor">
+   host.insertAdjacentHTML('beforeend',`<div class="reflection-stage">
+   <form class="reflection-editor" aria-label="训练心得编辑器">
     <header>
      <button type="button" class="team-link" data-post="cancel">取消</button>
      <h3>${post?'编辑心得':'写训练心得'}</h3>
@@ -134,7 +182,8 @@ const TrainingReflections=(()=>{
     <article class="reflection-reading" hidden></article>
     <footer><small>${lock}仅登录队员可见</small><small class="photo-limit">限 1 张 · 10 MB<span>内 · 自动压缩</span></small><small class="word-count"></small></footer>
     <p role="status" class="reflection-status"></p>
-   </form>`;
+   </form></div>`);
+   const stage=$('.reflection-stage');
    const form=$('form'),title=$('.reflection-title'),text=$('textarea'),picker=$('input[type=file]'),status=$('.reflection-status');
    title.value=post?.title||'';text.value=post?.text||'';
    text.oninput=()=>$('.word-count').textContent=text.value.length+' / 5000';
@@ -150,15 +199,24 @@ const TrainingReflections=(()=>{
     $('[data-post=photo]').setAttribute('aria-label',action+'，限一张，10 MB 以内');
    }
    const read=$('[data-post=read]'),article=$('.reflection-reading');
-   $('[data-post=cancel]').onclick=event=>{
+   $('[data-post=cancel]').onclick=async event=>{
     event.stopPropagation();
+    if(busy)return;
     const dirty=title.value!==(post?.title||'')||text.value!==(post?.text||'')||
      (!!photo||(photo===null&&!!post?.photo));
     if(dirty&&!confirm('放弃未保存的心得内容和照片更改？'))return;
-    serial++;format.close();editing=false;version=null;draw();d.refresh();
+    const request=++serial;busy=true;
+    await finish();
+    if(serial!==request)return;
+    busy=false;version=null;d.refresh();
    };
    function reading(show){
     format.close();
+    if(form.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+     const page=show?article:$('.reflection-writing');
+     page.animate([{transform:'perspective(1400px) rotateY('+(show?'75':'-75')+'deg)',opacity:.3},
+      {transform:'perspective(1400px) rotateY(0)',opacity:1}],{duration:280,easing:'ease-out'});
+    }
     read.setAttribute('aria-pressed',String(show));
     read.innerHTML=show?pen+'继续写':eye+'预览';
     $('.reflection-tools').hidden=$('.reflection-writing').hidden=show;
@@ -193,7 +251,7 @@ const TrainingReflections=(()=>{
    };
    form.onsubmit=event=>{
     event.preventDefault();
-    if($('[type=submit]').disabled)return;
+    if(busy||$('[type=submit]').disabled)return;
     if(!text.value.trim()){
      if(!article.hidden)reading(false);
      status.textContent='请先写下训练心得。';text.focus();return;
@@ -203,12 +261,22 @@ const TrainingReflections=(()=>{
    title.onkeydown=event=>{
     if(event.key==='Enter'&&!event.isComposing){event.preventDefault();text.focus();}
    };
-   host.parentElement.scrollTop=0;
+   form.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented||busy)return;
+    event.preventDefault();
+    if(!article.hidden)reading(false);
+    else $('[data-post=cancel]').click();
+   });
+   $('.reflection-list').inert=true;
+   flip(stage);
    text.focus({preventScroll:true});
   }
   host.onclick=event=>{
-   const action=event.target.closest('[data-post]')?.dataset.post;
-   if(!action||busy)return;
+   if(busy||editing)return;
+   let action=event.target.closest('[data-post]')?.dataset.post;
+   if(!action&&event.target.closest('[data-own-post]')&&!event.target.closest('a,button,img')
+      &&!document.getSelection?.()?.toString())action='edit';
+   if(!action)return;
    if(action==='login'){d.login();return;}
    if(!owner||owner!==d.getMe()?.id)return;
    const post=posts.find(p=>p.player===owner);

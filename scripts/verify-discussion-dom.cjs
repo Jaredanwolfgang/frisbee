@@ -585,6 +585,10 @@ async function verifyTrainingPosts(){
  assert.equal(writes[0].expectedPlayer,1);assert.equal(writes[0].expectedUpdated,0);
  assert(q('article strong'));assert(!q('script'));assert(q('article').textContent.includes('<script>'));
  assert(!q('[data-post=write]'));assert(q('[data-post=edit]'));
+ q('[data-own-post] .light-markdown').click();
+ assert(q('.reflection-stage .reflection-editor'));assert(q('textarea').value.includes('我的'));
+ q('[data-post=cancel]').click();await new Promise(setImmediate);
+ assert(!q('.reflection-stage'));assert(q('[data-own-post] .light-markdown'));
  member={id:2};await view.render(training,3);
  assert(!q('[data-post=edit]'));assert(q('[data-post=write]'));
  member=null;await view.render(training,4);

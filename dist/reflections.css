@@ -35,18 +35,32 @@
 .reflection-page button{flex:none;min-height:40px;white-space:nowrap}
 .reflection-page .reflection-empty{justify-items:center;text-align:center;color:var(--muted);padding-block:54px}
 /* Keep the publishing actions in view. Only the manuscript or preview scrolls. */
-#training-body[data-training-view=reflections]:has(.reflection-editor){
- display:flex;flex-direction:column;align-items:center;overflow:hidden
+#training-body[data-training-view=reflections]{
+ display:flex;flex-direction:column;overflow:hidden
 }
-.reflection-page:has(.reflection-editor){
- display:flex;flex:1;flex-direction:column;width:min(100%,1000px);padding-bottom:0;min-height:0
+.reflection-page:has(.reflection-list){
+ flex:1;min-height:0;align-content:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr);
+ width:100%;padding:0
 }
+.reflection-list{
+ grid-area:1/1;display:grid;align-content:start;overflow:auto;overscroll-behavior:contain;
+ gap:inherit;min-width:0;min-height:0;grid-template-columns:minmax(0,860px);justify-content:center
+}
+.reflection-list[inert]{visibility:hidden}
+.reflection-list [data-own-post]{cursor:pointer}
+@media (hover:hover){.reflection-list [data-own-post]:hover{border-color:var(--focus)}}
+.reflection-stage{
+ grid-area:1/1;position:relative;display:flex;flex-direction:column;
+ isolation:isolate;min-height:0;min-width:0;overflow:hidden;border-radius:14px
+}
+.reflection-face{position:absolute;pointer-events:none;overflow:hidden;background:var(--surface);backface-visibility:hidden}
+.reflection-stage:has(.reflection-face) form{pointer-events:none}
 .reflection-editor{
  display:grid;flex:1;min-height:0;min-width:0;overflow:hidden;isolation:isolate;
  grid-template-columns:1fr auto 1fr;
  grid-template-rows:auto auto minmax(0,1fr) auto auto;
- background:var(--surface);border:1px solid var(--line);border-radius:14px;
- --editor-pad:clamp(16px,2vw,24px)
+ background:var(--surface);border:1px solid var(--line);border-radius:inherit;backface-visibility:hidden;
+ --editor-pad:clamp(16px,2vw,32px)
 }
 .reflection-page .reflection-editor header{
  grid-area:1/1/2/-1;min-height:64px;padding:8px var(--editor-pad);
@@ -81,10 +95,11 @@
 .reflection-editor .md-link-fields input{padding:8px;font-size:16px}
 .reflection-writing,.reflection-reading{
  grid-area:3/1/4/-1;display:flex;gap:26px;min-width:0;min-height:0;
- padding:clamp(24px,4dvh,48px) clamp(20px,5vw,70px) 18px;
+ width:100%;margin-inline:auto;
+ padding:clamp(20px,3.5dvh,40px) clamp(20px,3vw,54px) 18px;
 }
 .reflection-paper,.reflection-reading{flex:1;min-width:0;margin:0 auto;flex-direction:column;max-width:100%}
-.reflection-paper{display:flex;min-height:0;width:100%;max-width:700px}
+.reflection-paper{display:flex;min-height:0;width:100%}
 .reflection-page .reflection-editor :is(input.reflection-title,textarea.md-input){
  margin:0;width:100%;min-width:0;background:none;border:0;border-radius:0;box-shadow:none;
  outline:none;padding:0;color:var(--ink);font-family:inherit;letter-spacing:normal
@@ -164,9 +179,7 @@
  .reflection-page .reflection-editor input.reflection-title{font-size:20px!important;min-height:30px;margin-bottom:6px}
  .reflection-editor .reflection-preview img{height:36px}
 }
-html.keyboard-open #training-page:has([data-training-view=reflections] .reflection-editor) :is(.stats-game-head,.stats-game-tabs),
 html.keyboard-open .reflection-editor footer,html.keyboard-open .reflection-editor .reflection-preview{display:none}
-html.keyboard-open #stats-panel #training-body:has(.reflection-editor){padding:4px 6px}
 html.keyboard-open .reflection-editor header{min-height:42px;padding-block:2px}
 html.keyboard-open .reflection-writing{padding-top:8px}
 html.keyboard-open .reflection-page .reflection-editor input.reflection-title{min-height:34px;margin-bottom:4px;font-size:20px!important}

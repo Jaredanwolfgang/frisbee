@@ -337,7 +337,7 @@ body:is(.stats-mode,.trainings-mode,.team-detail-open) .library>footer{display:n
  .team-detail .discussion-composer{padding:14px 18px}
  .team-detail .discussion-view:not(:has(.discussion-media:not([hidden])))>*{width:min(100%,920px);margin-inline:auto}
  /* Keep the writing area in view while the conversation scrolls. */
- .team-detail-open .workspace:has(.team-detail:not([hidden]) :is([data-pane=comments],[data-training-view=comments],[data-training-view=reflections] .reflection-editor)){
+ .team-detail-open .workspace:has(.team-detail:not([hidden]) :is([data-pane=comments],[data-training-view=comments],[data-training-view=reflections])){
   display:flex;flex-direction:column;height:100dvh;min-height:550px
  }
  .team-detail-open .library,.team-detail-open #stats-panel,.team-detail:not([hidden]),.team-detail .stats-game-shell{
