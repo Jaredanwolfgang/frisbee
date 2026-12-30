@@ -25,8 +25,8 @@ const game = {id:'match',name:'冬季交流赛 Tiga vs 海风飞盘俱乐部',op
 const training = {id:'practice',name:'周末训练与训练赛复盘',heldOn:game.heldOn,created:1,status:'completed',
   attendees:players.map(p=>p.id),games:[{...game,id:'scrimmage',trainingId:'practice'}],comments,warmup:'',drills:[drill]};
 
-async function fixture(page, member) {
-  const themes = {playerId:1,owned:['classic','night'],visible:['classic','night'],default:'classic',
+async function fixture(page, member, visible=['classic','night']) {
+  const themes = {playerId:1,owned:visible,visible,default:'classic',
     balance:4,spent:3,earned:7};
   const stats = {themes:member?themes:null,players,games:[game,{...game,id:'live',events:[],status:'live'}],trainings:[training],revision:1,me:member?players[0]:null,canEdit:member};
   await page.route('**/*', route=>{
@@ -50,10 +50,149 @@ async function fixture(page, member) {
   await page.goto(root);
 }
 
+async function verifyNavigation(page, themes) {
+  const errors = [];
+  page.on('pageerror', e=>errors.push(e.message));
+  await fixture(page,true,themes);
+  const logo=page.locator('#theme-toggle:enabled'), dial=page.locator('.theme-dial');
+  const menu=page.locator('#workspace-toggle');
+  await logo.waitFor();
+  await logo.click({button:'right'});
+  await dial.waitFor();
+  // Resize the open dial, including a phone rotation. Check the visible
+  // icons against the real logo, independently of the dial's own CSS.
+  for(const [width,height] of [[2560,1440],[1920,1080],[1440,900],[1280,720],[768,1024],[390,844],[844,390],[568,320],[320,568]]){
+    await page.setViewportSize({width,height});
+    for(const theme of themes){
+      const issues=await page.evaluate(async id=>{
+        const html=document.documentElement;
+        if(id==='classic') delete html.dataset.theme;
+        else html.dataset.theme=id;
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const dial=document.querySelector('.theme-dial'),box=dial.getBoundingClientRect();
+        const anchor=document.querySelector('#theme-toggle').getBoundingClientRect();
+        const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2;
+        const header=document.querySelector('.topbar').getBoundingClientRect();
+        const shop=document.querySelector('#theme-shop-open');
+        const wide=innerWidth>=1440;
+        const issues=[];
+        if(box.left<-.1 || box.right>innerWidth+.1 || box.bottom>innerHeight-11) issues.push('clipped');
+        if(dial.dataset.arc!==(wide?'half':'right')) issues.push('wrong arc '+dial.dataset.arc);
+        const pivot=wide?box.left+box.width/2:box.right-box.height;
+        if(Math.abs(box.top-y)>1 || Math.abs(pivot-x)>1) issues.push('detached');
+        const icons=document.querySelectorAll('.theme-option:not([hidden])');
+        if(icons.length!==(wide?6:4)) issues.push('missing themes');
+        const radii=[];
+        for(const el of [...icons,shop]){
+          const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+          if(b.width<43.9 || b.height<43.9 || document.elementFromPoint(cx,cy)?.closest('button')!==el) issues.push('unreachable '+el.textContent);
+          if(el===shop){
+            if(b.bottom>header.bottom || b.left<anchor.right || b.right>innerWidth) issues.push('shop overlaps');
+          }else{
+            if(b.top<header.bottom || b.bottom>box.bottom || (!wide && cx<x)) issues.push('icon crosses edge');
+            radii.push(Math.hypot(cx-x,cy-y));
+          }
+        }
+        if(Math.max(...radii)-Math.min(...radii)>1) issues.push('orbit not centred on logo');
+        return issues;
+      },theme);
+      assert.deepEqual(issues,[],[width,height,theme,...issues].join(' '));
+    }
+  }
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>delete document.documentElement.dataset.theme);
+  // A stationary touch release must leave the dial open. A second tap on
+  // the dial must not hit the page underneath after the pointerup handler.
+  const touch=await page.context().newCDPSession(page);
+  const start=await logo.boundingBox();
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:start.x+start.width/2,y:start.y+start.height/2}]});
+  await dial.waitFor();
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert(await dial.isVisible());
+  await page.evaluate(()=>{
+    window.strayClicks=0;
+    document.querySelector('.workspace').addEventListener('click',()=>window.strayClicks++);
+  });
+  await page.locator('[data-icon=chiikawa]').tap();
+  assert.equal(await page.evaluate(()=>window.strayClicks),0);
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'chiikawa');
+  await menu.tap();
+  await page.locator('#theme-menu-open').tap();
+  await dial.waitFor();
+  assert.equal(await page.locator('#workspace-menu').isVisible(),false);
+  // Four visible slots. Drag the third to the first to reveal the other two.
+  const from=await page.locator('#theme-slot-2').boundingBox();
+  const to=await page.locator('#theme-slot-0').boundingBox();
+  const point=b=>({x:b.x+b.width/2,y:b.y+b.height/2});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(from)]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(to)]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await touch.detach();
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'chiikawa');
+  await page.locator('[data-icon=night]:visible').waitFor();
+  assert.equal(await page.locator('#theme-slot-0').getAttribute('data-icon'),'tide');
+  await page.locator('[data-icon=tide]:visible').tap();
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'tide');
+  assert.equal(await dial.isVisible(),false);
+  await logo.tap();
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'classic');
+  await page.setViewportSize({width:1920,height:1080});
+  await logo.hover();
+  await page.mouse.down();
+  await dial.waitFor();
+  await page.locator('[data-icon=dune]').hover();
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'dune');
+  await menu.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await dial.waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'workspace-toggle');
+  await logo.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.locator('#theme-shop').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:320,height:568});
+  for(const mode of ['rules','stats','tactics']){
+    await menu.tap();
+    await page.locator('[data-mode='+mode+']').tap();
+    if(mode==='stats'){
+      await page.locator('.member-home').waitFor();
+      await page.locator('[data-team-tab=dashboard]').press('End');
+      await page.locator('#team-roster-grid').waitFor();
+      await page.evaluate(()=>window.scrollTo(0,200));
+      assert((await page.evaluate(()=>scrollY))>0);
+      await page.locator('[data-team-tab=dashboard]').tap();
+      assert.equal(await page.evaluate(()=>scrollY),0);
+      continue;
+    }
+    const input=page.locator('#search'), clear=page.locator('#search-clear');
+    await input.fill('接盘');
+    assert((await input.boundingBox()).width>100);
+    if(mode==='rules'){
+      await page.locator('[data-rule-query]').first().press('ArrowRight');
+      assert.equal(await input.inputValue(),'接盘');
+    }
+    await clear.tap();
+    assert.equal(await input.inputValue(),'');
+    assert.equal(await clear.isVisible(),false);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'search');
+    if(mode==='tactics'){
+      await page.locator('[data-kind=all]').press('ArrowRight');
+      assert.equal(await page.locator('[data-kind=tactic]').getAttribute('aria-pressed'),'true');
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('Responsive theme dial, pointer, touch, keyboard, workspace switching and search OK');
+}
+
 async function verify(page, member, widths, themes) {
   const errors = [];
   page.on('pageerror', e=>errors.push(e.message));
   await fixture(page, member);
+  if(!member) assert.equal(await page.locator('#theme-menu-open').evaluate(el=>el.hidden),true);
   const show = async (hash,selector)=>{
     await page.goto(root+'#'+hash);
     await page.locator(selector).first().waitFor();
@@ -82,9 +221,8 @@ async function verify(page, member, widths, themes) {
       const left = bounds.left+parseFloat(css.paddingLeft), right = bounds.right-parseFloat(css.paddingRight);
       const width = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth>width+1) issues.push('page overflow '+(document.documentElement.scrollWidth-width));
-      // On desktop both gutters stay reserved, while clientWidth only subtracts
-      // a visible scrollbar. Check centering against the entire viewport there.
-      const centerWidth = getComputedStyle(html).scrollbarGutter.includes('both-edges') ? innerWidth : width;
+      if(html.getBoundingClientRect().left>0) issues.push('left strip beside masthead');
+      const centerWidth = matchMedia('(min-width:940px) and (hover:hover) and (pointer:fine)').matches ? innerWidth : width;
       if (Math.abs(left+right-centerWidth)>1 || right-left>1161 || left<11) issues.push('frame '+[left,right,centerWidth]);
       for(const sel of ['.topbar',...selectors]){
         const el = [...document.querySelectorAll(sel)].find(e=>e.offsetWidth);
@@ -201,6 +339,8 @@ async function verify(page, member, widths, themes) {
   try {
     const all = ['classic','christmas','night','chiikawa','dune','tide'];
     const extra = process.argv.includes('--full');
+    const navigation=await browser.newPage({hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+    try {await verifyNavigation(navigation,all);} finally {await navigation.close();}
     for (const [member,hasTouch,widths,themes] of [
       [true,false,[[940,700],[1280,720],[1440,900],[1920,1080]],extra?all:['classic']],
       [true,true,[[320,568],[600,900],[768,1024],[844,390],[1024,768]],extra?all:['classic']],

@@ -383,6 +383,11 @@ body.stats-mode .library{padding-top:0}
 .workspace-option.active .workspace-item-icon{color:var(--accent-ink)}
 .workspace-check{visibility:hidden;font-size:14px;color:var(--muted)}
 .workspace-option.active .workspace-check{visibility:visible}
+#workspace-menu{max-height:calc(100dvh - 94px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+#workspace-menu .workspace-option:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+#theme-menu-open{grid-template-columns:20px 1fr auto;margin-top:6px;position:relative}
+#theme-menu-open::before{content:"";position:absolute;inset:-4px 10px auto;border-top:1px solid var(--line)}
+#theme-menu-open small{color:var(--muted);font-weight:400}
 @keyframes workspace-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){.workspace-nav{gap:10px}.tiga-brand{width:86px;height:28px}.workspace-switcher{padding-left:10px}.workspace-toggle{width:104px;padding:9px 8px;gap:6px;font-size:13px;min-height:44px}.workspace-chevron{width:12px;height:12px}.workspace-menu{left:0;width:200px}.workspace-option{min-height:48px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.workspace-menu{animation:none}.workspace-chevron{transition:none}}
@@ -446,6 +451,10 @@ button,input,select,textarea,summary{-webkit-tap-highlight-color:var(--tap)}
 .search:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px var(--tap)}
 .search-shortcut{display:none}
 .search .search-icon{display:grid;place-items:center;flex:none}
+#search::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#search-clear{display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;color:var(--muted);border:none;background:transparent;touch-action:manipulation}
+#search-clear:is(:hover,:focus-visible,:active){background:var(--accent-soft);color:var(--accent-ink)}
+#search:placeholder-shown+#search-clear,#search:not(:placeholder-shown)~.search-shortcut{display:none}
 .search .search-action{
  display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;
  min-width:88px;min-height:44px;margin-block:5px;padding:8px 13px;
@@ -467,6 +476,12 @@ button,input,select,textarea,summary{-webkit-tap-highlight-color:var(--tap)}
 .card-meta,.card-desc,.list-heading,footer{color:var(--muted)}
 .kind-chip{border-radius:5px}
 .tabs button{border-radius:7px}
+#kind-tabs button:focus-visible,.team-nav button:focus-visible,.rule-shortcuts button:focus-visible,
+#theme-shop-open:focus-visible,#search-clear:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media(pointer:coarse){
+ #kind-tabs button,.library .filter-options select,#rules-panel .rule-shortcuts button,
+ .search .rules-filters select{min-height:44px;touch-action:manipulation}
+}
 .rule-chapter-grid,.rule-section,.rule-card{border-color:var(--line);border-radius:12px}
 .rule-chapter-grid button,.rule-card h3,.rule-section-title h3{color:var(--ink)}
 .rule-chapter-grid span,.rule-number,.rules-results-bar{color:var(--accent-ink)}
@@ -514,7 +529,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
  .topbar .tiga-brand{width:clamp(66px,21vw,90px);height:clamp(22px,6.6vw,30px)}
  .topbar #workspace-switcher{padding-left:6px;position:static}
  .topbar #workspace-toggle{gap:7px;padding-inline:6px}
- .topbar #workspace-menu{left:clamp(0px,100% - 206px,86px);top:calc(100% - 2px)}
+ .topbar #workspace-menu{left:clamp(0px,100% - 216px,86px);top:calc(100% - 2px);max-width:100%}
  .topbar #stats-login{margin-right:3px}
  .rules-results-bar{gap:5px}
 }
@@ -575,8 +590,9 @@ html{
 .rule-chapter-grid,.rule-section>header,.rule-rows{padding-inline:var(--panel-padding)}
 .rule-section{margin-bottom:var(--page-gap)}
 @media (min-width:940px) and (hover:hover) and (pointer:fine){
- /* Stay centered when the browser reserves a physical scrollbar track. */
- html{scrollbar-gutter:stable both-edges}
+ /* Counterbalance a physical scrollbar inside the page. Reserving a left
+    gutter on the root clips the full-bleed masthead on every workspace. */
+ body{padding-left:max(0px,100vw - 100%)}
  .topbar{height:68px;min-height:68px;padding-block:9px;border-bottom:1px solid var(--line)}
  .tabs button,.filter-options select,.rule-shortcuts button{min-height:40px}
  .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr))}

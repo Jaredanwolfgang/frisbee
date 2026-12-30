@@ -20,17 +20,20 @@
 <body>
   <canvas id="tide-sea" aria-hidden="true"></canvas>
   <div id="theme-picker" hidden>
-    <div class="theme-dial">
-      <div id="theme-wheel" role="menu" tabindex="-1" aria-label="选择主题" aria-describedby="theme-wheel-help">
-        <div class="theme-hub" aria-hidden="true">
-          <strong></strong><small></small>
+    <div class="theme-bounds">
+      <div class="theme-dial">
+        <div id="theme-wheel" role="menu" tabindex="-1" aria-label="选择主题" aria-describedby="theme-wheel-help">
+          <span id="theme-wheel-help" class="sr-only">拖到图标松开或点选主题，沿圆弧滑动或用滚轮旋转。方向键选择，回车确认，Esc 取消，Tab 前往主题商店。</span>
         </div>
-        <span id="theme-wheel-help" class="sr-only">拖到图标松开或点选主题，沿弧线滑动旋转。也可用方向键选择，回车确认，Esc 取消。</span>
+        <div class="theme-hub" aria-hidden="true">
+          <strong></strong>
+          <small></small>
+        </div>
       </div>
-      <button type="button" id="theme-shop-open" hidden aria-haspopup="dialog">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 14H3zm4 3V6a4 4 0 0 1 8 0v4"/></svg>主题商店
-      </button>
     </div>
+    <button type="button" id="theme-shop-open" hidden aria-haspopup="dialog">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 14H3zm4 3V6a4 4 0 0 1 8 0v4"/></svg>主题商店
+    </button>
   </div>
   <dialog id="theme-shop" aria-labelledby="theme-shop-title">
     <header class="shop-heading">
@@ -111,6 +114,10 @@
 <button type="button" class="workspace-option active" role="menuitemradio" aria-checked="true" tabindex="-1" data-mode="tactics"><svg class="workspace-item-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M10 3v14M3 7h14M3 13h14"/></svg><span>战术库</span><span class="workspace-check" aria-hidden="true">✓</span></button>
 <button type="button" class="workspace-option" role="menuitemradio" aria-checked="false" tabindex="-1" data-mode="rules"><svg class="workspace-item-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h10a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1ZM3 14h13M7 7h5M7 10h5"/></svg><span>懂WFDF</span><span class="workspace-check" aria-hidden="true">✓</span></button>
 <button type="button" class="workspace-option" role="menuitemradio" aria-checked="false" tabindex="-1" data-mode="stats"><svg class="workspace-item-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14M7 13V9M11 13V5M15 13V7"/></svg><span>盘队中心</span><span class="workspace-check" aria-hidden="true">✓</span></button>
+<button id="theme-menu-open" type="button" class="workspace-option" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-controls="theme-wheel" hidden>
+  <svg class="workspace-item-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="3"/><path d="M10 2v5m7 7-4.4-2.5M3 14l4.4-2.5"/></svg>
+  主题圆盘<small></small>
+</button>
 
 </div></div></nav><div class="header-actions"><span class="local-status" hidden aria-hidden="true"><i></i><span id="sync-label">连接中</span></span>
       <button type="button" id="stats-login" class="team-user-btn" aria-label="小奥特曼，队员登录" title="小奥特曼 · 队员登录" aria-haspopup="dialog" aria-controls="stats-login-dialog">
@@ -145,6 +152,9 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
         </span>
         <input id="search" type="search" placeholder="搜索战术、Drill 或标签" aria-label="搜索战术与 Drill" aria-keyshortcuts="/ Control+K Meta+K">
+        <button type="button" id="search-clear" aria-label="清空搜索" title="清空搜索 (Esc)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
         <kbd class="search-shortcut" aria-hidden="true">/</kbd>
         <div class="rules-filters" id="rules-filters" hidden><select id="rules-scope" aria-label="规则来源"><option value="core">规则正文</option><option value="all">全部来源</option><option value="annotations">官方注释</option><option value="appendix">赛事附录</option></select><select id="rules-chapter" aria-label="规则章节"><option value="">全部章节</option></select></div>
         <button id="new-btn" type="button" class="primary search-action" aria-label="新建战术或 Drill" title="新建战术或 Drill">
