@@ -59,9 +59,9 @@ async function verifyNavigation(page, themes) {
   await logo.waitFor();
   await logo.click({button:'right'});
   await dial.waitFor();
-  // Resize the open dial, including a phone rotation. Hit-test the actual
-  // artwork as positioned by each theme, including the two left quadrants.
-  for(const [width,height] of [[2560,1440],[1920,1080],[1280,720],[768,1024],[390,844],[844,390],[568,320],[320,568]]){
+  // Resize the open dial, including a phone rotation. Check the visible
+  // icons against the real logo, independently of the dial's own CSS.
+  for(const [width,height] of [[2560,1440],[1920,1080],[1440,900],[1280,720],[768,1024],[390,844],[844,390],[568,320],[320,568]]){
     await page.setViewportSize({width,height});
     for(const theme of themes){
       const issues=await page.evaluate(async id=>{
@@ -69,21 +69,31 @@ async function verifyNavigation(page, themes) {
         if(id==='classic') delete html.dataset.theme;
         else html.dataset.theme=id;
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-        const box=document.querySelector('.theme-dial').getBoundingClientRect();
+        const dial=document.querySelector('.theme-dial'),box=dial.getBoundingClientRect();
         const anchor=document.querySelector('#theme-toggle').getBoundingClientRect();
-        const x=box.left+box.width/2,y=box.top+box.height/2;
+        const x=anchor.left+anchor.width/2,y=anchor.top+anchor.height/2;
+        const header=document.querySelector('.topbar').getBoundingClientRect();
+        const shop=document.querySelector('#theme-shop-open');
+        const wide=innerWidth>=1440;
         const issues=[];
-        if(box.width!==box.height || box.left<11 || box.top<11 || box.right>innerWidth-11 || box.bottom>innerHeight-11) issues.push('clipped');
-        if(innerWidth>=1600 && Math.abs(x-anchor.left-anchor.width/2)>1) issues.push('detached');
-        if(innerWidth<=430 && Math.abs(x-innerWidth/2)>1) issues.push('off center');
-        const icons=document.querySelectorAll('.theme-option:not([hidden]) span');
-        const quadrants=new Set();
-        for(const el of [...icons,document.querySelector('#theme-shop-open')]){
+        if(box.left<-.1 || box.right>innerWidth+.1 || box.bottom>innerHeight-11) issues.push('clipped');
+        if(dial.dataset.arc!==(wide?'half':'right')) issues.push('wrong arc '+dial.dataset.arc);
+        const pivot=wide?box.left+box.width/2:box.right-box.height;
+        if(Math.abs(box.top-y)>1 || Math.abs(pivot-x)>1) issues.push('detached');
+        const icons=document.querySelectorAll('.theme-option:not([hidden])');
+        if(icons.length!==(wide?6:4)) issues.push('missing themes');
+        const radii=[];
+        for(const el of [...icons,shop]){
           const b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
-          if(b.width<43.9 || b.height<43.9 || document.elementFromPoint(cx,cy)?.closest('button')!==el.closest('button')) issues.push('unreachable '+el.textContent);
-          if(el.tagName==='SPAN') quadrants.add(Math.sign(Math.round(cx-x))+','+Math.sign(Math.round(cy-y)));
+          if(b.width<43.9 || b.height<43.9 || document.elementFromPoint(cx,cy)?.closest('button')!==el) issues.push('unreachable '+el.textContent);
+          if(el===shop){
+            if(b.bottom>header.bottom || b.left<anchor.right || b.right>innerWidth) issues.push('shop overlaps');
+          }else{
+            if(b.top<header.bottom || b.bottom>box.bottom || (!wide && cx<x)) issues.push('icon crosses edge');
+            radii.push(Math.hypot(cx-x,cy-y));
+          }
         }
-        if(icons.length!==6 || quadrants.size!==6) issues.push('missing directions');
+        if(Math.max(...radii)-Math.min(...radii)>1) issues.push('orbit not centred on logo');
         return issues;
       },theme);
       assert.deepEqual(issues,[],[width,height,theme,...issues].join(' '));
@@ -107,12 +117,22 @@ async function verifyNavigation(page, themes) {
   await page.locator('[data-icon=chiikawa]').tap();
   assert.equal(await page.evaluate(()=>window.strayClicks),0);
   assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'chiikawa');
-  await touch.detach();
   await menu.tap();
   await page.locator('#theme-menu-open').tap();
   await dial.waitFor();
   assert.equal(await page.locator('#workspace-menu').isVisible(),false);
-  await page.locator('[data-icon=tide]').tap();
+  // Four visible slots. Drag the third to the first to reveal the other two.
+  const from=await page.locator('#theme-slot-2').boundingBox();
+  const to=await page.locator('#theme-slot-0').boundingBox();
+  const point=b=>({x:b.x+b.width/2,y:b.y+b.height/2});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point(from)]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point(to)]});
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await touch.detach();
+  assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'chiikawa');
+  await page.locator('[data-icon=night]:visible').waitFor();
+  assert.equal(await page.locator('#theme-slot-0').getAttribute('data-icon'),'tide');
+  await page.locator('[data-icon=tide]:visible').tap();
   assert.equal(await page.evaluate(()=>window.TigaThemes.current()),'tide');
   assert.equal(await dial.isVisible(),false);
   await logo.tap();

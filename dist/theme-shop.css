@@ -1,13 +1,15 @@
-/* The shop has its own target inside the dial, away from the draggable rim. */
+/* Keep the workspace button's space reserved while the shop takes its place. */
+#theme-toggle[aria-expanded=true]~.workspace-switcher #workspace-toggle { visibility:hidden }
 #theme-shop-open {
+ position:absolute;transform:translateY(-50%);
  display:flex;align-items:center;justify-content:center;gap:5px;
  background:var(--accent-soft);color:var(--accent-ink);font-weight:600;
  border:1px solid var(--accent-line);border-radius:24px;
  pointer-events:auto;cursor:pointer;white-space:nowrap;
- font-size:var(--type-note);min-height:44px;padding:0 12px;margin-top:6px
+ font-size:var(--type-note);min-height:44px;padding:0 12px
 }
-.theme-dial.compact #theme-shop-open {
- padding:0 8px;margin-top:0
+@media (max-width:600px) {
+ #theme-shop-open { padding-inline:9px }
 }
 #theme-shop {
  --pad:var(--dialog-padding);

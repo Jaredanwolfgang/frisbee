@@ -23,17 +23,17 @@
     <div class="theme-bounds">
       <div class="theme-dial">
         <div id="theme-wheel" role="menu" tabindex="-1" aria-label="选择主题" aria-describedby="theme-wheel-help">
-          <span id="theme-wheel-help" class="sr-only">拖到图标松开或点选主题，沿圆环滑动或滚轮旋转。方向键选择，回车确认，Esc 取消，Tab 前往主题商店。</span>
+          <span id="theme-wheel-help" class="sr-only">拖到图标松开或点选主题，沿圆弧滑动或用滚轮旋转。方向键选择，回车确认，Esc 取消，Tab 前往主题商店。</span>
         </div>
-        <div class="theme-hub">
-          <small aria-hidden="true"></small>
-          <strong aria-hidden="true"></strong>
-          <button type="button" id="theme-shop-open" hidden aria-haspopup="dialog">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 14H3zm4 3V6a4 4 0 0 1 8 0v4"/></svg>主题商店
-          </button>
+        <div class="theme-hub" aria-hidden="true">
+          <strong></strong>
+          <small></small>
         </div>
       </div>
     </div>
+    <button type="button" id="theme-shop-open" hidden aria-haspopup="dialog">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l1 14H3zm4 3V6a4 4 0 0 1 8 0v4"/></svg>主题商店
+    </button>
   </div>
   <dialog id="theme-shop" aria-labelledby="theme-shop-title">
     <header class="shop-heading">

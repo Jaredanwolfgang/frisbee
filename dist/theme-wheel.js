@@ -9,15 +9,15 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   const name = dial.querySelector('.theme-hub strong');
   const shop = document.getElementById('theme-shop-open');
   const shortcut = document.getElementById('theme-menu-open');
-  const circle = 2 * Math.PI;
+  const header = logo.closest('.topbar');
+  const switcher = document.getElementById('workspace-toggle');
   const wrap = i => (i % themes.length + themes.length) % themes.length;
   const targets = [];
-  let slots, step, origin, orbit;
+  let slots, step, origin, orbit, centerX, centerY, pivot;
   let position = 0, active = -1, gesture, timer, animation, returnTo;
 
-  // Keep the hit targets and the rendered icons on exactly the same orbit.
-  // Above eight themes, the next item enters at the top as the dial turns.
-  const options = Array.from({length: 8}, (_, slot) => {
+  // One spare button enters as the first theme slides off the arc.
+  const options = Array.from({length: 7}, (_, slot) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.id = 'theme-slot-' + slot;
@@ -35,9 +35,10 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   function layout(value) {
     position = value;
     targets.length = 0;
-    const first = themes.length > slots ? Math.round(value) : 0;
+    const first = Math.floor(value);
     options.forEach((item, slot) => {
-      item.hidden = slot >= slots;
+      const offset = first + slot - value;
+      item.hidden = offset <= -1 || offset >= slots;
       if (item.hidden) return;
       const i = wrap(first + slot);
       const theme = themes[i];
@@ -50,11 +51,13 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
         item.setAttribute('aria-label', theme.label);
       }
       item.setAttribute('aria-checked', String(theme === current()));
-      const angle = origin + (first + slot - value) * step;
+      const angle = origin + offset * step;
       const x = orbit * Math.cos(angle), y = orbit * Math.sin(angle);
-      targets.push({index:i, x, y});
-      item.style.left = (50 + 100 * x) + '%';
-      item.style.top = (50 + 100 * y) + '%';
+      const opacity = Math.min(1, offset + 1, slots - offset);
+      if (opacity >= .5) targets.push({index:i, x, y});
+      item.style.opacity = opacity;
+      item.style.left = (pivot + x) + 'px';
+      item.style.top = y + 'px';
     });
   }
 
@@ -68,7 +71,7 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     }
     const theme = themes[i] || current();
     name.textContent = theme.short || theme.label;
-    if (i < 0 && themes.length > slots) caption.textContent = '旋转查看更多';
+    if (themes.length > slots && theme === current()) caption.textContent = '沿弧滑动查看更多';
     else if (i < 0 && slots > 1) caption.textContent = '点选或旋转';
     else caption.textContent = theme === current() ? '当前主题' : gesture ? '松开切换' : '选择主题';
   }
@@ -97,31 +100,62 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     animation = requestAnimationFrame(frame);
   }
 
-  // Bounds include the phone safe areas. Use the actual logo, not the window
-  // edge, and re-anchor without dismissing the menu on resize or rotation.
-  function place() {
+  // The real masthead logo is the pivot. Only the part of the dial below
+  // the masthead is painted, so neither the logo nor its artwork moves.
+  function place(reset = false) {
     if (picker.hidden) return;
-    const area = bounds.getBoundingClientRect();
     const anchor = logo.getBoundingClientRect();
-    const phone = area.width < 580;
-    const size = Math.min(area.width, area.height, slots === 1 ? 260 : phone ? 320 : 352);
-    const x = phone ? area.width / 2 : anchor.left + anchor.width / 2 - area.left;
-    const header = logo.closest('.topbar')?.getBoundingClientRect();
-    const y = (header?.bottom ?? anchor.bottom) + 10 - area.top;
-    dial.style.setProperty('--size', size + 'px');
-    dial.style.left = Math.max(0, Math.min(x - size / 2, area.width - size)) + 'px';
-    dial.style.top = Math.max(0, Math.min(y, area.height - size)) + 'px';
-    dial.classList.toggle('compact', size < 280);
+    centerX = anchor.left + anchor.width / 2;
+    centerY = anchor.top + anchor.height / 2;
+    const edge = header.getBoundingClientRect().bottom;
+    picker.style.setProperty('--header', edge + 'px');
+    const area = bounds.getBoundingClientRect();
+    const left = centerX - area.left, right = area.right - centerX;
+    // A semicircle needs at least 192px per side to fit six 44px targets.
+    const half = area.width > 600 && Math.min(left, right) >= 192;
+    const side = half ? 0 : right >= left ? 1 : -1;
+    const available = half ? Math.min(left, right) : Math.max(left, right);
+    const radius = Math.min(themes.length === 1 ? 206 : 264, available, area.bottom - centerY);
+    const compact = radius < 244;
+    const lead = Math.min(anchor.width / 2 + 16, Math.min(left, right) + 12);
+    pivot = side === 1 ? lead : radius;
+    dial.dataset.arc = half ? 'half' : side === 1 ? 'right' : 'left';
+    dial.classList.toggle('compact', compact);
+    dial.style.setProperty('--radius', radius + 'px');
+    dial.style.setProperty('--cx', pivot + 'px');
+    dial.style.left = (left - pivot) + 'px';
+    dial.style.top = (centerY - edge) + 'px';
+    dial.style.width = (radius + (half ? radius : lead)) + 'px';
+    const shopX = switcher.getBoundingClientRect().left;
+    shop.style.left = Math.max(area.left, Math.min(shopX,area.right - shop.offsetWidth)) + 'px';
+    shop.style.top = centerY + 'px';
+
+    // Reserve room at both ends for the complete icon and label. Angles
+    // run from left to right, matching the arrow keys on either side.
+    orbit = radius - (compact ? 36 : 60);
+    dial.style.setProperty('--orbit', orbit + 'px');
+    const top = Math.asin(Math.min(1, (edge - centerY + (compact ? 34 : 49)) / orbit));
+    const bottom = Math.PI / 2 - .035;
+    const start = side === 1 ? bottom : Math.PI - top;
+    const end = side === -1 ? Math.PI - bottom : top;
+    slots = Math.min(themes.length, half ? 6 : compact ? 3 : 4);
+    step = (end - start) / Math.max(1, slots - 1);
+    origin = slots === 1 ? (start + end) / 2 : start;
+    const i = active < 0 ? themes.indexOf(current()) : active;
+    if (reset || wrap(i - Math.round(position)) >= slots) {
+      stopSpin();
+      position = themes.length > slots ? i : 0;
+    }
+    layout(position);
+    highlight(active);
   }
 
   function open(keyboard = false, trigger = logo) {
     if (logo.disabled || !picker.hidden) return;
     returnTo = trigger;
     picker.hidden = false;
-    place();
-    const index = themes.indexOf(current());
-    layout(themes.length > slots ? index : 0);
-    highlight(keyboard ? index : -1);
+    active = keyboard ? themes.indexOf(current()) : -1;
+    place(true);
     logo.setAttribute('aria-expanded', 'true');
     wheel.focus({preventScroll:true});
   }
@@ -144,14 +178,16 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   }
 
   function polar(event) {
-    const rect = wheel.getBoundingClientRect();
-    const dx = (event.clientX - rect.left) / rect.width - .5;
-    const dy = (event.clientY - rect.top) / rect.height - .5;
+    const dx = event.clientX - centerX;
+    const dy = event.clientY - centerY;
     const angle = Math.atan2(dy, dx);
-    const radius = Math.hypot(dx, dy);
-    // Leave gaps between options neutral: releasing away from an icon cancels.
-    const hit = targets.find(t => Math.hypot(dx - t.x, dy - t.y) <= .13);
-    return {angle, radius, index: radius <= .5 && hit ? hit.index : -1};
+    const radius = Math.hypot(dx, dy) / orbit;
+    let index = -1, distance = 40;
+    for (const t of targets) {
+      const d = Math.hypot(dx - t.x, dy - t.y);
+      if (d < distance) { index = t.index; distance = d; }
+    }
+    return {angle, radius, index};
   }
 
   function down(event) {
@@ -168,7 +204,7 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     } else {
       stopSpin();
       const point = polar(event);
-      if (point.radius >= .22) gesture.angle = point.angle;
+      if (point.radius >= .6) gesture.angle = point.angle;
       highlight(point.index);
     }
   }
@@ -185,7 +221,7 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
       return;
     }
     const point = polar(event);
-    if (slots > 1 && gesture.angle != null && point.radius >= .22) {
+    if (slots > 1 && gesture.angle != null && point.radius >= .6) {
       const diff = point.angle - gesture.angle;
       const delta = Math.atan2(Math.sin(diff), Math.cos(diff));
       if (gesture.turning || (distance > 12 && Math.abs(delta) > .1)) {
@@ -245,9 +281,9 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
       open(true);
     }
   });
-  shortcut.addEventListener('click', () => open(true, document.getElementById('workspace-toggle')));
+  shortcut.addEventListener('click', () => open(true, switcher));
   picker.addEventListener('click', event => {
-    if (!dial.contains(event.target)) finish();
+    if (event.target === picker) finish();
   });
   shop.addEventListener('click', () => {
     finish();
@@ -293,22 +329,18 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   window.addEventListener('blur', () => finish());
   window.addEventListener('pagehide', () => finish());
   window.addEventListener('hashchange', () => finish());
-  window.addEventListener('resize', place);
+  window.addEventListener('resize', () => place());
   if (window.ResizeObserver) {
-    const observer = new ResizeObserver(place);
+    const observer = new ResizeObserver(() => place());
     observer.observe(logo);
+    observer.observe(header);
     observer.observe(bounds);
   }
   function update(available) {
     finish();
     themes = available;
-    slots = Math.min(options.length, themes.length);
-    step = circle / slots;
-    origin = slots === 2 ? Math.PI : -Math.PI / 2;
-    orbit = slots === 1 ? .245 : .35;
-    dial.classList.toggle('single', slots === 1);
-    layout(0);
-    highlight(-1);
+    active = -1;
+    for (const item of options) item.hidden = true;
   }
   update(themes);
   return update;

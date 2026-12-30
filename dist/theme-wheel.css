@@ -1,4 +1,4 @@
-/* The full circle, its artwork and all pointer targets share one centre. */
+/* The dial opens below the masthead. Its pivot stays on the original logo. */
 #theme-picker,#theme-toggle {
  touch-action:none;
  -webkit-touch-callout:none;
@@ -11,28 +11,31 @@
  position:fixed;
  inset:0;
  z-index:2100;
- background:#18132624;
+ background:linear-gradient(transparent var(--header),#18132624 var(--header));
  overscroll-behavior:contain;
 }
 .theme-bounds {
  position:absolute;
- inset:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+ inset:var(--header) max(12px,env(safe-area-inset-right))
        max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ overflow-y:clip;
  pointer-events:none;
 }
 .theme-dial {
  position:absolute;
- width:var(--size);
- height:var(--size);
+ height:var(--radius);
  pointer-events:auto;
- border-radius:50%;
+ overflow:hidden;
+ border-radius:0 0 var(--radius) var(--radius);
  background:var(--surface-soft);
  box-shadow:0 14px 38px #21162035,0 2px 7px #14243a12,inset 0 0 0 1px #fff9;
 }
+.theme-dial[data-arc=right] { border-bottom-left-radius:14px }
+.theme-dial[data-arc=left] { border-bottom-right-radius:14px }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
  .theme-dial {
   background:linear-gradient(135deg,#fff5,transparent 68%),#fff9ebdd;
-  background:linear-gradient(135deg,#fff2,transparent 68%),color-mix(in srgb,var(--surface-soft) 84%,transparent);
+  background:linear-gradient(135deg,#fff2,transparent 68%),color-mix(in srgb,var(--surface-soft) 92%,transparent);
   -webkit-backdrop-filter:blur(22px) saturate(120%);
   backdrop-filter:blur(22px) saturate(120%);
  }
@@ -44,7 +47,7 @@
 #theme-wheel {
  position:absolute;
  inset:0;
- border-radius:50%;
+ border-radius:inherit;
  outline:none;
  cursor:grab;
 }
@@ -52,7 +55,11 @@
 #theme-wheel::before,#theme-wheel::after {
  content:"";
  position:absolute;
- inset:0;
+ width:calc(2 * var(--radius));
+ aspect-ratio:1;
+ left:var(--cx);
+ top:0;
+ transform:translate(-50%,-50%);
  border-radius:50%;
  pointer-events:none;
 }
@@ -63,38 +70,34 @@
  mask:radial-gradient(closest-side,transparent 93%,black 94% 96%,transparent 97%);
 }
 #theme-wheel::after {
- inset:15%;
+ width:calc(2 * var(--orbit));
  border:1px solid var(--accent);
  opacity:.16;
 }
 .theme-hub {
  position:absolute;
- inset:29%;
+ left:var(--cx);
+ top:41%;
+ transform:translate(-50%,-50%);
  display:flex;
  flex-direction:column;
- justify-content:center;
  align-items:center;
- gap:2px;
- border-radius:50%;
+ gap:4px;
+ white-space:nowrap;
  color:var(--ink);
- background:var(--surface-soft);
- box-shadow:0 0 0 1px var(--line),0 4px 16px #14243a0c;
  pointer-events:none;
 }
+.theme-dial[data-arc=right] .theme-hub { left:calc(var(--cx) + var(--radius) * .18) }
+.theme-dial[data-arc=left] .theme-hub { left:calc(var(--cx) - var(--radius) * .18) }
 .theme-hub strong { font-size:var(--type-page);line-height:1.35;letter-spacing:.04em }
 .theme-hub small { font-size:var(--type-meta);color:var(--muted) }
-.theme-dial.single .theme-hub {
- inset:42% 18% 13%;
- background:transparent;
- box-shadow:none;
-}
 #theme-wheel .theme-option {
  position:absolute;
  z-index:1;
  display:grid;
  justify-items:center;
  gap:4px;
- width:clamp(48px,17%,60px);
+ width:clamp(48px,calc(var(--radius) * .21),56px);
  transform:translate(-50%,-50%);
  border:none;
  background:none;
@@ -124,10 +127,7 @@
  font-weight:550;
  pointer-events:none;
 }
-.theme-dial.compact .theme-option b,.theme-dial.single .theme-option b { display:none }
-.theme-dial.single .theme-option span { width:132% }
-.theme-dial.compact .theme-hub { inset:27% }
-.theme-dial.single.compact .theme-hub { inset:42% 12% 10% }
+.theme-dial.compact .theme-option b { display:none }
 .theme-option[data-icon=classic] span { font-size:0 }
 .theme-option[data-icon=classic] span::before {
  content:"";
@@ -169,7 +169,10 @@
  }
  @keyframes theme-hold { from { transform:scaleX(0) } }
  #theme-picker:not([hidden]) .theme-dial { animation:theme-open .16s ease-out }
- @keyframes theme-open { from { opacity:0;clip-path:circle(16%) } to { opacity:1;clip-path:circle(56%) } }
+ @keyframes theme-open {
+  from { opacity:0;clip-path:circle(32px at var(--cx) 0) }
+  to { opacity:1;clip-path:circle(calc(var(--radius) + 48px) at var(--cx) 0) }
+ }
  #theme-wheel:not(.turning) .theme-option span { transition:box-shadow .12s ease-out }
 }
 @media (forced-colors:active) {

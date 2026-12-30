@@ -11,9 +11,12 @@ let hold = null;
 window.PointerEvent = window.Event;
 window.matchMedia = () => ({matches: true});
 logo.setPointerCapture = wheel.setPointerCapture = () => {};
-logo.getBoundingClientRect = () => ({left:420, width:120, bottom:58});
-picker.querySelector('.theme-bounds').getBoundingClientRect = () => ({left:12, top:12, width:1000, height:700});
-wheel.getBoundingClientRect = () => ({left:0, top:0, width:320, height:320});
+const dial = picker.querySelector('.theme-dial');
+let logoX = 480;
+logo.getBoundingClientRect = () => ({left:logoX-60, top:16, width:120, height:44});
+logo.closest('.topbar').getBoundingClientRect = () => ({bottom:76});
+document.getElementById('workspace-toggle').getBoundingClientRect = () => ({left:logoX+80});
+picker.querySelector('.theme-bounds').getBoundingClientRect = () => ({left:12, top:76, right:1012, bottom:712, width:1000});
 const context = vm.createContext({
   document, window, performance,
   setTimeout(fn) { hold = fn; return 1; }, clearTimeout() { hold = null; },
@@ -30,9 +33,11 @@ function emit(el, type, xy = [38,30], extra = {}) {
   Object.assign(e, {pointerId: 1, pointerType: 'touch', button: 0, clientX: xy[0], clientY: xy[1]}, extra);
   el.dispatchEvent(e);
 }
-const point = (slot,n=6) => {
-  const angle = (n===2 ? Math.PI : -Math.PI/2) + slot*2*Math.PI/n;
-  return [160+112*Math.cos(angle),160+112*Math.sin(angle)];
+const point = slot => {
+  const item = document.getElementById('theme-slot-'+slot);
+  assert(!item.hidden);
+  return [12+parseFloat(dial.style.left)+parseFloat(item.style.left),
+          76+parseFloat(dial.style.top)+parseFloat(item.style.top)];
 };
 const tap = xy => {emit(wheel,'pointerdown',xy);emit(wheel,'pointerup',xy);};
 const visible = () => Array.from(wheel.querySelectorAll('button:not([hidden])'), item => item.dataset.icon);
@@ -76,9 +81,12 @@ for (const [i,theme] of themes.entries()) {
 open();
 emit(logo, 'pointerup');
 assert.deepEqual(visible(), themes.map(t=>t.id));
+assert.equal(dial.dataset.arc,'half');
+assert(point(0)[0]<logoX && point(5)[0]>logoX);
+const afterDrag=point(1);
 emit(wheel, 'pointerdown', point(2));
-emit(wheel, 'pointermove', point(1));
-emit(wheel, 'pointerup', point(1));
+emit(wheel, 'pointermove', afterDrag);
+emit(wheel, 'pointerup', afterDrag);
 assert.equal(selected.id, 'tide');
 tap(point(1));
 assert.equal(selected.id, 'night');
@@ -119,23 +127,37 @@ updateWheel([selected, themes[2]]);
 open();
 emit(logo, 'pointerup');
 assert.deepEqual(visible(), ['classic','night']);
-tap(point(0));
+tap([logoX,112]);
 assert.equal(selected.id,'classic'); // Neutral space between the only two themes.
 open();
 emit(logo, 'pointerup');
-tap(point(1,2));
+tap(point(1));
 assert.equal(selected.id,'night');
 const more = [...themes,...['seven','eight','nine','ten'].map(id=>({id,label:id,color:'#123456'}))];
 selected=themes[0];
 updateWheel(more);
 emit(document.getElementById('theme-menu-open'),'click');
-assert.deepEqual(visible(),more.slice(0,8).map(t=>t.id));
+assert.deepEqual(visible(),more.slice(0,6).map(t=>t.id));
 emit(wheel, 'wheel', undefined, {deltaY:-1});
 assert.equal(visible()[0],'ten');
-tap(point(0,8));
+tap(point(0));
 assert.equal(selected.id,'ten');
+// The logo is the pivot even when only one side has enough space.
+for(const x of [76,948]){
+  logoX=x;
+  open();
+  emit(logo,'pointerup');
+  assert.equal(dial.dataset.arc,x===76?'right':'left');
+  assert.equal(visible().length,4);
+  for(let i=0;i<4;i++)assert(x===76 ? point(i)[0]>x : point(i)[0]<x);
+  key('Home');
+  key('ArrowLeft');
+  assert.equal(wheel.querySelector('.aimed').dataset.icon,'ten');
+  key('Escape');
+}
 open();
 updateWheel([selected]);
 assert(picker.hidden);
+open();
 assert.deepEqual(visible(), ['ten']);
-console.log('Full dial: taps, capture, drag, cancellation, rotation, personal wheels, shop and keyboard OK');
+console.log('Anchored half and quarter dials: tap, capture, drag, cancellation, rotation, personal wheels, shop and keyboard OK');
