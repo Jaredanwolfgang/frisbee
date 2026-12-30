@@ -83,7 +83,7 @@ async function verifyStartup(){
  await new Promise(setImmediate);
  const adminSwitch=doc.querySelector('#member-admin .account-admin'),tools=doc.querySelector('#admin-tools');
  assert.deepEqual([...doc.querySelectorAll('.header-actions button')].map(el=>el.id), ['stats-login']);
- assert.deepEqual([...doc.querySelectorAll('.search button')].map(el=>el.id), ['new-btn','ai-rules-btn']);
+ assert.deepEqual([...doc.querySelectorAll('.search button')].map(el=>el.id), ['search-clear','new-btn','ai-rules-btn']);
  assert.equal(doc.querySelector('#ai-rules-btn').getAttribute('aria-controls'),'ai-chat-dialog');
  assert(doc.querySelector('#stats-login .guest-avatar').hidden);
  assert(doc.querySelector('#login-guest').hidden);

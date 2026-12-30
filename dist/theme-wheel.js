@@ -1,28 +1,30 @@
 'use strict';
 
-// Only a quadrant is visible. The logo owns the first stroke; after releasing
-// in place, a second stroke along the rim rotates the available themes.
 function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   const picker = document.getElementById('theme-picker');
+  const bounds = picker.querySelector('.theme-bounds');
   const dial = picker.querySelector('.theme-dial');
   const wheel = document.getElementById('theme-wheel');
-  const caption = wheel.querySelector('small');
-  const name = wheel.querySelector('strong');
+  const caption = dial.querySelector('.theme-hub small');
+  const name = dial.querySelector('.theme-hub strong');
   const shop = document.getElementById('theme-shop-open');
-  let slots = Math.min(4, themes.length);
-  let step = Math.PI / 2 / slots;
+  const shortcut = document.getElementById('theme-menu-open');
+  const circle = 2 * Math.PI;
   const wrap = i => (i % themes.length + themes.length) % themes.length;
-  let position = 0, active = -1, gesture, timer, animation;
+  const targets = [];
+  let slots, step, origin, orbit;
+  let position = 0, active = -1, gesture, timer, animation, returnTo;
 
-  // One spare slot slides into view while the opposite end slides out.
-  const options = Array.from({length: 5}, (_, slot) => {
+  // Keep the hit targets and the rendered icons on exactly the same orbit.
+  // Above eight themes, the next item enters at the top as the dial turns.
+  const options = Array.from({length: 8}, (_, slot) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.id = 'theme-slot-' + slot;
     item.className = 'theme-option';
     item.tabIndex = -1;
     item.setAttribute('role', 'menuitemradio');
-    item.append(document.createElement('span'));
+    item.append(document.createElement('span'), document.createElement('b'));
     item.addEventListener('click', event => {
       if (!picker.hidden && (!event.detail || !window.PointerEvent)) finish(Number(item.dataset.index));
     });
@@ -32,21 +34,27 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
 
   function layout(value) {
     position = value;
-    const first = Math.floor(value);
+    targets.length = 0;
+    const first = themes.length > slots ? Math.round(value) : 0;
     options.forEach((item, slot) => {
-      item.hidden = slot > slots || (slot === slots && value === first);
+      item.hidden = slot >= slots;
       if (item.hidden) return;
       const i = wrap(first + slot);
       const theme = themes[i];
       item.dataset.index = i;
       if (item.dataset.icon !== theme.id) {
         item.dataset.icon = theme.id;
-        item.style.backgroundColor = theme.color;
+        item.firstChild.style.backgroundColor = theme.color;
         item.firstChild.textContent = (theme.short || theme.label).slice(0, 1);
+        item.lastChild.textContent = theme.short || theme.label;
         item.setAttribute('aria-label', theme.label);
       }
       item.setAttribute('aria-checked', String(theme === current()));
-      item.style.setProperty('--angle', (slot + .5 + first - value) * step + 'rad');
+      const angle = origin + (first + slot - value) * step;
+      const x = orbit * Math.cos(angle), y = orbit * Math.sin(angle);
+      targets.push({index:i, x, y});
+      item.style.left = (50 + 100 * x) + '%';
+      item.style.top = (50 + 100 * y) + '%';
     });
   }
 
@@ -60,37 +68,62 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     }
     const theme = themes[i] || current();
     name.textContent = theme.short || theme.label;
-    if (i < 0 && themes.length > slots) caption.textContent = '沿弧滑动旋转';
+    if (i < 0 && themes.length > slots) caption.textContent = '旋转查看更多';
+    else if (i < 0 && slots > 1) caption.textContent = '点选或旋转';
     else caption.textContent = theme === current() ? '当前主题' : gesture ? '松开切换' : '选择主题';
   }
 
-  function spin(target) {
+  function stopSpin() {
     cancelAnimationFrame(animation);
+    animation = 0;
+    wheel.classList.remove('turning');
+  }
+
+  function spin(target) {
+    stopSpin();
     highlight(-1);
     const start = position, at = performance.now();
     if (start === target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       layout(target);
       return;
     }
+    wheel.classList.add('turning');
     function frame(now) {
       const t = Math.max(0, Math.min(1, (now - at) / 180));
       layout(target + (start - target) * (1 - t) ** 3);
-      animation = t < 1 ? requestAnimationFrame(frame) : 0;
+      if (t < 1) animation = requestAnimationFrame(frame);
+      else stopSpin();
     }
     animation = requestAnimationFrame(frame);
   }
 
-  function open(keyboard = false) {
-    if (logo.disabled) return;
-    // On ultrawide screens anchor to the left edge of the workspace.
-    dial.style.left = Math.max(0, logo.getBoundingClientRect().left - 40) + 'px';
+  // Bounds include the phone safe areas. Use the actual logo, not the window
+  // edge, and re-anchor without dismissing the menu on resize or rotation.
+  function place() {
+    if (picker.hidden) return;
+    const area = bounds.getBoundingClientRect();
+    const anchor = logo.getBoundingClientRect();
+    const phone = area.width < 580;
+    const size = Math.min(area.width, area.height, slots === 1 ? 260 : phone ? 320 : 352);
+    const x = phone ? area.width / 2 : anchor.left + anchor.width / 2 - area.left;
+    const header = logo.closest('.topbar')?.getBoundingClientRect();
+    const y = (header?.bottom ?? anchor.bottom) + 10 - area.top;
+    dial.style.setProperty('--size', size + 'px');
+    dial.style.left = Math.max(0, Math.min(x - size / 2, area.width - size)) + 'px';
+    dial.style.top = Math.max(0, Math.min(y, area.height - size)) + 'px';
+    dial.classList.toggle('compact', size < 280);
+  }
+
+  function open(keyboard = false, trigger = logo) {
+    if (logo.disabled || !picker.hidden) return;
+    returnTo = trigger;
     picker.hidden = false;
-    wheel.style.setProperty('--orbit', wheel.offsetWidth * .785 + 'px');
+    place();
     const index = themes.indexOf(current());
     layout(themes.length > slots ? index : 0);
     highlight(keyboard ? index : -1);
     logo.setAttribute('aria-expanded', 'true');
-    wheel.focus({preventScroll: true});
+    wheel.focus({preventScroll:true});
   }
 
   function resetGesture() {
@@ -103,29 +136,29 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   function finish(i = -1) {
     resetGesture();
     if (picker.hidden) return;
-    cancelAnimationFrame(animation);
-    animation = 0;
+    stopSpin();
     picker.hidden = true;
     logo.setAttribute('aria-expanded', 'false');
-    logo.focus({preventScroll: true});
+    returnTo.focus({preventScroll:true});
     if (i >= 0) select(themes[i]);
   }
 
   function polar(event) {
     const rect = wheel.getBoundingClientRect();
-    const dx = event.clientX - rect.left, dy = event.clientY - rect.top;
-    const radius = Math.hypot(dx, dy) / rect.width;
-    const angle = Math.atan2(Math.max(0, dy), Math.max(0, dx));
-    const hit = dx >= 0 && dy >= 0 && radius >= .58 && radius <= 1;
-    const slot = Math.min(slots - .0001, angle / step);
-    return {angle, radius, index: hit ? wrap(Math.floor(position + slot)) : -1};
+    const dx = (event.clientX - rect.left) / rect.width - .5;
+    const dy = (event.clientY - rect.top) / rect.height - .5;
+    const angle = Math.atan2(dy, dx);
+    const radius = Math.hypot(dx, dy);
+    // Leave gaps between options neutral: releasing away from an icon cancels.
+    const hit = targets.find(t => Math.hypot(dx - t.x, dy - t.y) <= .13);
+    return {angle, radius, index: radius <= .5 && hit ? hit.index : -1};
   }
 
   function down(event) {
     if (logo.disabled || event.button !== 0 || event.isPrimary === false || gesture) return;
     const target = event.currentTarget;
     target.setPointerCapture(event.pointerId);
-    gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, logo: target === logo};
+    gesture = {id:event.pointerId, x:event.clientX, y:event.clientY, logo:target === logo};
     if (gesture.logo) {
       logo.classList.add('is-holding');
       timer = setTimeout(() => {
@@ -133,10 +166,9 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
         open();
       }, 420);
     } else {
-      cancelAnimationFrame(animation);
-      animation = 0;
+      stopSpin();
       const point = polar(event);
-      if (point.index >= 0) gesture.angle = point.angle;
+      if (point.radius >= .22) gesture.angle = point.angle;
       highlight(point.index);
     }
   }
@@ -153,9 +185,10 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
       return;
     }
     const point = polar(event);
-    if (themes.length > slots && gesture.angle != null && point.radius >= .55) {
-      const delta = point.angle - gesture.angle;
-      if (gesture.turning || (distance > 10 && Math.abs(delta) > .08)) {
+    if (slots > 1 && gesture.angle != null && point.radius >= .22) {
+      const diff = point.angle - gesture.angle;
+      const delta = Math.atan2(Math.sin(diff), Math.cos(diff));
+      if (gesture.turning || (distance > 12 && Math.abs(delta) > .1)) {
         gesture.turning = true;
         gesture.angle = point.angle;
         wheel.classList.add('turning');
@@ -183,19 +216,26 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
+    // pointerup may already have opened or closed the dial. A compatibility
+    // click would hit the new backdrop or a card underneath the old dial.
+    if (window.PointerEvent) el.addEventListener('touchend', event => {
+      if (event.cancelable) event.preventDefault();
+    }, {passive:false});
     for (const type of ['pointercancel', 'lostpointercapture']) {
       el.addEventListener(type, event => {
         if (gesture?.id === event.pointerId) finish();
       });
     }
-    el.addEventListener('contextmenu', event => event.preventDefault());
+    el.addEventListener('contextmenu', event => {
+      event.preventDefault();
+      if (el === logo && !gesture) open(true);
+    });
   }
   wheel.addEventListener('pointerleave', () => { if (!gesture) highlight(-1); });
   logo.setAttribute('aria-haspopup', 'menu');
   logo.setAttribute('aria-controls', wheel.id);
   logo.setAttribute('aria-expanded', 'false');
-  // Physical presses have already been handled on pointer-up, including on
-  // WebKit where the compatibility click can be lost.
+  // Physical presses already run on pointerup, even when WebKit omits click.
   logo.addEventListener('click', event => {
     if (!event.detail || !window.PointerEvent) toggle();
   });
@@ -205,8 +245,9 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
       open(true);
     }
   });
+  shortcut.addEventListener('click', () => open(true, document.getElementById('workspace-toggle')));
   picker.addEventListener('click', event => {
-    if (event.target === picker || event.target === dial) finish();
+    if (!dial.contains(event.target)) finish();
   });
   shop.addEventListener('click', () => {
     finish();
@@ -215,29 +256,34 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
   picker.addEventListener('wheel', event => {
     if (event.ctrlKey) return;
     event.preventDefault();
-    if (gesture || animation || themes.length <= slots) return;
+    if (gesture || animation || slots < 2 || !dial.contains(event.target)) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-    if (delta) spin(position + Math.sign(delta));
-  }, {passive: false});
+    if (delta) spin(Math.round(position) + Math.sign(delta));
+  }, {passive:false});
   picker.addEventListener('keydown', event => {
-    if (event.key === 'Tab' && (event.target === shop) === event.shiftKey) {
+    event.stopPropagation();
+    if (event.key === 'PageDown' || event.key === 'PageUp') {
       event.preventDefault();
-      (event.shiftKey ? wheel : shop).focus({preventScroll: true});
+      return;
+    }
+    if (event.key === 'Tab' && !shop.hidden && (event.shiftKey ? event.target === shop : event.target !== shop)) {
+      event.preventDefault();
+      (event.target === shop ? wheel : shop).focus({preventScroll:true});
       return;
     }
     if (event.key === 'Tab' || event.key === 'Escape') {
-      if (event.key === 'Escape') event.preventDefault();
+      event.preventDefault();
       finish();
       return;
     }
     if (event.target === shop) return;
-    const arrows = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1};
-    if (arrows[event.key]) {
-      cancelAnimationFrame(animation);
-      animation = 0;
-      const first = Math.round(position), delta = arrows[event.key];
-      const i = wrap((active < 0 ? first : active) + delta);
-      layout(wrap(i - first) >= slots ? first + delta : first);
+    const arrows = {ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1};
+    if (arrows[event.key] || event.key === 'Home' || event.key === 'End') {
+      stopSpin();
+      const first = Math.round(position);
+      const base = active < 0 ? themes.indexOf(current()) : active;
+      const i = event.key === 'Home' ? 0 : event.key === 'End' ? themes.length-1 : wrap(base + arrows[event.key]);
+      layout(wrap(i - first) < slots ? first : i);
       highlight(i);
     } else if (event.key === 'Enter' || event.key === ' ') {
       finish(active);
@@ -245,13 +291,25 @@ function bindThemeWheel(logo, themes, current, select, toggle, openShop) {
     event.preventDefault();
   });
   window.addEventListener('blur', () => finish());
-  window.addEventListener('resize', () => finish());
-  return available => {
+  window.addEventListener('pagehide', () => finish());
+  window.addEventListener('hashchange', () => finish());
+  window.addEventListener('resize', place);
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(place);
+    observer.observe(logo);
+    observer.observe(bounds);
+  }
+  function update(available) {
     finish();
     themes = available;
-    slots = Math.min(4, themes.length);
-    step = Math.PI / 2 / slots;
+    slots = Math.min(options.length, themes.length);
+    step = circle / slots;
+    origin = slots === 2 ? Math.PI : -Math.PI / 2;
+    orbit = slots === 1 ? .245 : .35;
+    dial.classList.toggle('single', slots === 1);
     layout(0);
     highlight(-1);
-  };
+  }
+  update(themes);
+  return update;
 }

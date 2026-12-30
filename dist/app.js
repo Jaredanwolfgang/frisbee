@@ -138,7 +138,11 @@ function render(){
  const rules=kindFilter==='rules',statsMode=kindFilter==='stats',trainingsMode=kindFilter==='trainings',mode=statsMode?'stats':trainingsMode?'trainings':rules?'rules':'tactics';$$('[data-mode]').forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-checked',String(active));});const workspaceName={tactics:'战术库',rules:'懂WFDF',stats:'盘队中心',trainings:'盘队中心'}[mode];$('#workspace-name').textContent=workspaceName;$('#workspace-toggle').setAttribute('aria-label','切换工作区，当前：Tiga '+workspaceName);$('.filterbar').hidden=rules||statsMode||trainingsMode;$('#new-btn').hidden=rules||statsMode||trainingsMode;if(!statsMode||!document.body.classList.contains('team-detail-open'))document.title=statsMode?'盘队中心 · Tiga':rules?'WFDF 规则 · Tiga':'Tiga战术库';document.body.classList.toggle('rules-mode',rules);document.body.classList.toggle('stats-mode',statsMode);document.body.classList.toggle('trainings-mode',trainingsMode);$('#rules-panel').hidden=!rules;$('#rules-filters').hidden=!rules;$('#ai-rules-btn').hidden=!rules;$('#stats-panel').hidden=!statsMode;$('#cards').hidden=rules||statsMode||trainingsMode;$('#tactic-filters').hidden=rules||statsMode||trainingsMode;$('#search').placeholder=rules?'搜索规则或条款号':'搜索战术、Drill 或标签';$('#search').setAttribute('aria-label',rules?'搜索 WFDF 规则':'搜索战术与 Drill');
  if(statsMode||trainingsMode){$('#list-title').textContent='';$('#list-count').textContent='';StatsUI.render();return;}
  if(rules){$$('#kind-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.kind==='rules'));renderRules();return;}
- $$('#kind-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.kind===kindFilter));
+ $$('#kind-tabs button').forEach(b=>{
+  const active=b.dataset.kind===kindFilter;
+  b.classList.toggle('active',active);
+  b.setAttribute('aria-pressed',String(active));
+ });
  $('footer>span:last-child').textContent='服务器共享';
  let data=state.tactics.filter(t=>(kindFilter==='all'||Roster.kind(t)===kindFilter)&&(category==='全部'||t.category===category)&&[t.name,t.summary,t.english,t.category,...t.tags,...t.frames.flatMap(f=>[f.name,f.notes])].join(' ').toLowerCase().includes(search.toLowerCase()));
  data.sort(sort==='name'?(a,b)=>a.name.localeCompare(b.name,'zh-CN'):(a,b)=>(b.updated||0)-(a.updated||0)||((samples.findIndex(t=>t.id===a.id)+1||999)-(samples.findIndex(t=>t.id===b.id)+1||999)));
@@ -147,12 +151,35 @@ function render(){
  $('#empty').hidden=!!data.length||!loaded;permissions();
 }
 function closeMenus(){$$('.more-menu').forEach(d=>d.open=false);closeWorkspaceMenu();}
+function clearSearch(){
+ const input=$('#search');
+ input.value='';
+ input.focus({preventScroll:true});
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('#search-clear').addEventListener('click',clearSearch);
+// Match the keyboard order used by the game and training tabs.
+for(const row of $$('#kind-tabs, .team-nav, .rule-shortcuts')){
+ row.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const buttons=[...row.querySelectorAll('button:enabled:not([hidden])')];
+  const index=buttons.indexOf(event.target);
+  if(index<0)return;
+  event.preventDefault();
+  const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:
+   (index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+  buttons[next].focus();
+  // Shortcuts replace a search query. Wait for Enter or Space before doing that.
+  if(next!==index&&!row.classList.contains('rule-shortcuts'))buttons[next].click();
+ });
+}
 document.addEventListener('click',e=>{const k=e.target.closest('[data-kind]');if(k){const next=k.dataset.kind;if((next==='rules')!==(kindFilter==='rules')){search='';$('#search').value='';}kindFilter=next;if(next==='rules')browserHistory('replaceState',window.history.state,'','#rules');else if(location.hash==='#rules'||location.hash.startsWith('#rule='))browserHistory('replaceState',window.history.state,'',location.pathname+location.search);category='全部';$('#category-filter').value=category;render();}const open=e.target.closest('[data-open]');if(open)openTactic(open.dataset.open);if(!e.target.closest('.more-menu,.workspace-switcher'))closeMenus();});
 $('#search').addEventListener('input',e=>{search=e.target.value.trim();if(kindFilter==='rules')rulesLimit=8;render();});$('#sort').addEventListener('change',e=>{sort=e.target.value;render();});$('#category-filter').addEventListener('change',e=>{category=e.target.value;if(category==='基础训练')kindFilter='drill';else if(category!=='全部')kindFilter='tactic';render();});
 document.addEventListener('keydown',e=>{
  const input=$('#search'),typing=e.target.closest?.('input,textarea,select,[contenteditable="true"]');
  if(!typing&&kindFilter!=='stats'&&!document.querySelector('dialog[open]')&&(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'))){e.preventDefault();input.focus();input.select();return;}
- if(e.key==='Escape'&&document.activeElement===input&&input.value){e.preventDefault();input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(e.key==='Escape'&&!e.isComposing&&document.activeElement===input&&input.value){e.preventDefault();clearSearch();}
 });
 function current(){return draft.frames[frameIndex];}
 function holdsDisc(f,p){const closest=f.players.reduce((best,q)=>Math.hypot(q.x-f.disc.x,q.y-f.disc.y)<Math.hypot(best.x-f.disc.x,best.y-f.disc.y)?q:best);return closest.id===p.id&&Math.hypot(p.x-f.disc.x,p.y-f.disc.y)<40;}
@@ -340,20 +367,34 @@ function switchMode(mode,teamHash){closeMenus();const was=currentMode();if(was!=
  if(mode==='stats')StatsUI.navigate(teamHash||'#team');
  render();if(was!==mode)window.scrollTo(0,0);}
 function closeWorkspaceMenu(){$('#workspace-menu').hidden=true;$('#workspace-toggle').setAttribute('aria-expanded','false');}
-function openWorkspaceMenu(focus='current'){$('#workspace-menu').hidden=false;$('#workspace-toggle').setAttribute('aria-expanded','true');const options=$$('[data-mode]');(focus==='last'?options[options.length-1]:focus==='first'?options[0]:options.find(b=>b.getAttribute('aria-checked')==='true')||options[0]).focus({preventScroll:true});}
+function workspaceOptions(){return $$('#workspace-menu .workspace-option:not([hidden])');}
+function focusWorkspaceOption(option){
+ const menu=$('#workspace-menu');
+ option.focus({preventScroll:true});
+ const top=option.offsetTop,bottom=top+option.offsetHeight;
+ if(top<menu.scrollTop)menu.scrollTop=top;
+ else if(bottom>menu.scrollTop+menu.clientHeight)menu.scrollTop=bottom-menu.clientHeight;
+}
+function openWorkspaceMenu(focus='current'){
+ $('#workspace-menu').hidden=false;
+ $('#workspace-toggle').setAttribute('aria-expanded','true');
+ const options=workspaceOptions();
+ focusWorkspaceOption(focus==='last'?options[options.length-1]:options.find(b=>b.getAttribute('aria-checked')==='true')||options[0]);
+}
 function workspaceAction(label,action){
  try{action();}
  catch(error){window.frisbeeReportIssue?.(error?.message||String(error),label);console.error(label,error);}
 }
 bindTap($('#workspace-toggle'),event=>workspaceAction('打开工作区菜单',()=>{event.preventDefault();const open=$('#workspace-menu').hidden;closeMenus();if(open)openWorkspaceMenu();}));
 // Wait for the native click before moving the header, so a touch cannot also hit the new controls.
+$('#theme-menu-open').addEventListener('click',closeWorkspaceMenu);
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>workspaceAction('切换工作区',()=>{switchMode(b.dataset.mode);$('#workspace-toggle').focus({preventScroll:true});})));
 $('#workspace-switcher').addEventListener('keydown',event=>{
- const open=!$('#workspace-menu').hidden,fromToggle=event.target===$('#workspace-toggle'),options=$$('[data-mode]');
+ const open=!$('#workspace-menu').hidden,fromToggle=event.target===$('#workspace-toggle'),options=workspaceOptions();
  if(fromToggle&&['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();closeMenus();openWorkspaceMenu(event.key==='ArrowUp'?'last':'current');return;}
  if(!open)return;
  if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeWorkspaceMenu();$('#workspace-toggle').focus({preventScroll:true});return;}
- if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const index=options.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?options.length-1:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;options[next].focus({preventScroll:true});}
+ if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){event.preventDefault();const index=options.indexOf(document.activeElement),next=event.key==='Home'?0:event.key==='End'?options.length-1:(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;focusWorkspaceOption(options[next]);}
 });
 // WebKit can blur a clicked menu option to the page before click; null targets close via the outside-click handler.
 $('#workspace-switcher').addEventListener('focusout',event=>{if(event.relatedTarget&&!$('#workspace-switcher').contains(event.relatedTarget))closeWorkspaceMenu();});

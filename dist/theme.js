@@ -23,13 +23,18 @@ window.TigaThemes = (function () {
     color.content = current.color;
     if (button) {
       button.disabled = !member;
+      const entry = document.getElementById('theme-menu-open');
+      if (entry) {
+        entry.hidden = !member;
+        entry.querySelector('small').textContent = current.short || current.label;
+      }
       if (!member) {
         button.title = 'Tiga';
         button.setAttribute('aria-label', 'Tiga');
         return;
       }
       const tap = themes.length === 1 ? '打开主题商店' : '切换到' + next().label + '主题';
-      button.title = tap + '，长按或按 ↓ 打开主题圆盘和商店';
+      button.title = tap + '，长按、右键或按 ↓ 打开主题圆盘';
       button.setAttribute('aria-label', 'Tiga ' + current.label + '主题，' + button.title);
     }
   }

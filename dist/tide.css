@@ -164,7 +164,7 @@
 }
 [data-theme=tide] .workspace-menu { border-color:var(--line);box-shadow:0 12px 30px #14091d77 }
 [data-theme=tide] .theme-dial { background:#291e38eb;box-shadow:inset -1px -1px #dcc5ee54,0 8px 18px #0003 }
-[data-theme=tide] #theme-wheel .theme-option[aria-checked=true]::after { background-color:#725982 }
+[data-theme=tide] #theme-wheel .theme-option[aria-checked=true] span::after { background-color:#725982 }
 
 /* Keep moonlight on the water. Reading surfaces are opaque and matte. */
 [data-theme=tide] :is(.library>.search,.library .card,.team-card,.team-metric,.stats-game-card,

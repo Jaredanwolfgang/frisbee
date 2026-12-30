@@ -14,11 +14,12 @@ function load(saved, {blocked = false, reduced = false} = {}) {
     addEventListener: on,
     classList: {add: name => classes.add(name), remove: name => classes.delete(name)}
   };
+  const entry = {label:{}, querySelector: () => entry.label};
   const context = {
     window: {addEventListener: on, matchMedia: () => ({matches: !reduced})},
     document: {
       documentElement: {dataset}, addEventListener: on,
-      querySelector: () => meta, getElementById: () => button
+      querySelector: () => meta, getElementById: id => id === 'theme-menu-open' ? entry : button
     },
     localStorage: {
       getItem() { if (blocked) throw Error('storage disabled'); return saved; },
@@ -32,7 +33,7 @@ function load(saved, {blocked = false, reduced = false} = {}) {
   context.window.ThemeShop = {open: () => opened++};
   listeners.DOMContentLoaded();
   assert.equal(classes.size, 0);
-  return {initial, dataset, meta, button, classes, listeners, saved: () => saved, themes: context.window.TigaThemes, opened: () => opened};
+  return {initial, dataset, meta, button, entry, classes, listeners, saved: () => saved, themes: context.window.TigaThemes, opened: () => opened};
 }
 
 
@@ -42,10 +43,13 @@ const profile = {playerId: 1, owned: ['classic', 'night', 'chiikawa', 'dune'],
   visible: ['classic', 'night', 'dune', 'christmas'], default: 'night'};
 assert.equal(page.initial, undefined);
 assert.equal(page.button.disabled, true);
+assert.equal(page.entry.hidden, true);
 listeners.tap();
 assert.equal(page.opened(), 0);
 themes.sync({playerId:1, owned:['classic'], visible:['classic'], default:'classic'});
 assert.equal(page.button.disabled, false);
+assert.equal(page.entry.hidden, false);
+assert.equal(page.entry.label.textContent, '经典');
 assert.match(page.button.title, /打开主题商店/);
 listeners.tap();
 assert.equal(page.opened(), 1);
@@ -58,6 +62,7 @@ themes.select(themes.catalog[1]); // Unowned, even with a stale visibility flag.
 assert.equal(dataset.theme, 'night');
 listeners.tap();
 assert.equal(dataset.theme, 'dune');
+assert.equal(page.entry.label.textContent, '沙丘');
 assert.equal(meta.content, '#100f0d');
 assert.ok(classes.has('is-changing'));
 listeners.animationend({animationName: 'tiga-sparkle'});
@@ -73,6 +78,7 @@ assert.equal(classes.size, 0);
 themes.sync({...profile, playerId:2});
 assert.equal(dataset.theme, 'night');
 themes.sync(null);
+assert.equal(page.entry.hidden, true);
 assert.equal(dataset.theme, undefined);
 assert.equal(page.saved(), 'dune'); // Never read or rewrite the old shared key.
 listeners.tap();
